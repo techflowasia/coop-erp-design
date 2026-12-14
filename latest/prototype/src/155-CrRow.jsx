@@ -70,32 +70,24 @@ function CrListView({ list, onCreate, onOpen, onReject, onToast }) {
       <div className="dxc-stat-row">
         <div className="dxc-stat"><span className="k">คำขอทั้งหมด</span><span className="v mono">{list.length}</span></div>
         <div className="dxc-stat"><span className="k">อยู่ระหว่างดำเนินการ</span><span className="v mono" style={{ color: 'var(--warning)' }}>{inProgress}</span></div>
-        <div className="dxc-stat"><span className="k">รับเงินสินไหมสะสม</span><span className="v mono" style={{ color: 'var(--primary)' }}>฿ {fmt.money(totalActual, 0)}</span></div>
+        <div className="dxc-stat"><span className="k">รับเงินสินไหมสะสม (บาท)</span><span className="v mono" style={{ color: 'var(--primary)' }}>{fmt.money(totalActual, 0)}</span></div>
       </div>
 
-      <div className="search-card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12, padding: '14px 16px 12px', borderBottom: '1px solid #f0f0f0' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 12 }}>ค้นหา</span>
-            <div className="gcc-search-input" style={{ flex: 'none', width: 340, maxWidth: 'none' }}>
-              <Icon name="search" size={14} />
-              <input className="cfg-input" value={draft.q} onChange={(e) => setDraft(d => ({ ...d, q: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') doSearch(); }}
-                     placeholder="เลขคำขอ / ชื่อสมาชิก / เลขสมาชิก / บัตรประชาชน…" />
-            </div>
+      <div className="search-card gcc-listcard" style={{ padding: 0, overflow: 'hidden' }}>
+        <div className="gcc-searchbar-row" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '14px 16px 12px', borderBottom: '1px solid #f0f0f0' }}>
+          <div className="gcc-search-input" style={{ flex: '0 1 340px', minWidth: 300 }}>
+            <Icon name="search" size={14} />
+            <input className="cfg-input" value={draft.q} onChange={(e) => setDraft(d => ({ ...d, q: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') doSearch(); }}
+                   placeholder="ค้นหาเลขคำขอ / ชื่อ / เลขสมาชิก / บัตรประชาชน" />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 12 }}>สถานะคำขอ</span>
-            <select className="cfg-input" style={{ width: 180 }} value={draft.statusF} onChange={(e) => setDraft(d => ({ ...d, statusF: e.target.value }))}>
-              <option value="all">ทั้งหมด</option>
-              {Object.entries(window.CR_STATUS).map(([k, s]) => <option key={k} value={k}>{s.l}</option>)}
-            </select>
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="btn primary" onClick={doSearch}>ค้นหา</button>
-            <button type="button" className="btn" onClick={doReset}>รีเซ็ต</button>
-          </div>
+          <select className="cfg-input" style={{ width: 180 }} value={draft.statusF} onChange={(e) => setDraft(d => ({ ...d, statusF: e.target.value }))} aria-label="สถานะคำขอ">
+            <option value="all">ทุกสถานะคำขอ</option>
+            {Object.entries(window.CR_STATUS).map(([k, s]) => <option key={k} value={k}>{s.l}</option>)}
+          </select>
+          <button type="button" className="btn primary" onClick={doSearch}>ค้นหา</button>
+          <button type="button" className="btn" onClick={doReset}>รีเซ็ต</button>
         </div>
-        <div style={{ padding: 16 }}>
+        <div style={{ padding: '16px 16px 0' }}>
         <div className="table-wrap"><div className="table-scroll">
           <table className="tbl" style={{ minWidth: 1040 }}>
             <thead><tr>
@@ -159,7 +151,7 @@ function CrListView({ list, onCreate, onOpen, onReject, onToast }) {
           let st = Math.max(1, curPage - 2); const en = Math.min(pages, st + 4); st = Math.max(1, en - 4);
           const nums = []; for (let i = st; i <= en; i++) nums.push(i);
           return (
-            <div style={{ padding: '12px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+            <div style={{ padding: '12px 0', borderTop: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
               <span style={{ fontSize: 12, color: 'rgba(0,0,0,.45)' }}>{total === 0 ? '0 รายการ' : from + '-' + to + ' จาก ' + total + ' รายการ'}</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button style={pgStyle(false, curPage <= 1)} disabled={curPage <= 1} onClick={() => setPage(curPage - 1)} aria-label="ก่อนหน้า">‹</button>
@@ -173,11 +165,11 @@ function CrListView({ list, onCreate, onOpen, onReject, onToast }) {
             </div>
           );
         })()}
-        <p className="muted" style={{ fontSize: 11, marginTop: 6 }}>
-          <Icon name="info" size={11} /> คลิกที่แถวเพื่อเปิดรายละเอียดคำขอ · "เพิ่มคำขอใหม่" เพื่อบันทึกทะเบียนขอสินไหมรายใหม่
-        </p>
         </div>
       </div>
+      <p className="muted" style={{ fontSize: 11.5, margin: '10px 0 0', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <Icon name="info" size={12} /> คลิกที่แถวเพื่อเปิดรายละเอียดคำขอ · "เพิ่มคำขอใหม่" เพื่อบันทึกทะเบียนขอสินไหมรายใหม่
+      </p>
 
       {rejectRec && (
         <>
@@ -310,7 +302,7 @@ function CrDetailView({ rec, onBack, onEdit, onToast }) {
   return (
     <div data-screen-label="หน้ารายละเอียดคำขอสินไหม">
       <div className="page-actions">
-        <button className="btn ghost sm" onClick={onBack}><Icon name="chevLeft" /> กลับทะเบียนคำขอ</button>
+        <button className="btn sm" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
         <span className="spacer" />
         {savedBadge && <span className="saved-badge">{savedBadge}</span>}
         <button className="btn sm" onClick={() => setHistOpen(true)}><Icon name="history" size={13} /> ประวัติ</button>
@@ -323,7 +315,7 @@ function CrDetailView({ rec, onBack, onEdit, onToast }) {
       <CrPrintSheet rec={rec} m={m} policy={policy} fin={fin} debtTotal={debtTotal} offsetTotal={offsetTotal} age={age} />
 
       {/* หัวเรื่อง */}
-      <div className="search-card lt-head-card">
+      <div className="search-card lt-head-card" style={{ marginBottom: 12 }}>
         <div className="lt-head-main">
           <div className="lt-head-ico"><Icon name="shield" size={20} /></div>
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -346,7 +338,7 @@ function CrDetailView({ rec, onBack, onEdit, onToast }) {
       </div>
 
       {/* สรุปการเงิน */}
-      <div className={"search-card cr-fin-card tone-" + fin.tone} style={{ marginBottom: 12 }}>
+      <div className="search-card cr-fin-card" style={{ marginBottom: 12 }}>
         <div className="cr-fin-grid">
           <div className="cr-fin-cell"><span className="k">ยอดสินไหมที่ได้รับจริง</span><span className="v mono">฿ {fmt.money(fin.actual, 0)}</span></div>
           <div className="cr-fin-op">−</div>
@@ -389,7 +381,7 @@ function CrDetailView({ rec, onBack, onEdit, onToast }) {
       {/* ประกัน */}
       <div className="search-card" style={{ marginBottom: 12 }}>
         <div className="section-head" style={{ marginBottom: 14 }}><span className="head-bar" /><h3>ข้อมูลโครงการประกันที่ยื่นขอสินไหม</h3>
-          <span className="spacer" /><span className={"pill " + cov.pill}>{cov.l}</span></div>
+          <span className="spacer" style={{ flex: 1 }} /><span className={"pill " + cov.pill}>{cov.l}</span></div>
         {policy ? (
           <div className="form-grid">
             <CrRow label="รหัสโครงการประกัน" value={policy.projCode} mono />
@@ -484,7 +476,7 @@ function CrDetailView({ rec, onBack, onEdit, onToast }) {
       <div className="sr-two-col" style={{ marginBottom: 12 }}>
         <div className="search-card" style={{ padding: 0, overflow: 'hidden' }}>
           <div className="section-head cl-card-head"><span className="head-bar" /><h3>เอกสารประกอบ</h3>
-            <span className="spacer" /><span className="muted" style={{ fontSize: 11.5 }}>{(rec.docs || []).filter(d => d.status === 'complete').length}/{(rec.docs || []).length} ครบ</span></div>
+            <span className="spacer" style={{ flex: 1 }} /><span className="muted" style={{ fontSize: 11.5 }}>{(rec.docs || []).filter(d => d.status === 'complete').length}/{(rec.docs || []).length} ครบ</span></div>
           <div className="table-wrap" style={{ border: 0, borderRadius: 0 }}>
             <table className="tbl">
               <thead><tr><th>ประเภทเอกสาร</th><th className="center" style={{ width: 70 }}>จำเป็น</th><th className="center" style={{ width: 100 }}>สถานะ</th></tr></thead>
@@ -536,12 +528,11 @@ function ClaimRegisterPage({ onToast }) {
   const [current, setCurrent] = useState(null);
   const persist = (next) => { setList(next); window.crSave(next); };
 
+  // Breadcrumb มาตรฐานเดียวกับระบบสินเชื่อ (crumb3): หน้าหลัก › เมนู › รายละเอียด | แก้ไขข้อมูล | สร้าง…
   window.useBreadcrumb(
-    mode === 'form'
-      ? [{ label: 'บันทึกทะเบียนขอสินไหม', onClick: () => setMode('list') }, { label: current ? 'แก้ไขคำขอ' : 'เพิ่มคำขอใหม่', current: true }]
-      : mode === 'detail'
-        ? [{ label: 'บันทึกทะเบียนขอสินไหม', onClick: () => setMode('list') }, { label: 'รายละเอียดคำขอ', current: true }]
-        : [{ label: 'บันทึกทะเบียนขอสินไหม', current: true }],
+    window.crumb3('บันทึกทะเบียนขอสินไหม',
+      mode === 'form' ? (current ? 'edit' : 'create') : mode === 'detail' ? 'view' : 'list',
+      () => setMode('list')),
     [mode, current && current.id]
   );
 

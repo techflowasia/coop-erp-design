@@ -21,10 +21,11 @@ const issTypePill = (t) => <span className={"chip " + (window.IV_ISSUER_TYPE_PIL
 // ════════════════════════════════════════════════════════════════════
 function IssFormModal({ list, editRec, onClose, onSubmit }) {
   const isEdit = !!editRec;
-  const [f, setF] = useState(editRec ? { ...editRec } : {
+  const [init] = useState(() => editRec ? { ...editRec } : {
     code: '', name: '', issuerType: window.IV_ISSUER_TYPES[0], regNo: '',
     rating: '', contact: '', phone: '', email: '',
   });
+  const [f, setF] = useState(init);
   const [error, setError] = useState('');
   const set = (k, v) => { setF(s => ({ ...s, [k]: v })); setError(''); };
 
@@ -32,22 +33,28 @@ function IssFormModal({ list, editRec, onClose, onSubmit }) {
     e.preventDefault();
     if (!f.code.trim()) return setError('กรุณาระบุรหัสผู้ออกหลักทรัพย์');
     if (!f.name.trim()) return setError('กรุณาระบุชื่อบริษัท / ธนาคาร / หน่วยงาน');
-    const dup = list.some(r => r.code === f.code.trim() && (!isEdit || r.id !== editRec.id));
+    const dup = list.some(r => String(r.code).toUpperCase() === f.code.trim().toUpperCase() && (!isEdit || r.id !== editRec.id));
     if (dup) return setError('รหัสผู้ออกหลักทรัพย์นี้ถูกใช้แล้ว');
-    onSubmit({
+    //  ตรวจรูปแบบเฉพาะช่องที่เพิ่งกรอก/แก้ (ข้อมูลเดิมที่บันทึกไว้ไม่ถูกบังคับย้อนหลัง)
+    const chg = (k) => !isEdit || f[k] !== editRec[k];
+    if (chg('regNo') && f.regNo.trim() && !/^\d{13}$/.test(f.regNo.trim().replace(/[-\s]/g, ''))) return setError('เลขทะเบียนนิติบุคคลต้องเป็นตัวเลข 13 หลัก');
+    if (chg('phone') && f.phone.trim() && !/^[0-9\-\s,()+#ต่อ.]{8,}$/.test(f.phone.trim())) return setError('เบอร์โทรไม่ถูกต้อง (ตัวเลข ขีด หรือเลขต่อ อย่างน้อย 8 ตัว)');
+    if (chg('email') && f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setError('รูปแบบอีเมลไม่ถูกต้อง');
+    const rec = ({
       id: isEdit ? editRec.id : issUid(),
       code: f.code.trim().toUpperCase(), name: f.name.trim(), issuerType: f.issuerType,
       regNo: f.regNo.trim(), rating: f.rating.trim(), contact: f.contact.trim(),
       phone: f.phone.trim(), email: f.email.trim(),
-      enabled: isEdit ? editRec.enabled : false,
+      enabled: isEdit ? editRec.enabled : true,
       createdDate: isEdit ? editRec.createdDate : issToday(),
       createdBy: isEdit ? editRec.createdBy : ISS_USER,
     });
+    onSubmit(rec);
   };
 
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
+      <div className="modal-backdrop" />
       <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 560 }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name={isEdit ? 'edit' : 'plus'} /></div>
@@ -63,7 +70,7 @@ function IssFormModal({ list, editRec, onClose, onSubmit }) {
           <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', gap: 10 }}>
             <div>
               <label className="lt-modal-label">รหัสผู้ออก <span className="cfg-required">*</span></label>
-              <input className="cfg-input mono" value={f.code} autoFocus={!isEdit} placeholder="เช่น TMB" onChange={(e) => set('code', e.target.value)} />
+              <input className="cfg-input mono" value={f.code} autoFocus={!isEdit} disabled={isEdit} title={isEdit ? 'รหัสแก้ไขไม่ได้หลังบันทึกแล้ว' : undefined} placeholder="เช่น TMB" onChange={(e) => set('code', e.target.value)} />
             </div>
             <div>
               <label className="lt-modal-label">ชื่อบริษัท / ธนาคาร / หน่วยงาน <span className="cfg-required">*</span></label>
@@ -80,7 +87,7 @@ function IssFormModal({ list, editRec, onClose, onSubmit }) {
             </div>
             <div>
               <label className="lt-modal-label">เลขทะเบียนนิติบุคคล</label>
-              <input className="cfg-input mono" value={f.regNo} placeholder="0xxxxxxxxxxxx" onChange={(e) => set('regNo', e.target.value)} />
+              <input className="cfg-input mono" value={f.regNo} placeholder="0xxxxxxxxxxxx (13 หลัก)" maxLength={17} onChange={(e) => set('regNo', e.target.value)} />
             </div>
           </div>
 
@@ -129,8 +136,9 @@ function InvestIssuerConfigPage({ onToast }) {
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
   const [list, setList] = useState(issLoad);
   const [form, setForm] = useState(null);
-  const [typeFilter, setTypeFilter] = useState('');
-  const [q, setQ] = useState('');
+  const ISS_F0 = { q: '', type: '', status: '' };
+  const [f, setF] = useState(ISS_F0);
+  const [qf, setQf] = useState(ISS_F0);
 
   const persist = (next) => { setList(next); issSaveLS(next); };
   const activeCount = list.filter(r => r.enabled).length;
@@ -161,16 +169,18 @@ function InvestIssuerConfigPage({ onToast }) {
   };
 
   const shown = list.filter(r => {
-    if (typeFilter && r.issuerType !== typeFilter) return false;
-    if (q.trim()) {
-      const n = q.toLowerCase();
+    if (qf.type && r.issuerType !== qf.type) return false;
+    if (qf.status === 'on' && !r.enabled) return false;
+    if (qf.status === 'off' && r.enabled) return false;
+    if (qf.q.trim()) {
+      const n = qf.q.toLowerCase();
       return [r.code, r.name, r.regNo, r.rating, r.contact].some(v => String(v ?? '').toLowerCase().includes(n));
     }
     return true;
   });
 
   return (
-    <div data-screen-label="หน้าค่าคงที่ผู้ออกหลักทรัพย์">
+    <div className="cfg-srch-std" data-screen-label="หน้าค่าคงที่ผู้ออกหลักทรัพย์">
       <div className="page-actions">
         <div>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ค่าคงที่ผู้ออกหลักทรัพย์ / คู่สัญญา</h1>
@@ -194,24 +204,21 @@ function InvestIssuerConfigPage({ onToast }) {
         </div>
       </div>
 
-      <div className="toolbar" style={{ marginBottom: 10 }}>
-        <div className="search">
-          <Icon name="search" size={14} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหารหัส, ชื่อ, เลขทะเบียน, เรตติ้ง..." />
-        </div>
-        <button className={"filter-chip" + (typeFilter === '' ? ' active' : '')} onClick={() => setTypeFilter('')}>ทุกประเภท</button>
-        {window.IV_ISSUER_TYPES.map(t => (
-          <button key={t} className={"filter-chip" + (typeFilter === t ? ' active' : '')} onClick={() => setTypeFilter(typeFilter === t ? '' : t)}>
-            {t} <span className="count">{list.filter(r => r.issuerType === t).length}</span>
-          </button>
-        ))}
-        <span className="spacer" />
-        <span className="muted" style={{ fontSize: 12 }}>แสดง {shown.length}/{list.length} ราย</span>
-      </div>
-
-      <div className="search-card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div className="table-wrap" style={{ border: 0, borderRadius: 0 }}>
-          <table className="tbl" style={{ minWidth: 1120 }}>
+      <div className="search-card">
+        <IvCfgToolbar q={f.q} onQ={(v) => setF(s => ({ ...s, q: v }))} placeholder="ค้นหารหัส, ชื่อ, เลขทะเบียน, เรตติ้ง..."
+          onSearch={() => setQf(f)} onReset={() => { setF(ISS_F0); setQf(ISS_F0); }}
+          count={shown.length} total={list.length} unit="ราย">
+          <select className="filter-select" value={f.type} onChange={(e) => setF(s => ({ ...s, type: e.target.value }))}>
+            <option value="">ทุกประเภทผู้ออก</option>
+            {window.IV_ISSUER_TYPES.map(t => <option key={t} value={t}>{t} ({list.filter(r => r.issuerType === t).length})</option>)}
+          </select>
+          <select className="filter-select" value={f.status} onChange={(e) => setF(s => ({ ...s, status: e.target.value }))}>
+            <option value="">ทุกสถานะ</option><option value="on">เปิดใช้งาน</option><option value="off">ปิดใช้งาน</option>
+          </select>
+        </IvCfgToolbar>
+        <div className="table-wrap">
+          <div className="table-scroll">
+<table className="tbl" style={{ minWidth: 1100 }}>
             <thead>
               <tr>
                 <th style={{ width: 84 }}>รหัส</th>
@@ -220,14 +227,13 @@ function InvestIssuerConfigPage({ onToast }) {
                 <th style={{ width: 140 }}>เลขทะเบียน</th>
                 <th className="center" style={{ width: 110 }}>Rating</th>
                 <th style={{ minWidth: 170 }}>ผู้ติดต่อ</th>
-                <th className="center" style={{ width: 90 }}>สถานะ</th>
-                <th className="center" style={{ width: 70 }}>ใช้งาน</th>
-                <th className="center" style={{ width: 84 }} />
+                <th className="center" style={{ width: 80 }}>ใช้งาน</th>
+                <th className="center" style={{ width: 90 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
               {shown.map(r => (
-                <tr key={r.id} className={r.enabled ? 'selected' : ''}>
+                <tr key={r.id} className={r.enabled ? undefined : 'dat-off'}>
                   <td className="mono">{r.code}</td>
                   <td>
                     <div className="lt-row-name">{r.name}</div>
@@ -239,17 +245,9 @@ function InvestIssuerConfigPage({ onToast }) {
                   <td className="mono" style={{ fontSize: 12 }}>{r.regNo || <span className="muted">—</span>}</td>
                   <td className="center">{r.rating ? <span className="chip"><span className="dot-c" />{r.rating}</span> : <span className="muted">—</span>}</td>
                   <td>{r.contact || <span className="muted">—</span>}</td>
-                  <td className="center">{r.enabled ? <span className="pill ok">เปิดใช้งาน</span> : <span className="pill neutral">ปิดใช้งาน</span>}</td>
+                  <td className="center"><IvStatusSwitch on={r.enabled} name={r.code + ' · ' + r.name} onToggle={() => toggle(r)} usedBy={window.ivPortRefsText(p => p.issuerCode === r.code)} /></td>
                   <td className="center">
-                    <button className={"lt-switch" + (r.enabled ? ' on' : '')} role="switch" aria-checked={r.enabled}
-                            aria-label={r.enabled ? 'ปิดใช้งาน' : 'เปิดใช้งาน'} onClick={() => toggle(r)}>
-                      <span className="lt-switch-knob" />
-                    </button>
-                  </td>
-                  <td className="center">
-                    <button className="btn ghost sm" onClick={() => setForm({ editRec: r })}>
-                      <Icon name="edit" size={13} /> แก้ไข
-                    </button>
+                    <IvRowEditBtn onClick={() => setForm({ editRec: r })} />
                   </td>
                 </tr>
               ))}
@@ -258,6 +256,7 @@ function InvestIssuerConfigPage({ onToast }) {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       </div>
 

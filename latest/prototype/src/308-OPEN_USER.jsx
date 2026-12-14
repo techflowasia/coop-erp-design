@@ -232,6 +232,7 @@ function DepOpenAccountPage({ onToast }) {
   const [openerType, setOpenerType] = useState('member');
   const [extId, setExtId] = useState('');           // เลขบัตร/เลขทะเบียน (บุคคล/นิติบุคคลภายนอก)
   const [member, setMember] = useState(null);
+  window.useEbHist && window.useEbHist({ acct: member && member.code, label: member ? member.code + ' · ' + (member.name || '') : '' });
   const [extPick, setExtPick] = useState(null);     // บุคคล/นิติบุคคลภายนอกที่เลือกจากทะเบียน
   const [jointModal, setJointModal] = useState(null); // index แถวผู้ฝากร่วมที่เปิด popup
   const [nameTh, setNameTh] = useState('');

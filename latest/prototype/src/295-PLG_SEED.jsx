@@ -413,6 +413,7 @@ function PostToLedgerPage({ onToast }) {
                   <h2>Voucher <span className="mono">{viewV.id}</span></h2>
                   <div className="muted" style={{ fontSize: 11 }}>{(PLG_GROUPS.find(g => g.type === viewV.type) || {}).label}</div>
                 </div>
+                {window.EbDocHistBtn && <window.EbDocHistBtn t="ประวัติ Voucher" m={['บัญชี — ผ่านรายการไปแยกประเภท', 'บัญชี — ลงรายวัน']} doc={viewV.id} label={viewV.id} ds={[[1, '10:30', 'create', '@', 'สร้าง Voucher']]} />}
                 <button className="close-btn" onClick={() => setViewV(null)} aria-label="ปิด"><Icon name="close" /></button>
               </div>
               <div className="modal-body">

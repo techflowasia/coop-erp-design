@@ -135,24 +135,46 @@ function coaFilter(list, q) {
 // ════════════════════════════════════════════════════════════════════
 //  Add / edit modal
 // ════════════════════════════════════════════════════════════════════
+const CoaFld = ({ label, req, span, children }) => (
+  <div className="bud-fld" style={span ? { gridColumn: '1 / -1' } : null}>
+    <label className="lt-modal-label">{label}{req && <span className="cfg-required"> *</span>}</label>
+    {children}
+  </div>
+);
+
 function CoaNodeModal({ mode, parent, level, allCodes, draft0, onClose, onSubmit }) {
   const isEdit = mode === 'edit';
+  const d0 = isEdit ? draft0 : {};
+  const guard = window.useAcctCloseGuard(onClose);
   const [code, setCode] = useState(isEdit ? draft0.code : '');
   const [name, setName] = useState(isEdit ? draft0.name : '');
   const [en, setEn]     = useState(isEdit ? (draft0.en || '') : '');
   const [kind, setKind] = useState(isEdit ? draft0.kind : 'posting');
-  const [enabled, setEnabled] = useState(isEdit ? !!draft0.enabled : true);
+  const [enabled] = useState(isEdit ? !!draft0.enabled : true);
   const [note, setNote] = useState(isEdit ? (draft0.note || '') : '');
   const [auto, setAuto] = useState(!isEdit);
   const [error, setError] = useState('');
+  // ── การออกรายงาน (ตามระบบเดิม) ──
+  const [side, setSide] = useState(d0.side || '');
+  const [trialBal, setTrialBal] = useState(d0.trialBal !== false);
+  const [abnormalCat, setAbnormalCat] = useState(d0.abnormalCat || '');
+  const catOpts = React.useMemo(() => ((window.acctCatLoad ? window.acctCatLoad() : window.ACCT_CAT_SEED) || [])
+    .filter(c => c.enabled !== false).slice().sort((a, b) => (a.order || 0) - (b.order || 0)), []);
+  const [cat, setCat] = useState(() => isEdit ? String(draft0.cat || draft0.code || '')[0] || ''
+    : parent ? String(parent.cat || parent.code || '')[0] || ''
+    : (() => { const used = new Set((window.__coaListRef || []).map(n => String(n.code)[0]));
+               const free = catOpts.find(o => !used.has(String(o.code)[0])) || catOpts[0];
+               return free ? String(free.code)[0] : ''; })());
 
   const suggested = React.useMemo(() => {
     if (isEdit) return '';
-    return level === 1 ? coaSuggestRoot(window.__coaListRef || []) : (parent ? coaSuggestChild(parent) : '');
-  }, [isEdit, level, parent]);
+    return level === 1 ? (cat ? String(cat)[0] + '0'.repeat(window.COA_CODE_LEN - 1) : coaSuggestRoot(window.__coaListRef || [])) : (parent ? coaSuggestChild(parent) : '');
+  }, [isEdit, level, parent, cat]);
   useEffect(() => { if (auto && !isEdit) setCode(suggested); }, [auto, suggested, isEdit]);
 
-  const catType = window.coaCatType(code || (parent ? parent.code : '1'));
+  const catType = window.coaCatType(cat || code || (parent ? parent.code : '1'));
+  const defSide = (catType === 'asset' || catType === 'expense') ? 'DR' : 'CR';
+  const sideV = side || defSide;
   const titleMap = {
     'add-root': 'เพิ่มหมวดบัญชีหลัก (ระดับ 1)',
     'add-child': `เพิ่มบัญชีย่อย (ระดับ ${level})`,
@@ -161,7 +183,7 @@ function CoaNodeModal({ mode, parent, level, allCodes, draft0, onClose, onSubmit
   };
 
   const submit = (e) => {
-    e.preventDefault();
+    e && e.preventDefault && e.preventDefault();
     const c = String(code).trim();
     if (!c) { setError('กรุณาระบุรหัสบัญชี'); return; }
     if (!/^\d+$/.test(c)) { setError('รหัสบัญชีต้องเป็นตัวเลขเท่านั้น'); return; }
@@ -169,98 +191,98 @@ function CoaNodeModal({ mode, parent, level, allCodes, draft0, onClose, onSubmit
     const dup = (allCodes || []).some(x => x === c) && (!isEdit || c !== draft0.code);
     if (dup) { setError(`รหัสบัญชี “${c}” มีอยู่แล้วในผังบัญชี`); return; }
     if (!name.trim()) { setError('กรุณาระบุชื่อบัญชี'); return; }
-    onSubmit({ code: c, name: name.trim(), en: en.trim(), kind, enabled, note: note.trim() });
+    if (!cat) { setError('กรุณาเลือกหมวดบัญชี'); return; }
+    if (c[0] !== String(cat)[0]) {
+      const cn = (catOpts.find(o => String(o.code) === String(cat)) || {}).name || cat;
+      setError(`หมวด “${cn}” รหัสบัญชีต้องขึ้นต้นด้วย ${String(cat)[0]}`); return;
+    }
+    onSubmit({ code: c, name: name.trim(), en: en.trim(), kind, enabled, note: note.trim(),
+      cat: String(cat)[0], side: sideV, trialBal, abnormalCat });
   };
 
-  const parentLabel = level === 1 ? 'ไม่มี — เป็นหมวดบัญชีสูงสุด'
+  const parentLabel = level === 1 ? '— (หมวดบัญชีสูงสุด)'
     : (parent ? `${parent.code} · ${parent.name}` : '—');
+  const ro = (v) => <div className="cfg-input" style={{ display: 'flex', alignItems: 'center', background: 'var(--surface-2, #F5F6F7)', color: 'var(--text)' }}>{v}</div>;
 
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card" role="dialog" aria-modal="true"
-           style={{ width: 560, maxWidth: '94vw', top: 'calc(50% + 32px)', maxHeight: 'calc(100vh - 112px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <div className="modal-head">
+      <div className="modal-backdrop" />
+      <div className="modal-card" role="dialog" aria-modal="true" {...guard.props}
+           style={{ width: 720, maxWidth: '96vw', top: 'calc(50% + 32px)', maxHeight: 'calc(100vh - 112px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div className="modal-head" style={{ flex: '0 0 auto' }}>
           <div className="gc-modal-ico"><Icon name={isEdit ? 'edit' : 'plus'} /></div>
-          <div style={{ minWidth: 0 }}>
-            <h2>{titleMap[mode]}</h2>
-            <div className="muted" style={{ fontSize: 11 }}>บัญชีระดับเหนือกว่า: {parentLabel}</div>
-          </div>
-          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+          <div style={{ minWidth: 0 }}><h2>{titleMap[mode]}</h2></div>
+          <span className="spacer" />
+          <button className="close-btn" onClick={guard.requestClose} aria-label="ปิด"><Icon name="close" /></button>
         </div>
 
         <form className="modal-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }} onSubmit={submit}>
-          <div className="bud-form-grid">
-            {/* รหัสบัญชี */}
-            <div className="bud-fld">
-              <label className="lt-modal-label">รหัสบัญชี ({window.COA_CODE_LEN} หลัก) <span className="cfg-required">*</span></label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: '12px 16px' }}>
+            <CoaFld label={`รหัสบัญชี (${window.COA_CODE_LEN} หลัก)`} req>
               <input className="cfg-input mono" value={code} disabled={isEdit || auto}
                      maxLength={window.COA_CODE_LEN} placeholder="เช่น 110101"
                      onChange={(e) => { setCode(e.target.value.replace(/\D/g, '')); setError(''); }} />
               {!isEdit && (
                 <label className="bud-auto-toggle">
                   <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-                  ใช้รหัสที่ระบบแนะนำ {auto && suggested && <span className="mono bud-auto-hint">→ {suggested}</span>}
+                  ใช้รหัสที่ระบบแนะนำ
                 </label>
               )}
-              {isEdit && <div className="bud-fld-hint">แก้ไขรหัสบัญชีได้ — ระบบตรวจสอบไม่ให้ซ้ำกับบัญชีอื่น</div>}
-            </div>
-
-            {/* ประเภทบัญชี */}
-            <div className="bud-fld">
-              <label className="lt-modal-label">ประเภทบัญชี</label>
-              <select className="filter-select" style={{ width: '100%' }} value={kind}
-                      onChange={(e) => setKind(e.target.value)}>
+            </CoaFld>
+            <CoaFld label="ประเภทบัญชี">
+              <select className="filter-select" style={{ width: '100%' }} value={kind} onChange={(e) => setKind(e.target.value)}>
                 {window.COA_OPTS.kind.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
               </select>
-              <div className="bud-fld-hint">
-                {kind === 'control' ? 'บัญชีคุม — เป็นหัวบัญชี ไม่ลงรายการโดยตรง' : 'บัญชีย่อย — ลงรายการบัญชีได้'}
-              </div>
-            </div>
-
-            {/* ชื่อบัญชี */}
-            <div className="bud-fld span2">
-              <label className="lt-modal-label">ชื่อบัญชี <span className="cfg-required">*</span></label>
+            </CoaFld>
+            <CoaFld label="ชื่อบัญชี" req span>
               <input className="cfg-input" value={name} autoFocus
-                     placeholder="เช่น เงินสด, ลูกหนี้เงินกู้สามัญ, ดอกเบี้ยรับเงินให้กู้"
+                     placeholder="เช่น เงินสด, ลูกหนี้เงินกู้สามัญ"
                      onChange={(e) => { setName(e.target.value); setError(''); }} />
-            </div>
+            </CoaFld>
+            <CoaFld label="ชื่อภาษาอังกฤษ" span>
+              <input className="cfg-input" value={en} placeholder="เช่น Cash, Loans Receivable" onChange={(e) => setEn(e.target.value)} />
+            </CoaFld>
+            <CoaFld label="หมวดบัญชี" req>
+              <select className="filter-select" style={{ width: '100%' }} value={cat}
+                      onChange={(e) => { setCat(e.target.value); setSide(''); setError(''); }}>
+                {!cat && <option value="">— เลือกหมวดบัญชี —</option>}
+                {catOpts.map(o => <option key={o.id || o.code} value={String(o.code)}>{o.code} · {o.name}</option>)}
+              </select>
+            </CoaFld>
+            <CoaFld label="ฝั่งบัญชี">
+              <select className="filter-select" style={{ width: '100%' }} value={sideV} onChange={(e) => setSide(e.target.value)}>
+                <option value="DR">DR · เดบิต</option>
+                <option value="CR">CR · เครดิต</option>
+              </select>
+            </CoaFld>
+            <CoaFld label="ระดับบัญชี">{ro(String(level))}</CoaFld>
+            <CoaFld label="บัญชีคุมยอด">{ro(parentLabel)}</CoaFld>
 
-            {/* ชื่ออังกฤษ */}
-            <div className="bud-fld span2">
-              <label className="lt-modal-label">ชื่อภาษาอังกฤษ <span className="muted" style={{ fontWeight: 400 }}>(ไม่บังคับ)</span></label>
-              <input className="cfg-input" value={en} placeholder="เช่น Cash, Loans Receivable"
-                     onChange={(e) => setEn(e.target.value)} />
-            </div>
-
-            {/* หมวดบัญชี (อ่านอย่างเดียว — อิงรหัส) + สถานะ */}
-            <div className="bud-fld span2">
-              <label className="lt-modal-label">หมวดบัญชี <span className="bud-key-tag">อิงรหัส</span></label>
-              <div className="coa-cat-readonly">
-                <span className={"ac-type-chip " + window.acctCatTypeTone(catType)}>
-                  <span className="ac-type-dot" />{window.acctCatLabel('type', catType)}
-                </span>
-                <span className="muted" style={{ fontSize: 11 }}>หลักแรกของรหัส = {String(code || (parent ? parent.code : '1'))[0]}</span>
+            <CoaFld label="กรณียอดผิดปกติให้เปลี่ยนเป็นหมวด">
+              <select className="filter-select" style={{ width: '100%' }} value={abnormalCat} onChange={(e) => setAbnormalCat(e.target.value)}>
+                <option value="">ไม่เปลี่ยน</option>
+                {(window.ACCT_CAT_OPTS.type || []).map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
+              </select>
+            </CoaFld>
+            <CoaFld label="ออกงบทดลอง">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 34 }} data-guard-dirty="">
+                <window.ConstSwitch on={trialBal} onClick={() => setTrialBal(v => !v)} />
+                <span>{trialBal ? 'แสดงในงบทดลอง' : 'ไม่แสดงในงบทดลอง'}</span>
               </div>
-            </div>
-
-            {/* หมายเหตุ */}
-            <div className="bud-fld span2">
-              <label className="lt-modal-label">หมายเหตุ</label>
-              <input className="cfg-input" value={note} placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)"
-                     onChange={(e) => setNote(e.target.value)} />
-            </div>
+            </CoaFld>
+            <CoaFld label="หมายเหตุ" span>
+              <input className="cfg-input" value={note} placeholder="รายละเอียดเพิ่มเติม" onChange={(e) => setNote(e.target.value)} />
+            </CoaFld>
           </div>
-
-          {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
-
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
-              <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'บันทึกบัญชี'}
-            </button>
-          </div>
+          {error && <div className="dep-error" style={{ marginTop: 12 }}><Icon name="info" size={13} /> {error}</div>}
+          <button type="submit" style={{ display: 'none' }} />
         </form>
+        {guard.bar ? <div style={{ padding: '10px 16px' }}>{guard.bar}</div> : (
+          <div className="jv-actionbar" style={{ flex: '0 0 auto', position: 'static', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, borderTop: '1px solid var(--border)', margin: 0 }}>
+            <button type="button" className="btn" onClick={guard.requestClose}>ยกเลิก</button>
+            <button type="button" className="btn primary" onClick={submit}><Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'บันทึกบัญชี'}</button>
+          </div>
+        )}
       </div>
     </>
   );
@@ -283,12 +305,13 @@ function CoaDeleteModal({ node, onClose, onConfirm }) {
 // ════════════════════════════════════════════════════════════════════
 //  Tree row (recursive)
 // ════════════════════════════════════════════════════════════════════
-function CoaRow({ node, level, expanded, forceOpen, q, onToggle, onAct, onToggleEnabled }) {
+function CoaRow({ node, level, expanded, forceOpen, q, seq, onToggle, onAct, onToggleEnabled }) {
   const kids = node.children || [];
   const hasKids = kids.length > 0;
   const isOpen = forceOpen || expanded.has(node.id);
   const isControl = hasKids || node.kind === 'control';
-  const catType = window.coaCatType(node.code);
+  const catKey = node.cat || node.code;
+  const catType = window.coaCatType(catKey);
 
   const hi = (text) => {
     if (!q) return text;
@@ -301,23 +324,25 @@ function CoaRow({ node, level, expanded, forceOpen, q, onToggle, onAct, onToggle
     <>
       <tr className={"bud-row coa-row lvl" + level + (node.enabled ? '' : ' is-off')}
           style={node.enabled ? null : { opacity: .55, background: '#FAFAFA' }}>
+        <td className="center mono coa-seq">{seq && seq[node.id]}</td>
         <td className="bud-name-cell">
-          <div className="bud-name-wrap" style={{ paddingLeft: (level - 1) * 22 }}>
+          <div className="bud-name-wrap" style={{ paddingLeft: (level - 1) * 22, gap: 6 }}>
             {hasKids ? (
               <button className={"bud-caret" + (isOpen ? ' open' : '')} onClick={() => onToggle(node.id)}
                       aria-label={isOpen ? 'ยุบ' : 'ขยาย'}><Icon name="chevRight" size={13} /></button>
             ) : (<span className="bud-caret leaf" />)}
-            <span className={"bud-lvl-badge l" + Math.min(level, 3)}>{level}</span>
-            <span className="bud-code mono">{hi(node.code)}</span>
+            <span className="bud-code mono" style={isControl && level <= 2 ? { color: 'var(--text, #1F2328)', fontWeight: 600 } : null}>{hi(node.code)}</span>
             <span className="bud-name">{hi(node.name)}</span>
             {node.en && <span className="coa-en">{node.en}</span>}
-            <span className={"pill " + (isControl ? 'info' : 'neutral')}>{isControl ? 'บัญชีคุม' : 'ลงรายการ'}</span>
             {node.note && <span className="bud-note-ico" title={node.note}><Icon name="info" size={12} /></span>}
           </div>
         </td>
-        <td>
+        <td className="center">
+          <span className={"pill " + (isControl ? 'info' : 'neutral')}>{isControl ? 'บัญชีคุม' : 'ลงรายการ'}</span>
+        </td>
+        <td className="center">
           <span className={"ac-type-chip " + window.acctCatTypeTone(catType)}>
-            <span className="ac-type-dot" />{window.acctCatLabel('type', catType)}
+            <span className="ac-type-dot" />{window.acctCatNameOf ? window.acctCatNameOf(catKey) : window.acctCatLabel('type', catType)}
           </span>
         </td>
         <td className="center">
@@ -333,15 +358,12 @@ function CoaRow({ node, level, expanded, forceOpen, q, onToggle, onAct, onToggle
             <button className="btn sm ex-row-btn" onClick={() => onAct('edit', node, level)}>
               <Icon name="edit" size={13} /> แก้ไข
             </button>
-            <button className="btn sm ex-row-btn del" title="ลบบัญชี" onClick={() => onAct('delete', node, level)}>
-              <Icon name="trash" size={13} /> ลบ
-            </button>
           </div>
         </td>
       </tr>
       {hasKids && isOpen && kids.map(c => (
         <CoaRow key={c.id} node={c} level={level + 1} expanded={expanded} forceOpen={forceOpen}
-                q={q} onToggle={onToggle} onAct={onAct} onToggleEnabled={onToggleEnabled} />
+                q={q} seq={seq} onToggle={onToggle} onAct={onAct} onToggleEnabled={onToggleEnabled} />
       ))}
     </>
   );
@@ -391,6 +413,7 @@ function ChartOfAccountsPage({ onToast }) {
   const q = query.trim().toLowerCase();
   const filtered = React.useMemo(() => q ? coaFilter(list, q) : { list, ids: null }, [list, q]);
   const stats = React.useMemo(() => coaStats(list), [list]);
+  const seqMap = React.useMemo(() => { const m = {}; let i = 0; const w = (ns) => (ns || []).forEach(n => { m[n.id] = ++i; w(n.children); }); w(list); return m; }, [list]);
 
   const toggle = (id) => setExpanded(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const allParentIds = () => { const s = new Set(); const w = (ns) => ns.forEach(n => { if (n.children && n.children.length) { s.add(n.id); w(n.children); } }); w(list); return s; };
@@ -442,7 +465,7 @@ function ChartOfAccountsPage({ onToast }) {
           ...(node.code !== vals.code ? [{ field: 'รหัสบัญชี', before: node.code, after: vals.code }] : []),
           ...(node.name !== vals.name ? [{ field: 'ชื่อบัญชี', before: node.name, after: vals.name }] : []),
         ] });
-      onToast && onToast(`บันทึกการแก้ไข “${vals.name}” เรียบร้อยแล้ว`);
+      window.acctSaved(`บันทึกการแก้ไข “${vals.name}” เรียบร้อยแล้ว`, onToast);
     } else {
       const newNode = { id: coaUid(), ...vals, children: [] };
       if (mode === 'add-root') persist([...list, newNode]);
@@ -451,7 +474,7 @@ function ChartOfAccountsPage({ onToast }) {
       audit.log({ action: 'create', module: 'บัญชี — ค่าคงที่ผังบัญชี',
         target: `${vals.code} · ${vals.name}`, summary: `เพิ่มบัญชี “${vals.name}” (ปี ${year})`,
         changes: [{ field: 'รหัสบัญชี', before: '—', after: vals.code }] });
-      onToast && onToast(`เพิ่มบัญชี “${vals.name}” เรียบร้อยแล้ว`);
+      window.acctSaved(`เพิ่มบัญชี “${vals.name}” เรียบร้อยแล้ว`, onToast);
     }
     setModal(null);
   };
@@ -513,7 +536,7 @@ function ChartOfAccountsPage({ onToast }) {
       ) : (
         <div className="search-card fbt-card">
           <div className="toolbar" style={{ flexWrap: 'wrap', padding: 0, border: 0, marginBottom: 10, background: 'transparent' }}>
-            <div className="search coa-search" style={{ flex: '1 1 300px', height: 32 }}>
+            <div className="search coa-search" style={{ flex: '0 1 340px', width: 340, minWidth: 0, height: 32, boxSizing: 'border-box' }}>
               <Icon name="search" size={14} />
               <input type="text" value={qIn} placeholder="ค้นหารหัสบัญชี หรือชื่อบัญชี"
                      onChange={(e) => setQIn(e.target.value)}
@@ -522,28 +545,30 @@ function ChartOfAccountsPage({ onToast }) {
             <button className="btn primary pa-tb-btn" onClick={() => setQuery(qIn)}>ค้นหา</button>
             <button className="btn pa-tb-btn" onClick={() => { setQIn(''); setQuery(''); }}>รีเซ็ต</button>
             {q && <span className="muted" style={{ fontSize: 11.5 }}>พบ {filtered.ids ? filtered.ids.size : 0} บัญชีที่ตรงกับ “{query}”</span>}
-            <button className="btn ghost" style={COA_BTN} onClick={expandAll}>ขยายทั้งหมด</button>
-            <button className="btn ghost" style={COA_BTN} onClick={collapseAll}>ยุบทั้งหมด</button>
+            <button className="btn pa-tb-btn" onClick={expandAll}>ขยายทั้งหมด</button>
+            <button className="btn pa-tb-btn" onClick={collapseAll}>ยุบทั้งหมด</button>
           </div>
 
           <div className="table-wrap" style={{ border: 0, overflowX: 'auto' }}>
-            <table className="tbl bud-tbl coa-tbl" style={{ width: '100%', minWidth: 940 }}>
+            <table className="tbl bud-tbl coa-tbl" style={{ width: '100%', minWidth: 1000 }}>
               <thead>
                 <tr>
+                  <th className="center" style={{ width: 72 }}>ลำดับ</th>
                   <th style={{ minWidth: 0 }}>รหัส / ชื่อบัญชี</th>
-                  <th style={{ width: 96 }}>หมวดบัญชี</th>
-                  <th className="center" style={{ width: 88 }}>สถานะ</th>
-                  <th className="center" style={{ width: 280 }}>จัดการ</th>
+                  <th className="center" style={{ width: 130 }}>ประเภท</th>
+                  <th className="center" style={{ width: 150 }}>หมวดบัญชี</th>
+                  <th className="center" style={{ width: 100 }}>ใช้งาน</th>
+                  <th className="center" style={{ width: 230 }}>จัดการ</th>
                 </tr>
               </thead>
               <tbody>
                 {q && filtered.list.length === 0 && (
-                  <tr><td colSpan={4} className="center muted" style={{ padding: '32px 12px' }}>
+                  <tr><td colSpan={6} className="center muted" style={{ padding: '32px 12px' }}>
                     ไม่พบบัญชีที่ตรงกับ “{query}”
                   </td></tr>
                 )}
                 {filtered.list.map(n => (
-                  <CoaRow key={n.id} node={n} level={1} expanded={expanded} forceOpen={!!q} q={q}
+                  <CoaRow key={n.id} node={n} level={1} expanded={expanded} forceOpen={!!q} q={q} seq={seqMap}
                           onToggle={toggle} onAct={handleAct} onToggleEnabled={requestToggle} />
                 ))}
               </tbody>
@@ -553,7 +578,7 @@ function ChartOfAccountsPage({ onToast }) {
       )}
 
       <div className="lt-list-foot muted">
-        <Icon name="info" size={12} /> ผังบัญชีนี้เป็นค่าคงที่ของระบบบัญชี ปี {year} — เลื่อนเมาส์ที่แถวเพื่อ เพิ่มบัญชีย่อย · แทรก · แก้ไข · ลบ
+        <Icon name="info" size={12} /> ผังบัญชีนี้เป็นค่าคงที่ของระบบบัญชี ปี {year} — เพิ่มบัญชีย่อย · แก้ไข · ปิดใช้งานด้วยสวิตช์
         <span className="spacer" />
         {Number(year) === window.COA_CURRENT_YEAR &&
           <button className="btn ghost sm" onClick={resetSeed}>คืนค่าตั้งต้น</button>}

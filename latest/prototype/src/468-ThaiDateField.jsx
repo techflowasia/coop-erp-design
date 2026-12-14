@@ -105,7 +105,8 @@ function ThaiDateField({ value, onChange, min, max }) {
   return (
     <div ref={wrapRef} className="thd-field" style={{ position: 'relative' }}>
       <input className="cfg-input mono" value={txt} placeholder="วว/ดด/ปปปป" inputMode="numeric"
-        style={{ width: '100%', paddingRight: 34 }} onChange={e => handle(e.target.value)} />
+        style={{ width: '100%', paddingRight: 34 }} onChange={e => handle(e.target.value)}
+        onBlur={() => { if (!txt) return; const iso = dmyToIso(txt); if (!iso || !inRange(iso)) setTxt(isoToDmy(value)); /* พิมพ์วันที่นอกช่วง min/max หรือไม่ครบ → คืนค่าเดิม */ }} />
       <button type="button" title="เลือกวันที่" onClick={(e) => {
           e.preventDefault();
           if (open) { setOpen(false); return; }

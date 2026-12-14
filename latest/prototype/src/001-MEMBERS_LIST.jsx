@@ -299,11 +299,13 @@ window.fmt = {
     return Number(n).toLocaleString('en-US');
   },
   // Thai Buddhist year date display
+  // วันที่แบบไทย dd/mm/yyyy (พ.ศ.) — เช่น 01/01/2569
   date: (iso) => {
     if (!iso) return '—';
     const d = new Date(iso);
-    const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
+    if (isNaN(d)) return String(iso);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear() + 543}`;
   },
   age: (iso) => {
     if (!iso) return '';
@@ -340,10 +342,9 @@ window.fmt = {
   datetime: (iso) => {
     if (!iso) return '—';
     const d = new Date(iso);
-    const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543} ${hh}:${mm}`;
+    if (isNaN(d)) return String(iso);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear() + 543} ${p(d.getHours())}:${p(d.getMinutes())}`;
   },
   // เวลาแบบ HH:MM:SS
   time: (iso) => {

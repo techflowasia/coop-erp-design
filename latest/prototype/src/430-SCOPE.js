@@ -9,6 +9,9 @@
   // เมนูส่วนบน — มีข้อมูลให้ทำรายการทุกหน้า
   var ALWAYS = ['members', 'dt-member-status', 'ac-voucher'];
 
+  // route นอก scope ที่เมนูของระบบนี้ลิงก์ไปตรง ๆ (ห้ามกู้ / ยกเลิกสัญญาเงินกู้ / ใบสั่งชำระพิเศษ / ชำระพิเศษ)
+  var ALLOW_HASH = ['#loan/ban', '#loan/cancel-contract', '#loan/cancel-special-order', '#loan/cancel-special-pay'];
+
   var VIEWS = ['system', 'deposit', 'loan', 'claims', 'process', 'invest',
                'debt', 'finance', 'welfare', 'account', 'agent'];
 
@@ -44,6 +47,7 @@
   }
 
   function blockedSystem() {
+    if (ALLOW_HASH.indexOf(window.location.hash) >= 0) return null;
     var sys = systemOf(parseHash(window.location.hash));
     if (!sys) return null;
     return SCOPE.indexOf(sys.id) >= 0 ? null : sys;

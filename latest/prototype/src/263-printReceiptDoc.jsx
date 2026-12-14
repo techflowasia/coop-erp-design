@@ -24,7 +24,7 @@ const RCVP_COOP = {
 const rcvpDate = (iso) => (window.fmt && window.fmt.date ? window.fmt.date(iso) : iso || '');
 const rcvpMoney = (n) => (window.fmt ? window.fmt.money(Number(n || 0), 2) : Number(n || 0).toFixed(2));
 
-function ReceiptPrintSheet({ doc, mode }) {
+function ReceiptPrintSheet({ doc, mode, preview }) {
   if (!doc) return null;
   const isReceipt = mode === 'receipt';
   const rcp = doc.receipt || {};
@@ -37,8 +37,7 @@ function ReceiptPrintSheet({ doc, mode }) {
   const status = (window.RCV_STATUS || {})[doc.status] || { l: doc.status };
   const now = new Date();
 
-  const sheet = (
-    <div className="member-print-portal">
+  const inner = (
       <div className="mp-sheet">
         <div className="mp-doc-head">
           <div className="mp-doc-org">{RCVP_COOP.name}</div>
@@ -62,13 +61,6 @@ function ReceiptPrintSheet({ doc, mode }) {
           <div className="mp-kv-item"><div className="mp-kv-k">อ้างอิงการรับเงิน</div><div className="mp-kv-v">{rec.transferRef || rec.chequeNo || '—'}</div></div>
           <div className="mp-kv-item"><div className="mp-kv-k">สถานะเอกสาร</div><div className="mp-kv-v">{status.l}</div></div>
         </div>
-
-        {doc.headerNote && (
-          <div className="mp-note-box">
-            <span className="mp-note-label">คำอธิบายรายการ</span>
-            {doc.headerNote}
-          </div>
-        )}
 
         <div className="mp-sec-title">รายการรับเงิน</div>
         <table className="mp-table">
@@ -122,6 +114,13 @@ function ReceiptPrintSheet({ doc, mode }) {
           </div>
         )}
 
+        {doc.headerNote && (
+          <div className="mp-note-box">
+            <span className="mp-note-label">หมายเหตุ</span>
+            {doc.headerNote}
+          </div>
+        )}
+
         <div className="mp-sign-row">
           <div className="mp-sign-box">
             <div className="mp-sign-line" />
@@ -147,10 +146,48 @@ function ReceiptPrintSheet({ doc, mode }) {
           <span>พิมพ์เมื่อ {window.fmt && window.fmt.datetime ? window.fmt.datetime(now.toISOString()) : now.toISOString().slice(0, 16)} น.</span>
         </div>
       </div>
-    </div>
   );
-
-  return ReactDOM.createPortal(sheet, document.body);
+  if (preview) return inner;
+  return ReactDOM.createPortal(<div className="member-print-portal">{inner}</div>, document.body);
 }
 
-Object.assign(window, { ReceiptPrintSheet });
+// ─── ตัวอย่างก่อนพิมพ์ — แสดงเอกสารบนจอเสมอ แล้วค่อยกดพิมพ์ / บันทึก PDF ───
+function RcvPrintPreviewModal({ doc, mode, onPrint, onClose }) {
+  if (!doc) return null;
+  const isReceipt = mode === 'receipt';
+  const title = isReceipt ? 'ใบเสร็จรับเงิน' : 'ใบสำคัญรับ';
+  const no = isReceipt ? ((doc.receipt || {}).no || '—') : doc.id;
+  return ReactDOM.createPortal(
+    <div className="rcv-preview-layer">
+      <div className="modal-backdrop" style={{ zIndex: 2100 }} onClick={onClose} />
+      <div className="modal-card" role="dialog" aria-modal="true"
+           style={{ width: 900, maxWidth: '94vw', maxHeight: '92vh', display: 'flex', flexDirection: 'column', zIndex: 2101 }}>
+        <div className="modal-head">
+          <div className="gc-modal-ico"><Icon name={isReceipt ? 'receipt' : 'print'} /></div>
+          <div style={{ minWidth: 0 }}>
+            <h2>ตัวอย่างก่อนพิมพ์ — {title}</h2>
+            <div className="muted" style={{ fontSize: 11 }}>เลขที่ <span className="mono">{no}</span></div>
+          </div>
+          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+        </div>
+        <div className="modal-body" style={{ overflow: 'auto', background: 'var(--bg-subtle, #f5f6f5)', padding: 16, flex: 1, minHeight: 0 }}>
+          <div style={{ background: '#fff', maxWidth: 794, margin: '0 auto', padding: '28px 32px', boxShadow: '0 1px 4px rgba(0,0,0,.12)', borderRadius: 4 }}>
+            <ReceiptPrintSheet doc={doc} mode={mode} preview />
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', padding: '12px 20px', borderTop: '1px solid var(--border, #f0f0f0)' }}>
+          <button className="btn" onClick={onClose}>ปิด</button>
+          <button className="btn primary" onClick={onPrint}><Icon name="print" /> พิมพ์ / บันทึก PDF</button>
+        </div>
+      </div>
+    </div>, document.body);
+}
+// ตอนสั่งพิมพ์ ซ่อนหน้าต่างตัวอย่าง — พิมพ์เฉพาะเอกสาร
+(function () {
+  if (document.getElementById('rcv-preview-css')) return;
+  const st = document.createElement('style'); st.id = 'rcv-preview-css';
+  st.textContent = '@media print { html.member-printing .rcv-preview-layer { display: none !important; } }';
+  document.head.appendChild(st);
+})();
+
+Object.assign(window, { ReceiptPrintSheet, RcvPrintPreviewModal });

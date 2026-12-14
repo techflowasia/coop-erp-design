@@ -60,9 +60,9 @@ function DepChequeOpsPage({ variant = 'clear', onToast }) {
   const [sel, setSel] = useState([]);
   const [cur, setCur] = useState(null);
   const [actDate, setActDate] = useState(chqToTh(today));
-  // เหตุผลการคืนเช็ค / ค่าธรรมเนียมเช็คคืน — กรอกเอง (ไม่ใช้ค่าคงที่)
+  // เหตุผลการคืนเช็ค — บังคับกรอก (ไม่มีค่าธรรมเนียมเช็คคืน)
   const [reason, setReason] = useState('');
-  const [fee, setFee] = useState('');
+  const [reasonErr, setReasonErr] = useState('');
 
   // ดึงจากทะเบียนเช็คจริง — กรองวันที่นำส่ง (ถึงวันที่เลือก) และสถานะ
   const pull = () => {
@@ -89,13 +89,12 @@ function DepChequeOpsPage({ variant = 'clear', onToast }) {
   const doneTotal = list.filter(r => r.done).reduce((s, r) => s + r.amount, 0);
 
   const commit = () => {
-    if (isRet && !reason.trim()) { onToast && onToast('กรุณาระบุเหตุผลการคืนเช็ค'); return; }
+    if (isRet && !reason.trim()) { setReasonErr('กรุณาระบุเหตุผลการคืนเช็ค'); return; }
     const ids = picked.map(r => r.seq);
     const regIds = picked.map(r => r._id);
     const actIso = chqToIso(actDate) || today;
-    const feeNum = isRet ? (Number(fee) || 0) : 0;
     const user = window.DEP_OPS_USER || '';
-    // คืนเช็ค → หักยอดเช็ค (RCL) + ค่าธรรมเนียมเช็คคืน (FEE) ออกจากบัญชี · บันทึกสถานะลงทะเบียนเช็ค
+    // คืนเช็ค → หักยอดเช็ค (RCL) ออกจากบัญชี · บันทึกสถานะลงทะเบียนเช็ค
     let accs = window.depTxnLoadAccounts ? window.depTxnLoadAccounts() : [];
     const newL = [];
     const reg = window.depChqRegLoad().map(c => {
@@ -106,14 +105,9 @@ function DepChequeOpsPage({ variant = 'clear', onToast }) {
         let bal = Number(a.balance) - Number(c.amount);
         newL.push({ id: window.depTxnNextId(), date: actIso, accNo: a.accNo, member: a.member, type: 'withdraw',
           channel: 'RCL ' + chqTxnName('RCL', 'เช็คคืน') + ' ' + c.chqNo, code: 'RCL', amount: Number(c.amount), fee: 0, balance: bal, ref: c.chqNo, by: user });
-        if (feeNum) {
-          bal -= feeNum;
-          newL.push({ id: window.depTxnNextId(), date: actIso, accNo: a.accNo, member: a.member, type: 'withdraw',
-            channel: 'FEE ค่าธรรมเนียมเช็คคืน ' + c.chqNo, code: 'FEE', amount: feeNum, fee: 0, balance: bal, ref: c.chqNo, by: user });
-        }
         accs = accs.map(x => x.accNo === a.accNo ? { ...x, balance: bal } : x);
       }
-      return { ...c, status: 'returned', actDate: actIso, reason, fee: feeNum, by: user };
+      return { ...c, status: 'returned', actDate: actIso, reason: reason.trim(), fee: 0, by: user };
     });
     window.depChqRegSave(reg);
     if (isRet && newL.length) {
@@ -121,11 +115,11 @@ function DepChequeOpsPage({ variant = 'clear', onToast }) {
       window.depTxnSaveLedger && window.depTxnSaveLedger([...newL.reverse(), ...(window.depTxnLoadLedger ? window.depTxnLoadLedger() : [])]);
     }
     setRows(list.map(r => ids.includes(r.seq)
-      ? { ...r, done: true, status: cfg.doneStatus, actDate, reason: isRet ? reason : '', fee: feeNum } : r));
-    setSel([]);
+      ? { ...r, done: true, status: cfg.doneStatus, actDate, reason: isRet ? reason.trim() : '', fee: 0 } : r));
+    setSel([]); setReason(''); setReasonErr('');
     audit.log({
       action: 'update', module: 'เงินฝาก — ' + cfg.title, target: date,
-      summary: `${cfg.action} ${ids.length} ฉบับ รวม ${fmt.money(picked.reduce((s, r) => s + r.amount, 0), 2)} บาท${isRet ? ' · เหตุผล: ' + reason + (feeNum ? ' · ค่าธรรมเนียม ' + fmt.money(feeNum, 2) + ' บาท/ฉบับ' : '') : ''}`,
+      summary: `${cfg.action} ${ids.length} ฉบับ รวม ${fmt.money(picked.reduce((s, r) => s + r.amount, 0), 2)} บาท${isRet ? ' · เหตุผล: ' + reason.trim() : ''}`,
       changes: picked.map(r => ({ field: 'เช็คเลขที่ ' + r.chqNo, before: 'รอเรียกเก็บ', after: cfg.doneStatus })),
     });
     window.depSuccess({ title: 'บันทึกข้อมูลเรียบร้อยแล้ว', desc: cfg.action + ' ' + ids.length + ' ฉบับเรียบร้อยแล้ว' });
@@ -140,9 +134,8 @@ function DepChequeOpsPage({ variant = 'clear', onToast }) {
         </div>
       </div>
 
-      <div className="search-card dat-section" style={{ marginTop: 0 }}>
-        <DepSecHead icon="filter" title="แสดงรายละเอียดข้อมูลวันที่" sub="ดึงเช็คที่นำส่งถึงวันที่ระบุ จากทะเบียนเช็ครับฝาก" />
-        <div style={{ padding: 16, display: 'flex', gap: 16, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+      <div className="search-card" style={{ marginBottom: 12 }}>
+        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <div className="dat-grid" style={{ padding: 0, flex: 1, minWidth: 300, gridTemplateColumns: isRet ? '200px 200px' : '200px', justifyContent: 'start' }}>
             <DatFieldLite label="นำส่งถึงวันที่">
               <window.ThaiDateField value={chqToIso(date)} onChange={(v) => { setDate(chqToTh(v)); setRows(null); }} />
@@ -159,7 +152,7 @@ function DepChequeOpsPage({ variant = 'clear', onToast }) {
         </div>
       </div>
 
-      <div className="search-card dat-section" style={{ marginTop: 12 }}>
+      <div className="search-card dat-section" style={{ marginTop: 0 }}>
         <DepSecHead bar icon="receipt" title="รายการเช็ค" sub="เช็คที่นำส่งตามวันที่ที่เลือก" meta={list.length ? list.length + ' ฉบับ' : null} />
         <div className="table-wrap" style={{ margin: '12px 16px 16px' }}><div className="table-scroll">
           <table className="tbl chq-ops-tbl" style={{ minWidth: isRet ? 1120 : 1000 }}>
@@ -199,7 +192,7 @@ function DepChequeOpsPage({ variant = 'clear', onToast }) {
                   <td className="right mono">{fmt.money(r.amount, 2)}</td>
                   <td className="center"><span className={'pill ' + (r.done ? (isRet ? 'bad' : 'ok') : 'warn')}>{r.status}</span></td>
                   <td className="center mono">{r.actDate || '—'}</td>
-                  {isRet && <td>{r.reason || <span className="muted">—</span>}{r.fee ? <div className="muted" style={{ fontSize: 11.5 }}>ค่าธรรมเนียม {fmt.money(r.fee, 2)}</div> : null}</td>}
+                  {isRet && <td style={{ whiteSpace: 'normal' }}>{r.reason || <span className="muted">—</span>}</td>}
                 </tr>
               ))}
             </tbody>
@@ -211,7 +204,7 @@ function DepChequeOpsPage({ variant = 'clear', onToast }) {
             </tr></tfoot>
           </table>
         </div></div>
-        <div style={{ padding: 16, display: 'grid', gridTemplateColumns: isRet ? '200px minmax(0,1fr) 160px auto' : '200px max-content', justifyContent: isRet ? 'start' : 'space-between', gap: 12, alignItems: 'end', borderTop: '1px solid var(--border)' }}>
+        <div style={{ padding: 16, display: 'grid', gridTemplateColumns: isRet ? '200px minmax(0,1fr) auto' : '200px max-content', justifyContent: isRet ? 'start' : 'space-between', gap: 12, alignItems: 'end', borderTop: '1px solid var(--border)' }}>
           <div className="dat-field" style={{ minWidth: 0 }}>
             <label className="dat-label">{cfg.dateCol}</label>
             <div style={list.length === 0 ? { opacity: .55, pointerEvents: 'none' } : undefined}>
@@ -220,19 +213,14 @@ function DepChequeOpsPage({ variant = 'clear', onToast }) {
           </div>
           {isRet && (
             <div className="dat-field" style={{ minWidth: 0 }}>
-              <label className="dat-label">เหตุผลการคืนเช็ค</label>
-              <input className="cfg-input" value={reason} disabled={list.length === 0} placeholder="ระบุเหตุผลการคืนเช็ค"
-                     onChange={(e) => setReason(e.target.value)} />
+              <label className="dat-label">เหตุผลการคืนเช็ค <span className="cfg-required">*</span></label>
+              <input className="cfg-input" value={reason} disabled={list.length === 0} placeholder="ระบุเหตุผลการคืนเช็ค (บังคับกรอก)"
+                     style={reasonErr ? { borderColor: 'var(--danger, #cf1322)' } : undefined}
+                     onChange={(e) => { setReason(e.target.value); setReasonErr(''); }} />
+              {reasonErr && <div style={{ color: 'var(--danger, #cf1322)', fontSize: 12, marginTop: 4 }}><Icon name="info" size={11} /> {reasonErr}</div>}
             </div>
           )}
-          {isRet && (
-            <div className="dat-field" style={{ minWidth: 0 }}>
-              <label className="dat-label">ค่าธรรมเนียมเช็คคืน / ฉบับ</label>
-              <input className="cfg-input mono" style={{ textAlign: 'right' }} inputMode="decimal" value={fee} disabled={list.length === 0}
-                     onChange={(e) => setFee(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="0.00" />
-            </div>
-          )}
-          <button className="btn primary" style={{ whiteSpace: 'nowrap' }} disabled={picked.length === 0} onClick={commit}>
+          <button className="btn primary" style={{ whiteSpace: 'nowrap', marginBottom: reasonErr ? 20 : 0 }} disabled={picked.length === 0} onClick={commit}>
             <Icon name="check" /> {cfg.action}{picked.length ? ` (${picked.length})` : ''}
           </button>
         </div>

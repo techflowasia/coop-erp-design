@@ -40,7 +40,7 @@ window.SV_HOLIDAYS = {
 function svSeed() {
   return [
     { id: 'SV-0001', type: 'survey', date: '2026-04-10', time: '09:00', memberCode: 'M-058241', memberName: 'นายสมชาย ใจดี รักษ์ออม', officer: 'วินัย ตรงเวลา', assetTitle: 'โฉนดเลขที่ 12345', note: 'ที่ดินตั้งบ้านเลขที่ 128/45' },
-    { id: 'SV-0005', type: 'survey', date: '2026-04-10', time: '09:00', memberCode: 'M-058241', memberName: 'นายสมชาย ใจดี รักษ์ออม', officer: 'วินัย ตรงเวลา', assetTitle: 'สิ่งปลูกสร้าง BD-2567-00204', note: 'บ้านเดี่ยว 2 ชั้น บนโฉนด 12345' },
+    { id: 'SV-0005', type: 'survey', date: '2026-04-10', time: '09:00', memberCode: 'M-058241', memberName: 'นายสมชาย ใจดี รักษ์ออม', officer: 'วินัย ตรงเวลา', assetTitle: 'สิ่งปลูกสร้าง BD-67-00204', note: 'บ้านเดี่ยว 2 ชั้น บนโฉนด 12345' },
     { id: 'SV-0006', type: 'survey', date: '2026-04-10', time: '09:00', memberCode: 'M-058241', memberName: 'นายสมชาย ใจดี รักษ์ออม', officer: 'วินัย ตรงเวลา', assetTitle: 'โฉนดเลขที่ 12346', note: 'แปลงติดต่อกับโฉนด 12345' },
     { id: 'SV-0002', type: 'legal',  date: '2026-04-30', time: '13:30', memberCode: 'M-058241', memberName: 'นายสมชาย ใจดี รักษ์ออม', officer: 'วินัย ตรงเวลา', assetTitle: 'ห้องชุด 18/305', note: 'จดจำนอง' },
     { id: 'SV-0004', type: 'survey', date: '2026-04-16', time: '10:00', memberCode: 'M-058241', memberName: 'นายสมชาย ใจดี รักษ์ออม', officer: 'มาลี สุขใจ', assetTitle: 'ห้องชุด 18/305', note: 'สำรวจห้องชุด เดอะ กรีน เรสซิเดนซ์ อาคาร A ชั้น 3' },
@@ -66,6 +66,11 @@ window.svLoad = function () {
         list = [...seed, ...list.filter(a => !ids.includes(a.id) && !/^SV-000\d$/.test(a.id))];
         localStorage.setItem('lc_survey_appts', JSON.stringify(list));
         localStorage.setItem('lc_survey_seed_v2', '1');
+      }
+      // v3: นัดสำรวจสิ่งปลูกสร้าง — ใช้รหัสให้ตรงทะเบียนหลักทรัพย์ (BD-67-00204) เพื่อจับคู่ผลสรุปราคาประเมิน
+      if (list.some(a => a.assetTitle === 'สิ่งปลูกสร้าง BD-2567-00204')) {
+        list = list.map(a => a.assetTitle === 'สิ่งปลูกสร้าง BD-2567-00204' ? { ...a, assetTitle: 'สิ่งปลูกสร้าง BD-67-00204' } : a);
+        localStorage.setItem('lc_survey_appts', JSON.stringify(list));
       }
       return list;
     }

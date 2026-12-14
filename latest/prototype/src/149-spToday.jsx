@@ -10,6 +10,28 @@
 //  ใช้รูปแบบกลาง: MemberSearchField · icr-*/ldc-* · DN_MEMBERS · fmt · audit
 // ════════════════════════════════════════════════════════════════════
 
+// ── ประวัติการยกเลิก (งานยกเลิก) — คัดลอกจาก src/148-cdToday.jsx ของระบบสินเชื่อ ──
+//   ระบบประมวลผลยังใช้ 148 รุ่นเก่าที่ไม่มีคอมโพเนนต์นี้ จึงประกาศไว้ที่นี่เมื่อยังไม่มี (2026-12-10)
+if (!window.CxCancelHistoryModal) {
+  window.CxCancelHistoryModal = function CxCancelHistoryModal({ module, match, title, subtitle, actionLabel, onClose }) {
+    const ctx = React.useContext(window.AuditContext || React.createContext({ entries: [] }));
+    const all = (ctx && ctx.entries) || window.AUDIT_SEED || [];
+    const hist = all
+      .filter((e) => e.module === module && (!match || match(e)))
+      .sort((a, b) => String(b.ts).localeCompare(String(a.ts)))
+      .map((e) => ({ label: actionLabel || 'ยกเลิกรายการ', icon: 'close', color: 'var(--danger)',
+                     ts: String(e.ts || '').replace('T', ' '), summary: e.summary, user: e.user, changes: e.changes }));
+    // ระบบประมวลผล: แสดงด้วยหน้าต่างประวัติตาม DS (PcHistoryModal ใน src/481) — ไอคอน/รูปแบบเดียวกับประวัติการเพิ่ม/แก้ไข
+    if (window.PcHistoryModal) {
+      const rows = hist.slice().reverse().map((x) => ({ at: x.ts.slice(0, 16), by: x.user || '—', kind: 'edit', action: x.label, summary: x.summary, changes: x.changes || [] }));
+      return ReactDOM.createPortal(<window.PcHistoryModal heading={title} sub={subtitle} rows={rows} onClose={onClose} />, document.body);
+    }
+    if (!window.LpHistoryModal) return null;
+    return <window.LpHistoryModal title={title} subtitle={subtitle} record={{ history: hist }} onClose={onClose} />;
+  };
+}
+var CxCancelHistoryModal = window.CxCancelHistoryModal;
+
 const spToday = () => window.DEPOSIT_WORKING_DATE || '2026-07-24';
 const spAddDays = (iso, d) => { const t = new Date(iso); t.setDate(t.getDate() + d); return t.toISOString().slice(0, 10); };
 const spHash = (s) => { let h = 0; for (let i = 0; i < String(s).length; i++) h = (h * 31 + String(s).charCodeAt(i)) >>> 0; return h; };
@@ -173,6 +195,7 @@ function SpConfirmModal({ title, member, rows, labelKey, reason, onClose, onConf
 function CancelSpecialPayScreen({ onToast, audit }) {
   const today = spToday();
   const [member, setMember] = useState(null);
+  const [histOpen, setHistOpen] = useState(false);
   const [slips, setSlips]   = useState([]);
   const [fromDate, setFrom] = useState(spAddDays(today, -180));
   const [toDate, setTo]     = useState(today);
@@ -230,6 +253,8 @@ function CancelSpecialPayScreen({ onToast, audit }) {
 
   return (
     <div data-screen-label="ยกเลิกชำระพิเศษ">
+      {histOpen && member && <CxCancelHistoryModal module="สินเชื่อ — ยกเลิกชำระพิเศษ" match={(e) => String(e.target || '').startsWith(member.code)}
+        title="ประวัติการยกเลิกชำระพิเศษ" subtitle={member.code + ' · ' + member.name} actionLabel="ยกเลิกชำระพิเศษ" onClose={() => setHistOpen(false)} />}
       <div className="icr-form-head">
         <div className="icr-form-title">
           <div>
@@ -238,8 +263,9 @@ function CancelSpecialPayScreen({ onToast, audit }) {
           </div>
         </div>
         <div className="icr-form-actions">
-          <button className="btn danger sm" onClick={openConfirm}><Icon name="close" size={13} /> ยกเลิกชำระพิเศษ</button>
-          <button className="btn sm" onClick={clearScreen}><Icon name="refresh" size={13} /> ล้างหน้าจอ</button>
+          <button className="btn sm" onClick={() => setHistOpen(true)} disabled={!member}><Icon name="history" size={13} /> ประวัติ</button>
+          <button className="btn sm" onClick={clearScreen} disabled={!member}><Icon name="refresh" size={13} /> ล้างหน้าจอ</button>
+          <button className="btn danger sm" onClick={openConfirm} disabled={!member}><Icon name="close" size={13} /> ยกเลิกชำระพิเศษ</button>
         </div>
       </div>
 
@@ -276,7 +302,7 @@ function CancelSpecialPayScreen({ onToast, audit }) {
         <div className="search-card icr-sec" style={{ marginBottom: 0 }}>
           <div className="section-head"><span className="head-bar" /><h3>รายการ Slip</h3>
             <span className="muted" style={{ fontSize: 11.5, marginLeft: 'auto' }}>
-              {loaded ? `พบ ${visible.length} รายการในช่วงวันที่ · เลือกยกเลิก ${checkedRows.length}` : '— ค้นหาสมาชิกเพื่อแสดงรายการใบเสร็จ —'}
+              {loaded ? `พบ ${visible.length} รายการในช่วงวันที่ · เลือกยกเลิก ${checkedRows.length}` : ''}
             </span>
           </div>
           <div className="table-wrap"><div className="table-scroll">
@@ -383,7 +409,6 @@ function CancelSpecialPayScreen({ onToast, audit }) {
           <textarea className="cfg-input src-reason" rows={3} maxLength={500}
             placeholder="ระบุเหตุผลการยกเลิกชำระพิเศษ (อย่างน้อย 10 ตัวอักษร) — เช่น รับชำระผิดสัญญา / บันทึกซ้ำซ้อน / ยกเลิกตามคำขอสมาชิก"
             value={reason} onChange={(e) => { setReason(e.target.value); setError(''); }} />
-          <div className="src-reason-count">{reason.length} / 500</div>
         </div>
       )}
 
@@ -401,6 +426,7 @@ function CancelSpecialPayScreen({ onToast, audit }) {
 function CancelSpecialOrderScreen({ onToast, audit }) {
   const today = spToday();
   const [member, setMember] = useState(null);
+  const [histOpen, setHistOpen] = useState(false);
   const [orders, setOrders] = useState([]);
   const [selId, setSelId]   = useState(null);
   const [checked, setChecked] = useState(() => new Set());
@@ -450,6 +476,8 @@ function CancelSpecialOrderScreen({ onToast, audit }) {
 
   return (
     <div data-screen-label="ยกเลิกใบสั่งชำระพิเศษ">
+      {histOpen && member && <CxCancelHistoryModal module="สินเชื่อ — ยกเลิกใบสั่งชำระพิเศษ" match={(e) => String(e.target || '').startsWith(member.code)}
+        title="ประวัติการยกเลิกใบสั่งชำระพิเศษ" subtitle={member.code + ' · ' + member.name} actionLabel="ยกเลิกใบสั่งชำระพิเศษ" onClose={() => setHistOpen(false)} />}
       <div className="icr-form-head">
         <div className="icr-form-title">
           <div>
@@ -458,8 +486,9 @@ function CancelSpecialOrderScreen({ onToast, audit }) {
           </div>
         </div>
         <div className="icr-form-actions">
-          <button className="btn danger sm" onClick={openConfirm}><Icon name="close" size={13} /> ยกเลิกใบสั่ง</button>
-          <button className="btn sm" onClick={clearScreen}><Icon name="refresh" size={13} /> ล้างหน้าจอ</button>
+          <button className="btn sm" onClick={() => setHistOpen(true)} disabled={!member}><Icon name="history" size={13} /> ประวัติ</button>
+          <button className="btn sm" onClick={clearScreen} disabled={!member}><Icon name="refresh" size={13} /> ล้างหน้าจอ</button>
+          <button className="btn danger sm" onClick={openConfirm} disabled={!member}><Icon name="close" size={13} /> ยกเลิกใบสั่ง</button>
         </div>
       </div>
 
@@ -488,7 +517,9 @@ function CancelSpecialOrderScreen({ onToast, audit }) {
       {/* ② รายการ (ซ้าย) + รายละเอียดใบสั่ง (ขวา) */}
       <div className="ldc-grid">
         <div className="search-card icr-sec" style={{ marginBottom: 0 }}>
-          <div className="section-head"><span className="head-bar" /><h3>รายการ Slip</h3></div>
+          <div className="section-head"><span className="head-bar" /><h3>รายการ Slip</h3>
+            {loaded && <span className="muted" style={{ fontSize: 11.5, marginLeft: 'auto' }}>พบ {orders.length} รายการ · เลือกยกเลิก {checkedRows.length}</span>}
+          </div>
           <div className="table-wrap"><div className="table-scroll">
             <table className="tbl ldc-slip-tbl">
               <thead>
@@ -581,7 +612,6 @@ function CancelSpecialOrderScreen({ onToast, audit }) {
           <textarea className="cfg-input src-reason" rows={3} maxLength={500}
             placeholder="ระบุเหตุผลการยกเลิกใบสั่งชำระพิเศษ (อย่างน้อย 10 ตัวอักษร) — เช่น ออกใบสั่งผิดพลาด / ยกเลิกตามคำขอ / ซ้ำซ้อน"
             value={reason} onChange={(e) => { setReason(e.target.value); setError(''); }} />
-          <div className="src-reason-count">{reason.length} / 500</div>
         </div>
       )}
 

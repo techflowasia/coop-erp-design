@@ -24,14 +24,14 @@ function Fcx2Field({ label, hint, required, children, style }) {
 
 const fcx2BlankLine = () => ({ acct: '', desc: '', amount: '' });
 
-function FinCrossSystemWorkspace({ onToast, initialRecord }) {
+function FinCrossSystemWorkspace({ onToast, initialRecord, viewOnly, apiRef, onTypeChange, onSaved }) {
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
-  const today = (initialRecord && initialRecord.txnDate) || new Date().toISOString().slice(0, 10);
+  const today = (initialRecord && initialRecord.txnDate) || (window.finToday ? window.finToday() : new Date().toISOString().slice(0, 10));
 
   const [list, setList] = fcx2UseState(window.fcxLoad);
   const init = initialRecord || null;
   const [member, setMember] = fcx2UseState(() => (init
-    ? ((window.DN_MEMBERS || []).find(x =>
+    ? (((window.finMembers ? window.finMembers() : window.DN_MEMBERS) || []).find(x =>
         (init.memberCode && x.code === init.memberCode)
         || (init.regNo && fcx2RegOf(x) === String(init.regNo))
         || (init.memberName && window.msFullName(x) === init.memberName))
@@ -87,26 +87,45 @@ function FinCrossSystemWorkspace({ onToast, initialRecord }) {
     setLines([fcx2BlankLine()]);
   };
 
-  const save = () => {
+  // บันทึก — มี popup ยืนยัน · opts.pay = บันทึกและจ่ายเงินทันที (เฉพาะรายการจ่าย)
+  const save = (opts) => {
+    const pay = !!(opts && opts.pay) && txnType === 'pay';
     if (!member) { onToast && onToast('กรุณาเลือกสมาชิกก่อนบันทึกรายการ'); return; }
     const has = lines.some(l => (l.acct || l.desc) && Number(String(l.amount).replace(/,/g, '')) > 0);
     if (!has) { onToast && onToast('กรุณาเพิ่มรายการอย่างน้อย 1 บรรทัด พร้อมจำนวนเงิน'); return; }
-    const id = window.fcxNextNo(list, new Date().toISOString());
-    const rec = {
-      id, ts: new Date().toISOString(), txnDate: today, txnType, method, cashAcct,
-      regNo: fcx2RegOf(member), memberCode: member.code, memberName: window.msFullName(member),
-      by: window.FCX_CURRENT_USER.name, branch: window.FCX_CURRENT_USER.branch,
-      lines: JSON.parse(JSON.stringify(lines)),
-      amount: net,
+    const exists = !!(init && list.some(v => v.id === init.id));
+    const id = exists ? init.id : window.fcxNextNo(list, today);
+    const title = pay ? 'ยืนยันบันทึกและจ่ายเงิน'
+      : exists ? 'ยืนยันบันทึกการแก้ไข'
+      : txnType === 'receive' ? 'ยืนยันบันทึกรายการรับเงิน' : 'ยืนยันบันทึกรายการจ่าย (รอจ่ายเงิน)';
+    const doSave = () => {
+      const rec = {
+        ...(exists ? init : {}),
+        id, ts: new Date().toISOString(), txnDate: today, txnType, method, cashAcct,
+        regNo: fcx2RegOf(member), memberCode: member.code, memberName: window.msFullName(member),
+        by: window.FCX_CURRENT_USER.name, branch: window.FCX_CURRENT_USER.branch,
+        lines: JSON.parse(JSON.stringify(lines)),
+        amount: net,
+        ...(pay ? { paid: true, paidAt: today } : {}),
+      };
+      persist(exists ? list.map(v => v.id === id ? rec : v) : [rec, ...list]);
+      audit.log && audit.log({
+        action: exists ? 'update' : 'create', module: 'การเงิน — รับ/จ่ายเงินจากระบบอื่น', target: `${id} · ${rec.memberName}`,
+        summary: `${pay ? 'บันทึกและจ่ายเงิน ' : ''}${txnType === 'pay' ? 'จ่าย' : 'รับ'}เงินจากระบบอื่น “${rec.memberName}” ${window.fmt.money(net, 2)} บาท`,
+      });
+      if (onSaved) { onSaved(rec, { pay, exists }); return; }
+      window.depSuccess ? window.depSuccess({ title: 'บันทึกรายการเรียบร้อยแล้ว', desc: 'เลขที่ ' + id,
+        lines: [['ยอดสุทธิ', window.fmt.money(net, 2) + ' บาท']] }) : (onToast && onToast('บันทึก ' + id + ' เรียบร้อย'));
+      resetForm();
     };
-    persist([rec, ...list]);
-    audit.log && audit.log({
-      action: 'create', module: 'การเงิน — รับ/จ่ายเงินจากระบบอื่น', target: `${id} · ${rec.memberName}`,
-      summary: `${txnType === 'pay' ? 'จ่าย' : 'รับ'}เงินจากระบบอื่น “${rec.memberName}” ${window.fmt.money(net, 2)} บาท`,
-    });
-    onToast && onToast(`บันทึกรายการ ${id} เรียบร้อย — สุทธิ ${window.fmt.money(net, 2)} บาท`);
-    resetForm();
+    const cl = [['เลขที่', id], ['ประเภทรายการ', txnType === 'pay' ? 'รายการจ่าย' : 'รายการรับ'], ['สมาชิก', window.msFullName(member)],
+      ['ทำรายการโดย', window.fcxMethodLabel(method)], ['ยอดสุทธิ', window.fmt.money(net, 2) + ' บาท']];
+    // ยืนยันก่อนเฉพาะ "บันทึกและจ่ายเงิน" (มีเงินจ่ายออก) — บันทึกทั่วไปบันทึกทันทีแล้วแจ้งสำเร็จ
+    if (pay && window.depAskConfirm) window.depAskConfirm({ title, okLabel: pay ? 'ยืนยันจ่ายเงิน' : 'ยืนยันบันทึก', lines: cl, onOk: doSave });
+    else doSave();
   };
+  if (apiRef) apiRef.current = { save, type: txnType };
+  React.useEffect(() => { onTypeChange && onTypeChange(txnType); }, [txnType]);
 
   const sorted = fcx2UseMemo(() => [...list].sort((a, b) => (a.ts < b.ts ? 1 : -1)), [list]);
 
@@ -120,7 +139,7 @@ function FinCrossSystemWorkspace({ onToast, initialRecord }) {
           </div>
         </div>
         <span className="spacer" />
-        <button className="btn primary sm" onClick={save}><Icon name="check" /> บันทึกรายการ</button>
+        <button className="btn primary sm" onClick={() => save()}><Icon name="check" /> บันทึกรายการ</button>
       </div>
 
       {/* ── รายละเอียดสมาชิก ── */}
@@ -247,6 +266,8 @@ function FinCrossSystemWorkspace({ onToast, initialRecord }) {
         </div>
       </div>
 
+      {/* รายการยกเลิกจากต้นทาง — แสดงเฉพาะตอนสร้าง/แก้ไข */}
+      {!viewOnly && (<>
       {/* ── รายการยกเลิกจากต้นทาง ── */}
       <div className="search-card fbt-card">
         <div className="section-head" style={{ marginBottom: 12 }}>
@@ -298,6 +319,12 @@ function FinCrossSystemWorkspace({ onToast, initialRecord }) {
         </div>
       </div>
 
+      </>)}
+
+      {/* สร้างใหม่ → รายการล่าสุดรวมทั้งหมด · เปิดรายการเดิม → รายการเคลื่อนไหวของสมาชิกรายนี้ */}
+      {initialRecord && window.FbPartyMovesCard ? (
+        <window.FbPartyMovesCard codes={[member && member.code, initialRecord.memberCode, initialRecord.regNo]} names={[member ? window.msFullName(member) : initialRecord.memberName]} excludeId={initialRecord.id} title="รายการเคลื่อนไหวของสมาชิกรายนี้" />
+      ) : (<>
       {/* ── รายการที่บันทึกล่าสุด (layout เดียวกับรายการยกเลิกจากต้นทาง) ── */}
       <div className="search-card fbt-card">
         <div className="section-head" style={{ marginBottom: 12 }}>
@@ -339,10 +366,12 @@ function FinCrossSystemWorkspace({ onToast, initialRecord }) {
         </div>
       </div>
 
+      </>)}
+
       {searchOpen && window.MemberSearchModal && (
         <MemberSearchModal onPick={pickMember} onClose={() => setSearchOpen(false)}
                            title="ค้นหาสมาชิก — รับ/จ่ายเงินจากระบบอื่น" showUnit
-                           source={window.DN_MEMBERS} searchFn={(c) => window.msSearchMembers(window.DN_MEMBERS, c)} />
+                           source={window.finMembers ? window.finMembers() : window.DN_MEMBERS} searchFn={(c) => window.msSearchMembers(window.finMembers ? window.finMembers() : window.DN_MEMBERS, c)} />
       )}
     </div>
   );

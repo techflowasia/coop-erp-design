@@ -174,7 +174,7 @@ function CancelTxnPage({ onToast }) {
               : SEARCH_MODES;
   }, [records]);
   const modeDef  = { label: 'เลขที่ใบรายการ / เลขที่บัญชี / เลขสมาชิก',
-    placeholder: 'ค้นหาเลขที่ใบรายการ / เลขที่บัญชี / เลขสมาชิก — เช่น ' + exModes.map(m => m.example).join(' · '), example: exModes[0].example };
+    placeholder: 'เลขที่ใบรายการ / เลขที่บัญชี / เลขสมาชิก', example: exModes[0].example };
   const norm = (s) => String(s).toLowerCase().replace(/[\s-]/g, '');
   // เลขสมาชิก — ค้นได้ทั้งมี/ไม่มีตัวอักษรหรือเลข 0 นำหน้า (M-058241 = 58241)
   const memKey = (s) => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
@@ -272,13 +272,13 @@ function CancelTxnPage({ onToast }) {
 
     selectedTxns.forEach(t => {
       audit.log({
-        action: 'delete', module: 'เงินฝาก',
-        target: `${acc.memberCode} · ${acc.memberName}`,
+        action: 'cancel', module: 'เงินฝาก — ยกเลิกรายการ',
+        target: `ใบรายการ ${t.slip} · ${acc.accNo}`,
         summary: `ยกเลิกรายการเงินฝาก ${t.slip} — ${t.code ? t.code + ' ' : ''}${t.label || ''}`,
         user: authorizer.name, role: authorizer.role,
         changes: [
-          { field: 'เลขที่ใบรายการ', before: t.slip, after: 'ยกเลิกแล้ว' },
-          { field: 'บัญชี', before: acc.accNo, after: `${acc.accType}` },
+          { field: 'สถานะรายการ', before: 'ปกติ', after: 'ยกเลิกแล้ว' },
+          { field: 'บัญชี', before: '—', after: `${acc.accNo} · ${acc.accType} · ${acc.memberCode} ${acc.memberName}` },
           { field: 'จำนวนเงิน', before: fmt.money(t.amount, 2), after: '— (กลับรายการ' + (t.fee + t.sysFee + t.penalty ? ' รวมคืนค่าธรรมเนียม/ค่าปรับ ' + fmt.money(t.fee + t.sysFee + t.penalty, 2) : '') + ')' },
           { field: 'เหตุผล', before: '—', after: reason },
           ...(String(t.date).slice(0, 10) !== workIso
@@ -298,9 +298,7 @@ function CancelTxnPage({ onToast }) {
     <div data-screen-label="หน้ายกเลิกการทำรายการเงินฝาก" className="ct-page">
       <div className="page-actions">
         <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
-            ระบบเงินฝาก · ยกเลิกการทำรายการ
-          </h1>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ยกเลิกรายการ</h1>
           <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
             ค้นหาบัญชี แล้วเลือกรายการธุรกรรมที่ต้องการยกเลิก — ต้องยืนยันด้วยรหัสผู้มีสิทธิ์
           </div>
@@ -309,25 +307,31 @@ function CancelTxnPage({ onToast }) {
 
       {/* ── การ์ดค้นหา ── */}
       <div className="search-card">
-        <div className="ct-searchbar">
-          <div className="dep-input ct-search-input">
-            <Icon name="search" size={14} />
-            <input value={query}
-                   placeholder={modeDef.placeholder}
-                   onChange={e => setQuery(e.target.value)}
-                   onKeyDown={e => { if (e.key === 'Enter') runSearch(); }} />
-            <button className="dep-eye" onClick={() => setPickOpen(true)} title="เปิดหน้าต่างค้นหาบัญชี" aria-label="เปิดหน้าต่างค้นหาบัญชี">
-              <span style={{ fontSize: 15, lineHeight: 1, letterSpacing: 1 }}>…</span>
-            </button>
+        <div className="ct-searchbar" style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          <div>
+            <label className="lt-modal-label">ค้นหา</label>
+            <div className="dep-input ct-search-input" style={{ width: 340, maxWidth: '100%', height: 32, minHeight: 32, boxSizing: 'border-box', flex: '0 0 auto', margin: 0 }}>
+              <Icon name="search" size={14} />
+              <input value={query}
+                     placeholder={modeDef.placeholder}
+                     onChange={e => setQuery(e.target.value)}
+                     onKeyDown={e => { if (e.key === 'Enter') runSearch(); }} />
+              <button className="dep-eye" onClick={() => setPickOpen(true)} title="เปิดหน้าต่างค้นหาบัญชี" aria-label="เปิดหน้าต่างค้นหาบัญชี">
+                <span style={{ fontSize: 15, lineHeight: 1, letterSpacing: 1 }}>…</span>
+              </button>
+            </div>
           </div>
-          {me.canBack
-            ? <div className="ct-date" title="เลือกวันที่ของรายการที่ต้องการยกเลิก">
-                <window.ThaiDateField value={txDate} max={workIso} onChange={pickDate} />
-              </div>
-            : <div className="dep-input ct-date ct-date-lock" title="ยกเลิกรายการได้เฉพาะวันทำรายการ — การเลือกวันที่ย้อนหลังต้องใช้สิทธิ์หัวหน้าหรือผู้มีสิทธิ์ยกเลิก">
-                <Icon name="lock" size={13} />
-                <span>{fmt.date(txDate)}</span>
-              </div>}
+          <div>
+            <label className="lt-modal-label">วันที่ทำรายการ</label>
+            {me.canBack
+              ? <div className="ct-date" style={{ width: 200, flex: '0 0 auto' }} title="เลือกวันที่ของรายการที่ต้องการยกเลิก">
+                  <window.ThaiDateField value={txDate} max={workIso} onChange={pickDate} />
+                </div>
+              : <div className="dep-input ct-date ct-date-lock" style={{ width: 200, height: 32, minHeight: 32, boxSizing: 'border-box', flex: '0 0 auto', margin: 0 }} title="ยกเลิกรายการได้เฉพาะวันทำรายการ — การเลือกวันที่ย้อนหลังต้องใช้สิทธิ์หัวหน้าหรือผู้มีสิทธิ์ยกเลิก">
+                  <Icon name="lock" size={13} />
+                  <span>{fmt.date(txDate)}</span>
+                </div>}
+          </div>
           <button className="btn primary ct-sbtn" onClick={() => runSearch()}>ค้นหา</button>
           <button className="btn ct-sbtn" onClick={() => { resetSearch(); setTxDate(workIso); }}>รีเซ็ต</button>
         </div>
@@ -342,15 +346,6 @@ function CancelTxnPage({ onToast }) {
             onPick={(a) => { setPickOpen(false); setQuery(a.accNo); runSearch(a.accNo); }}
             onClose={() => setPickOpen(false)} />
         )}
-        <div className="ct-search-hint muted">
-          <Icon name="info" size={12} /> ตัวอย่างสำหรับสาธิต — ลองค้นหา{' '}
-          {exModes.map((m, i) => (
-            <React.Fragment key={m.id}>
-              {i > 0 && ' · '}
-              <button className="ct-example mono" onClick={() => { setQuery(m.example); runSearch(m.example); }}>{m.example}</button>
-            </React.Fragment>
-          ))}
-        </div>
       </div>
 
       {/* ── ผลการค้นหา ── */}
@@ -410,8 +405,9 @@ function CancelTxnPage({ onToast }) {
                 <Icon name="chevLeft" /> เลือกบัญชีอื่น
               </button>
             )}
-            <TxHistoryButton memberCode={acc.memberCode} memberName={acc.memberName}
-                             modules={['เงินฝาก']} title="ประวัติการทำรายการ — เงินฝาก" />
+            {window.EbDocHistBtn && <window.EbDocHistBtn bare t="ประวัติบัญชีเงินฝาก" m={['เงินฝาก — *']} doc={acc.accNo} alt={[acc.memberCode]}
+              label={acc.accNo + ' · ' + (acc.memberName || '')}
+              ds={[[0, '10:15', 'create', '@', 'ฝากเงินสด 2,000.00 บาท'], [2, '14:30', 'create', '@', 'ถอนเงินสด 500.00 บาท'], [2, '15:10', 'cancel', '@', 'ยกเลิกรายการถอน 500.00 บาท บันทึกยอดผิด']]} />}
           </div>
 
           {/* KPI */}
@@ -586,7 +582,7 @@ function ConfirmCancelModal({ acc, txns, onClose, onConfirm }) {
 
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
+      <div className="modal-backdrop dep-dlg-stack-bd" onClick={onClose} />
       <div className="modal-card" role="dialog" aria-modal="true">
         <div className="modal-head">
           <div className="modal-warnico"><Icon name="info" size={18} /></div>

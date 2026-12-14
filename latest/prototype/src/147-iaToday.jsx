@@ -114,7 +114,7 @@ function IaFormScreen({ onToast, audit }) {
     setLastSaved(recs.length ? recs[recs.length - 1].savedAt : null);
   };
 
-  // ── เพิ่มใหม่ = ล้างหน้าจอ เพื่อค้นหาสมาชิกรายถัดไป ──
+  // ── ปุ่มล้างหน้าจอ — เริ่มใหม่ เพื่อค้นหาสมาชิกรายถัดไป ──
   const clearScreen = () => {
     setMember(null); setContractNo(''); setRows([]); setReason('');
     setAdjType('INS'); setApproveMode('none'); setDataset(IA_DATASETS[0]);
@@ -182,7 +182,7 @@ function IaFormScreen({ onToast, audit }) {
           {member && lastSaved && <span className="saved-badge">{iaStamp(lastSaved)}</span>}
           <button className="btn sm" disabled={!member} onClick={() => setHistOpen(true)}><Icon name="history" size={13} /> ประวัติ</button>
           <button className="btn sm" disabled={!member} onClick={doPrint}><Icon name="print" size={13} /> พิมพ์เอกสาร</button>
-          <button className="btn sm" disabled={!member} onClick={askClear}><Icon name="plus" size={13} /> เพิ่มใหม่</button>
+          <button className="btn sm" disabled={!member} onClick={askClear}>ล้างหน้าจอ</button>
           <button className="btn primary sm" disabled={!member} onClick={doSave}><Icon name="check" size={13} /> บันทึก</button>
         </div>
       </div>

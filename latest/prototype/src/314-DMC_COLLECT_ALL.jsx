@@ -98,6 +98,11 @@ function DepMonthlyChangePage({ onToast }) {
   const histRows = cur && accHistory.length === 0 && Number(cur.monthlyDeposit) > 0
     ? [{ id: '—', source: 'base', reqDate: cur.openDate, date: cur.openDate, oldAmount: 0, newAmount: Number(cur.monthlyDeposit), collectUntil: cur.collectUntil, by: '—', note: '' }]
     : accHistory;
+  window.useEbHist && window.useEbHist({ acct: cur && cur.accNo, label: cur ? cur.accNo + ' · ' + (cur.name || '') : '', only: true,
+    rows: histRows.map(h => ({ id: 'dmc-' + h.id + (h.source || ''), ts: String(h.reqDate || h.date || ''), user: h.by && h.by !== '—' ? h.by : '', action: h.source === 'base' ? 'create' : (h.status === 'replaced' ? 'cancel' : 'update'),
+      target: h.id && h.id !== '—' ? 'คำขอ ' + h.id : '',
+      summary: [h.source === 'base' ? 'ยอดตั้งต้น (ไม่มีคำร้อง)' : (dmcSourceLabel(h) || 'เปลี่ยนแปลงยอดฝากรายเดือน'), h.status === 'pending' ? 'รอมีผล ' + fmt.date(h.date) : '', h.status === 'replaced' ? 'ยกเลิก (มีคำร้องใหม่)' : '', Number(h.newAmount) === 0 && h.status !== 'replaced' ? 'หยุดหัก' : '', h.note || ''].filter(Boolean).join(' · '),
+      changes: [{ field: 'ยอดฝาก/เดือน', before: fmt.money(h.oldAmount, 2), after: fmt.money(h.newAmount, 2) }, { field: 'ฝากถึงงวด', before: '', after: dmcFmtPeriod(h.collectUntil) }] })) });
   const mstate = cur && window.depMonthlyState ? window.depMonthlyState(cur) : { expired: false, stopped: false };
   const live = cur && window.depMemberLive ? window.depMemberLive(cur.member) : null;
   const memName = (live && live.name) || (cur && cur.name) || '';
@@ -132,7 +137,11 @@ function DepMonthlyChangePage({ onToast }) {
       if (mm < 1 || mm > 12) return 'งวดเรียกเก็บถึง — เดือนต้องอยู่ระหว่าง 01–12';
       if (cu < dmcCurPeriod()) return 'งวดเรียกเก็บถึงต้องไม่ก่อนงวดปัจจุบัน (' + dmcFmtPeriod(dmcCurPeriod()) + ')';
     }
-    if (!effDate || (changeDate && effDate < changeDate)) return 'วันที่มีผลต้องไม่ก่อนวันที่ขอเปลี่ยน';
+    if (!changeDate) return 'กรุณาระบุวันที่ขอเปลี่ยน';
+    if (changeDate > today) return 'วันที่ขอเปลี่ยนต้องไม่หลังวันทำการ (' + fmt.date(today) + ')';
+    if (!effDate) return 'กรุณาระบุวันที่มีผล';
+    if (effDate < today) return 'วันที่มีผลต้องไม่ก่อนวันทำการ (' + fmt.date(today) + ')';
+    if (effDate < changeDate) return 'วันที่มีผลต้องไม่ก่อนวันที่ขอเปลี่ยน';
     if (cu !== DMC_COLLECT_ALL && window.depPeriodOf && cu < window.depPeriodOf(effDate))
       return 'งวดเรียกเก็บถึงต้องไม่ก่อนงวดของวันที่มีผล (' + dmcFmtPeriod(window.depPeriodOf(effDate)) + ')';
     if (memGone && newNum > 0) return 'สมาชิกมีสถานะ “' + memStatus + '” — หักเงินเดือนไม่ได้ ตั้งได้เฉพาะยอด 0 (หยุดหัก)';
@@ -153,10 +162,27 @@ function DepMonthlyChangePage({ onToast }) {
     return '';
   };
 
+  // กดบันทึก → ตรวจข้อมูลครบ/ถูกต้องก่อน → ผ่านแล้วแสดงหน้ายืนยัน → ยืนยันจึงบันทึกจริง
   const submit = () => {
     const err = validate();
     if (err) { setError(err); return; }
     setError('');
+    const cu = dmcNormCu(collectUntil);
+    const lines = [
+      ['เลขที่บัญชี', cur.accNo + ' · ' + cur.type],
+      ['ชื่อบัญชี / สมาชิก', cur.member + ' · ' + memName],
+      ['วันที่ขอเปลี่ยน', fmt.date(changeDate)],
+      ['วันที่มีผล', fmt.date(effDate) + (effDate > today ? ' (รอมีผล)' : ' (มีผลทันที)')],
+      ['เดิมฝากเดือนละ', neverSet ? 'ยังไม่ได้ตั้ง' : fmt.money(oldAmount, 2)],
+      ['เรียกเก็บถึงงวด', dmcFmtPeriod(cu)],
+      ...(note.trim() ? [['หมายเหตุ', note.trim()]] : []),
+      ['ยอดขอฝากเดือนละ', fmt.money(newNum, 2) + ' บาท'],
+    ];
+    if (window.depAskConfirm) window.depAskConfirm({ title: 'ยืนยันบันทึกการเปลี่ยนแปลงฝากรายเดือน', lines, okLabel: 'ยืนยันบันทึก', onOk: doSave });
+    else doSave();
+  };
+
+  const doSave = () => {
     const cu = dmcNormCu(collectUntil);
     const reqNo = dmcNextReqNo(history);
     // วันที่มีผลถึงแล้ว → ใช้ทันที · ยังไม่ถึง → เก็บเป็นยอดรอมีผล (คำร้องรอมีผลเดิมถูกแทนที่)
@@ -244,10 +270,10 @@ function DepMonthlyChangePage({ onToast }) {
                     {savedNo ? <div className="cfg-display-box mono strong">{savedNo}</div> : <div className="cfg-display-box muted">Auto</div>}
                   </DatFieldLite>
                   <DatFieldLite label="วันที่ขอเปลี่ยน">
-                    <window.ThaiDateField value={changeDate} onChange={setChangeDate} />
+                    <window.ThaiDateField value={changeDate} onChange={setChangeDate} max={today} />
                   </DatFieldLite>
                   <DatFieldLite label="วันที่มีผล">
-                    <window.ThaiDateField value={effDate} onChange={setEffDate} min={changeDate || undefined} />
+                    <window.ThaiDateField value={effDate} onChange={setEffDate} min={changeDate && changeDate > today ? changeDate : today} />
                   </DatFieldLite>
                   <DatFieldLite label="ทะเบียนสมาชิก">
                     {cur ? <div className="cfg-display-box mono">{cur.member} · {memName}</div> : <div className="cfg-display-box muted">—</div>}
@@ -291,40 +317,6 @@ function DepMonthlyChangePage({ onToast }) {
                 </div>
               </div>
 
-              {/* ③ ประวัติการเปลี่ยนแปลง */}
-              <div className="search-card dat-section" style={{ marginTop: 0 }}>
-                <DepSecHead bar icon="history" title="ประวัติการเปลี่ยนแปลงฝากรายเดือน" sub="การเปลี่ยนแปลงยอดฝากรายเดือนของบัญชีนี้"
-                  meta={cur ? histRows.length + ' รายการ' : null} />
-                <div className="table-wrap" style={{ margin: '16px' }}><div className="table-scroll">
-                  <table className="tbl">
-                    <thead><tr>
-                      <th>เลขที่คำขอ</th><th className="center">วันที่เปลี่ยนแปลง</th>
-                      <th className="num">ยอดฝากเก่า</th><th className="num">ยอดฝากใหม่</th>
-                      <th className="center">ฝากถึงงวด</th><th>ผู้ทำรายการ</th><th>หมายเหตุ</th>
-                    </tr></thead>
-                    <tbody>
-                      {histRows.length === 0 ? (
-                        <tr><td colSpan="7" className="center muted" style={{ padding: 18 }}>{cur ? 'ยังไม่มีประวัติการเปลี่ยนแปลงสำหรับบัญชีนี้' : 'เลือกบัญชีเพื่อแสดงประวัติการเปลี่ยนแปลง'}</td></tr>
-                      ) : histRows.map(h => (
-                        <tr key={h.id + (h.source || '')}>
-                          <td className="mono">{h.id}
-                            {dmcSourceLabel(h) && <div><span className="pill info" style={{ fontSize: 11 }}>{dmcSourceLabel(h)}</span></div>}</td>
-                          <td className="center mono">{fmt.date(h.reqDate || h.date)}
-                            {h.reqDate && h.reqDate !== h.date && <div className="muted" style={{ fontSize: 11 }}>มีผล {fmt.date(h.date)}</div>}</td>
-                          <td className="num mono">{fmt.money(h.oldAmount, 2)}</td>
-                          <td className="num mono" style={{ fontWeight: 600 }}>{fmt.money(h.newAmount, 2)}
-                            {h.status === 'pending' && <div><span className="pill warn" style={{ fontSize: 11 }}>รอมีผล</span></div>}
-                            {h.status === 'replaced' && <div><span className="pill" style={{ fontSize: 11 }}>ยกเลิก (มีคำร้องใหม่)</span></div>}
-                            {Number(h.newAmount) === 0 && h.status !== 'replaced' && <div><span className="pill neutral" style={{ fontSize: 11 }}>หยุดหัก</span></div>}</td>
-                          <td className="center mono">{dmcFmtPeriod(h.collectUntil)}</td>
-                          <td>{h.by}</td>
-                          <td className="muted">{h.note || '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div></div>
-              </div>
             </div>
 
             {/* ── ขวา: สรุป + ปุ่ม ── */}

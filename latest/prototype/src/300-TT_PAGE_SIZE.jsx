@@ -5,7 +5,7 @@
 //  หมวดอื่นเป็นตารางรหัส–ชื่อ (บางหมวดมีคอลัมน์เพิ่ม) · ทุกตารางแบ่งหน้า
 // ════════════════════════════════════════════════════════════════════
 
-const TT_PAGE_SIZE = 10;
+const TT_PAGE_SIZE = 20;
 
 // ─── ตัวเลือก (dropdown options) สำหรับหมวด DeptSlip ─────────────────
 const TT_SIDE = [
@@ -234,6 +234,28 @@ const TT_CATEGORIES = [
     storeKey: 'fin_const_expgroup_v1',
     fields: [TT_CAT_CODE, { k: 'name', label: 'กลุ่มค่าใช้จ่าย', required: true }],
     seed: (window.PA_CAT_GROUPS || ['ค่าเดินทาง', 'ค่าตอบแทน', 'ค่าวัสดุ / ครุภัณฑ์', 'ค่าใช้สอย', 'อื่น ๆ']).map((n, i) => ({ code: String(i + 1).padStart(2, '0'), name: n })) },
+
+  { key: 'chqcancelpay', label: 'เหตุผลการยกเลิกเช็คจ่าย', kind: 'generic',
+    desc: 'เหตุผลที่ใช้ในเมนูยกเลิกเช็ค / ยกเลิกนำส่งเช็ค (ระบบการเงิน) — เลือก “999 อื่นๆ” แล้วพิมพ์เหตุผลเอง',
+    storeKey: 'fin_const_chqcancelpay_v1',
+    fields: [TT_CAT_CODE, { k: 'name', label: 'เหตุผลการยกเลิกเช็คจ่าย', required: true }],
+    seed: [
+      { code: '001', name: 'เงินในบัญชีไม่พอจ่าย' },
+      { code: '002', name: 'โปรดติดต่อผู้สั่งจ่าย' },
+      { code: '003', name: 'ยังไม่มีการตกลงกับธนาคาร' },
+      { code: '004', name: 'บัญชีปิดแล้ว' },
+      { code: '005', name: 'สั่งจ่ายจากจำนวนที่มีตราสารรอเรียกเก็บเงินอยู่' },
+      { code: '006', name: 'เช็คลงวันที่ล่วงหน้า' },
+      { code: '007', name: 'เช็คพ้นกำหนดการจ่ายเงิน' },
+      { code: '008', name: 'จำนวนเงินที่เป็นตัวอักษรและตัวเลขไม่ตรงกัน' },
+      { code: '009', name: 'โปรดให้ผู้สั่งจ่ายลงนามเต็มกำกับการแก้ไข' },
+      { code: '010', name: 'ลายมือชื่อผู้สั่งจ่ายไม่เหมือนตัวอย่างที่ให้ไว้' },
+      { code: '011', name: 'ลายมือชื่อผู้สั่งจ่ายไม่สมบูรณ์' },
+      { code: '012', name: 'ลายมือชื่อผู้สั่งจ่ายไม่มี' },
+      { code: '013', name: 'โปรดประทับตราของผู้สั่งจ่าย' },
+      { code: '014', name: 'โปรดให้ผู้รับเงินสลักหลัง' },
+      { code: '999', name: 'อื่นๆ' },
+    ] },
 
   { key: 'chqcancel', label: 'เหตุผลการยกเลิกเช็ค', kind: 'generic',
     desc: 'รายการเหตุผลที่ใช้เมื่อยกเลิกเช็ค',
@@ -706,21 +728,47 @@ window.depOpenByOpts = () => ((ttCat('txnpair').fields || []).find(x => x.k === 
 // ════════════════════════════════════════════════════════════════════
 //  Pagination (shared)
 // ════════════════════════════════════════════════════════════════════
-function TtPager({ page, pageCount, total, from, to, onPage }) {
+// แบบเดียวกับ pagination กลาง (ค่าคงที่สินเชื่อ J79): "1-20 จาก N รายการ" · ‹ 1 2 › 28px · "20 / หน้า"
+if (!document.getElementById('tt-pgn-style')) {
+  const st = document.createElement('style');
+  st.id = 'tt-pgn-style';
+  st.textContent = '.tt-pgn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 0 16px; padding: 12px 0; border-top: 1px solid #f0f0f0; }'
+    + '.tt-pgn .pgn-info { font-size: 12px; color: rgba(0,0,0,.45); }'
+    + '.tt-pgn .pgn-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }'
+    + '.tt-pgn .pgn-btn { min-width: 28px; height: 28px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #d9d9d9; background: #fff; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 12px; color: rgba(0,0,0,.65); transition: color .15s, border-color .15s, background .15s; }'
+    + '.tt-pgn .pgn-btn:hover:not(:disabled):not(.on) { color: var(--primary, #237450); border-color: var(--primary, #237450); }'
+    + '.tt-pgn .pgn-btn.on { background: var(--primary, #237450); border-color: var(--primary, #237450); color: #fff; }'
+    + '.tt-pgn .pgn-btn:disabled { color: rgba(0,0,0,.25); cursor: default; }'
+    + '.tt-pgn .pgn-gap { padding: 0 2px; color: rgba(0,0,0,.45); font-size: 12px; }'
+    + '.tt-pgn .pgn-size { height: 28px; border: 1px solid #d9d9d9; border-radius: 4px; background: #fff; font-family: inherit; font-size: 12px; color: rgba(0,0,0,.65); padding: 0 6px; }';
+  document.head.appendChild(st);
+}
+function TtPager({ page, pageCount, total, from, to, onPage, per, onPer }) {
   if (total === 0) return null;
   const nums = [];
-  for (let n = 1; n <= pageCount; n++) {
-    if (n === 1 || n === pageCount || Math.abs(n - page) <= 1) nums.push(n);
-    else if (nums[nums.length - 1] !== '…') nums.push('…');
+  if (pageCount <= 7) { for (let n = 1; n <= pageCount; n++) nums.push(n); }
+  else {
+    nums.push(1);
+    if (page > 3) nums.push('…');
+    for (let n = Math.max(2, page - 1); n <= Math.min(pageCount - 1, page + 1); n++) nums.push(n);
+    if (page < pageCount - 2) nums.push('…');
+    nums.push(pageCount);
   }
   return (
-    <div className="pagination">
-      <span className="muted" style={{ fontSize: 12, marginRight: 'auto' }}>แสดง {from}–{to} จาก {total} รายการ</span>
-      <button className="btn sm" disabled={page <= 1} onClick={() => onPage(page - 1)}><Icon name="chevLeft" size={12} /></button>
-      {nums.map((n, i) => n === '…'
-        ? <span key={'d' + i} className="muted" style={{ padding: '0 4px' }}>…</span>
-        : <button key={n} className={"btn sm" + (n === page ? ' primary' : '')} onClick={() => onPage(n)}>{n}</button>)}
-      <button className="btn sm" disabled={page >= pageCount} onClick={() => onPage(page + 1)}><Icon name="chevRight" size={12} /></button>
+    <div className="pagination tt-pgn">
+      <span className="pgn-info">{from}-{to} จาก {total} รายการ</span>
+      <div className="pgn-nav">
+        <button type="button" className="pgn-btn" disabled={page <= 1} onClick={() => onPage(page - 1)}>‹</button>
+        {nums.map((n, i) => n === '…'
+          ? <span key={'d' + i} className="pgn-gap">…</span>
+          : <button type="button" key={n} className={'pgn-btn' + (n === page ? ' on' : '')} onClick={() => onPage(n)}>{n}</button>)}
+        <button type="button" className="pgn-btn" disabled={page >= pageCount} onClick={() => onPage(page + 1)}>›</button>
+        {onPer && (
+          <select className="pgn-size" value={per} onChange={(e) => { onPer(Number(e.target.value)); onPage(1); }}>
+            {[20, 50, 100].map(n => <option key={n} value={n}>{n} / หน้า</option>)}
+          </select>
+        )}
+      </div>
     </div>
   );
 }
@@ -729,6 +777,7 @@ function TtPager({ page, pageCount, total, from, to, onPage }) {
 //  DeptSlip: Add / edit modal — เลือกข้อกำหนด + กำหนดรหัสและรายละเอียด
 // ════════════════════════════════════════════════════════════════════
 function TxnTypeModal({ mode, draft0, existing, onClose, onSubmit }) {
+  const __g = window.useAcctCloseGuard(onClose); const closeG = __g.requestClose;
   const isEdit = mode === 'edit';
   const [defKey, setDefKey] = useState(isEdit ? (draft0.defKey || '') : '');
   const [code, setCode]     = useState(isEdit ? draft0.code : '');
@@ -772,8 +821,8 @@ function TxnTypeModal({ mode, draft0, existing, onClose, onSubmit }) {
 
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card" role="dialog" aria-modal="true"
+      <div className="modal-backdrop" onClick={closeG} />
+      <div className="modal-card" {...__g.props} role="dialog" aria-modal="true"
            style={{ width: 640, maxWidth: '94vw', top: 'calc(50% + 32px)', maxHeight: 'calc(100vh - 112px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name={isEdit ? 'edit' : 'plus'} /></div>
@@ -783,7 +832,7 @@ function TxnTypeModal({ mode, draft0, existing, onClose, onSubmit }) {
               เลือกข้อกำหนดจากรายการที่ระบบรองรับ แล้วกำหนดรหัสและรายละเอียดการลงบัญชี
             </div>
           </div>
-          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+          <button className="close-btn" onClick={closeG} aria-label="ปิด"><Icon name="close" /></button>
         </div>
 
         <form className="modal-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }} onSubmit={submit}>
@@ -875,7 +924,7 @@ function TxnTypeModal({ mode, draft0, existing, onClose, onSubmit }) {
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
           <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
+            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={closeG}>ยกเลิก</button>
             <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
               <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'สร้างรหัส'}
             </button>
@@ -890,6 +939,7 @@ function TxnTypeModal({ mode, draft0, existing, onClose, onSubmit }) {
 //  Generic category: Add / edit modal (driven by cat.fields)
 // ════════════════════════════════════════════════════════════════════
 function GenericConstModal({ cat, mode, draft0, existing, onClose, onSubmit }) {
+  const __g = window.useAcctCloseGuard(onClose); const closeG = __g.requestClose;
   const isEdit = mode === 'edit';
   const [vals, setVals] = useState(() => {
     const v = {};
@@ -941,8 +991,8 @@ function GenericConstModal({ cat, mode, draft0, existing, onClose, onSubmit }) {
 
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card gc-const-modal" role="dialog" aria-modal="true"
+      <div className="modal-backdrop" onClick={closeG} />
+      <div className="modal-card gc-const-modal" {...__g.props} role="dialog" aria-modal="true"
            style={{ width: 560, maxWidth: '94vw', top: 'calc(50% + 32px)', maxHeight: 'calc(100vh - 112px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name={isEdit ? 'edit' : 'plus'} /></div>
@@ -950,7 +1000,7 @@ function GenericConstModal({ cat, mode, draft0, existing, onClose, onSubmit }) {
             <h2>{isEdit ? `แก้ไข${cat.label}` : `สร้างรหัส${cat.label}`}</h2>
             <div className="muted" style={{ fontSize: 11 }}>{cat.desc}</div>
           </div>
-          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+          <button className="close-btn" onClick={closeG} aria-label="ปิด"><Icon name="close" /></button>
         </div>
 
         <form className="modal-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }} onSubmit={submit}>
@@ -1013,7 +1063,7 @@ function GenericConstModal({ cat, mode, draft0, existing, onClose, onSubmit }) {
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
           <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
+            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={closeG}>ยกเลิก</button>
             <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
               <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'สร้างรหัส'}
             </button>
@@ -1084,19 +1134,19 @@ function TxnSlipTable({ onToast, addRef }) {
     if (mode === 'edit') {
       persist(list.map(x => x.id === rec.id ? { ...x, ...vals } : x));
       audit.log({ action: 'update', module: 'เงินฝาก — กำหนดประเภทการทำรายการ (ประเภทการทำรายการ)', target: `${vals.code} · ${vals.name}`, summary: `แก้ไขประเภทการทำรายการ “${vals.name}”` });
-      onToast && onToast(`บันทึกการแก้ไข “${vals.name}” เรียบร้อยแล้ว`);
+      (window.depSuccess ? window.depSuccess({ title: 'บันทึกการแก้ไขเรียบร้อยแล้ว', desc: `บันทึกการแก้ไข “${vals.name}” เรียบร้อยแล้ว` }) : onToast && onToast(`บันทึกการแก้ไข “${vals.name}” เรียบร้อยแล้ว`));
     } else {
       persist([...list, { id: ttUid(), ...vals }]);
       audit.log({ action: 'create', module: 'เงินฝาก — กำหนดประเภทการทำรายการ (ประเภทการทำรายการ)', target: `${vals.code} · ${vals.name}`, summary: `สร้างรหัสประเภทการทำรายการ “${vals.name}”`,
         changes: [{ field: 'รหัส', before: '—', after: vals.code }, { field: 'ประเภทการทำรายการ', before: '—', after: vals.name }] });
-      onToast && onToast(`สร้างรหัส “${vals.code}” เรียบร้อยแล้ว`);
+      (window.depSuccess ? window.depSuccess({ title: 'เพิ่มข้อมูลเรียบร้อยแล้ว', desc: `สร้างรหัส “${vals.code}” เรียบร้อยแล้ว` }) : onToast && onToast(`สร้างรหัส “${vals.code}” เรียบร้อยแล้ว`));
     }
     setModal(null);
   };
   const confirmDelete = (c) => {
     persist(list.filter(x => x.id !== c.id));
     audit.log({ action: 'delete', module: 'เงินฝาก — กำหนดประเภทการทำรายการ (ประเภทการทำรายการ)', target: `${c.code} · ${c.name}`, summary: `ลบประเภทการทำรายการ “${c.name}”` });
-    onToast && onToast(`ลบ “${c.name}” เรียบร้อยแล้ว`);
+    (window.depSuccess ? window.depSuccess({ title: 'ลบข้อมูลเรียบร้อยแล้ว', desc: `ลบ “${c.name}” เรียบร้อยแล้ว` }) : onToast && onToast(`ลบ “${c.name}” เรียบร้อยแล้ว`));
     setDel(null);
   };
   const resetSeed = () => { persist((window.DEP_TXNTYPE_SEED || []).map(r => ({ ...r }))); onToast && onToast('คืนค่าตั้งต้นเรียบร้อยแล้ว'); };
@@ -1111,10 +1161,11 @@ function TxnSlipTable({ onToast, addRef }) {
     : list;
   React.useEffect(() => { setPage(1); }, [kw]);
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / TT_PAGE_SIZE));
+  const [per, setPer] = useState(TT_PAGE_SIZE);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / per));
   React.useEffect(() => { if (page > pageCount) setPage(pageCount); }, [pageCount, page]);
-  const from = filtered.length ? (page - 1) * TT_PAGE_SIZE + 1 : 0;
-  const to = Math.min(page * TT_PAGE_SIZE, filtered.length);
+  const from = filtered.length ? (page - 1) * per + 1 : 0;
+  const to = Math.min(page * per, filtered.length);
   const rows = filtered.slice(from - 1, to);
 
   return (
@@ -1134,6 +1185,7 @@ function TxnSlipTable({ onToast, addRef }) {
           <table className="tbl tt-tbl" style={{ minWidth: 1000 }}>
             <thead>
               <tr>
+                <th rowSpan={2} className="center" style={{ width: 60 }}>ลำดับ</th>
                 <th rowSpan={2} className="center" style={{ width: 84 }}>รหัส</th>
                 <th rowSpan={2} style={{ minWidth: 240 }}>ประเภทการทำรายการ</th>
                 <th rowSpan={2} className="center" style={{ width: 90 }}>ฝั่งรายการ</th>
@@ -1141,6 +1193,7 @@ function TxnSlipTable({ onToast, addRef }) {
                 <th rowSpan={2} className="center" style={{ width: 96 }}>ประเภทเงิน</th>
                 <th rowSpan={2} className="center" style={{ width: 104 }}>รหัสกลุ่ม</th>
                 <th colSpan={3} className="center tt-vc-head">Voucher</th>
+                <th rowSpan={2} className="center" style={{ width: 70 }}>ประวัติ</th>
                 <th rowSpan={2} className="center" style={{ width: 100 }}>สถานะ</th>
                 <th rowSpan={2} className="center" style={{ width: 80, paddingRight: 16 }}>ใช้งาน</th>
                 <th rowSpan={2} className="center" style={{ width: 110, paddingLeft: 16 }}>จัดการ</th>
@@ -1153,10 +1206,11 @@ function TxnSlipTable({ onToast, addRef }) {
             </thead>
             <tbody>
               {list.length === 0 && (
-                <tr><td colSpan={12} className="center muted" style={{ padding: '32px 12px' }}>ยังไม่มีประเภทการทำรายการ — กดปุ่ม “สร้างรหัส” เพื่อเลือกข้อกำหนดและกำหนดรหัส</td></tr>
+                <tr><td colSpan={14} className="center muted" style={{ padding: '32px 12px' }}>ยังไม่มีประเภทการทำรายการ — กดปุ่ม “สร้างรหัส” เพื่อเลือกข้อกำหนดและกำหนดรหัส</td></tr>
               )}
-              {rows.map((r) => (
+              {rows.map((r, i) => (
                 <tr key={r.id} className={r.enabled === false ? 'dat-off' : undefined}>
+                  <td className="center mono">{from + i}</td>
                   <td className="center mono" style={{ fontWeight: 600, color: 'var(--primary-700)' }}>{r.code}</td>
                   <td>{r.name}</td>
                   <td className="center mono" title={ttDesc(TT_SIDE, r.side)}>{r.side}</td>
@@ -1168,10 +1222,13 @@ function TxnSlipTable({ onToast, addRef }) {
                     {r.vc ? <Icon name="check" size={14} style={{ color: 'var(--brand, #237450)', display: 'inline-block' }} /> : <span className="muted">—</span>}
                   </td>
                   <td className="center tt-vc-cell mono">{r.vc ? ((TT_VGROUP.find(o => o.v === r.vgroup) || {}).l || '—') : <span className="muted">—</span>}</td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title={'ประวัติการแก้ไข' + (typeof cat !== 'undefined' && cat ? cat.label : 'ประเภทการทำรายการ')} module={typeof cat !== 'undefined' && cat ? 'กำหนดประเภทการทำรายการ (' + cat.label + ')' : 'กำหนดประเภทการทำรายการ (ประเภทการทำรายการ)'} code={r.code} name={r.name} />}</td>
                   <td className="center"><window.ConstStatusPill on={r.enabled !== false} /></td>
                   <td className="center"><window.ConstSwitch on={r.enabled !== false}
                         onClick={() => window.depConfirmOff(r.enabled !== false, (r.code || '') + ' · ' + (r.name || ''),
-                          () => persist(list.map(x => x.id === r.id ? { ...x, enabled: x.enabled === false } : x)),
+                          () => { persist(list.map(x => x.id === r.id ? { ...x, enabled: x.enabled === false } : x));
+                            audit.log({ action: 'toggle', module: 'เงินฝาก — กำหนดประเภทการทำรายการ (ประเภทการทำรายการ)', target: `${r.code} · ${r.name || ''}`, summary: (r.enabled === false ? 'เปิด' : 'ปิด') + 'ใช้งาน',
+                              changes: [{ field: 'สถานะ', before: r.enabled === false ? 'ปิดใช้งาน' : 'ใช้งาน', after: r.enabled === false ? 'ใช้งาน' : 'ปิดใช้งาน' }] }); },
                           'รายการนี้จะไม่แสดงเป็นตัวเลือกในการทำรายการ', 'ปิดการใช้งานรายการ')} /></td>
                   <td className="center">
                     <div className="col-gap" style={{ justifyContent: 'center', display: 'inline-flex', gap: 6 }}>
@@ -1183,7 +1240,7 @@ function TxnSlipTable({ onToast, addRef }) {
             </tbody>
           </table>
         </div></div>
-        <TtPager page={page} pageCount={pageCount} total={filtered.length} from={from} to={to} onPage={setPage} />
+        <TtPager page={page} pageCount={pageCount} total={filtered.length} from={from} to={to} onPage={setPage} per={per} onPer={setPer} />
       </div>
 
       <div className="lt-list-foot muted">
@@ -1203,6 +1260,8 @@ function TxnSlipTable({ onToast, addRef }) {
 function GenericConstTable({ cat, onToast, addRef }) {
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
   const [list, setList] = useState(() => gcLoad(cat));
+  // ตารางที่มีแค่รหัส + ชื่อ → ขยายคอลัมน์ด้านขวาให้ไม่เบียดกัน
+  const gcWide = cat.fields.filter(f => !f.auto).length <= 2;
   const [modal, setModal] = useState(null);
   const [del, setDel]     = useState(null);
   const [page, setPage]   = useState(1);
@@ -1230,10 +1289,11 @@ function GenericConstTable({ cat, onToast, addRef }) {
     && (!filterFld2 || !fv2Q || (fv2Q === '__none__' ? !String(r[filterFld2.k] || '').trim() : String(r[filterFld2.k] || '') === fv2Q)) && (!kw
     || String(r.code || '').toLowerCase().includes(kw) || String(r.name || '').toLowerCase().includes(kw)));
   React.useEffect(() => { setPage(1); }, [query, fvQ, fv2Q]);
-  const pageCount = Math.max(1, Math.ceil(filtered.length / TT_PAGE_SIZE));
+  const [per, setPer] = useState(TT_PAGE_SIZE);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / per));
   React.useEffect(() => { if (page > pageCount) setPage(pageCount); }, [pageCount, page]);
-  const from = filtered.length ? (page - 1) * TT_PAGE_SIZE + 1 : 0;
-  const to = Math.min(page * TT_PAGE_SIZE, filtered.length);
+  const from = filtered.length ? (page - 1) * per + 1 : 0;
+  const to = Math.min(page * per, filtered.length);
   const rows = filtered.slice(from - 1, to);
 
   const submit = (vals) => {
@@ -1242,19 +1302,19 @@ function GenericConstTable({ cat, onToast, addRef }) {
     if (mode === 'edit') {
       persist(list.map(x => x.id === rec.id ? { ...x, ...vals } : x));
       audit.log({ action: 'update', module: `เงินฝาก — กำหนดประเภทการทำรายการ (${cat.label})`, target: `${vals.code} · ${nm}`, summary: `แก้ไข${cat.label} “${nm}”` });
-      onToast && onToast(`บันทึกการแก้ไข “${nm}” เรียบร้อยแล้ว`);
+      (window.depSuccess ? window.depSuccess({ title: 'บันทึกการแก้ไขเรียบร้อยแล้ว', desc: `บันทึกการแก้ไข “${nm}” เรียบร้อยแล้ว` }) : onToast && onToast(`บันทึกการแก้ไข “${nm}” เรียบร้อยแล้ว`));
     } else {
       persist([...list, { id: ttUid(cat.key.toUpperCase()), ...vals }]);
       audit.log({ action: 'create', module: `เงินฝาก — กำหนดประเภทการทำรายการ (${cat.label})`, target: `${vals.code} · ${nm}`, summary: `สร้างรหัส${cat.label} “${nm}”`,
         changes: [{ field: 'รหัส', before: '—', after: vals.code }, { field: cat.label, before: '—', after: nm }] });
-      onToast && onToast(`สร้างรหัส “${vals.code}” เรียบร้อยแล้ว`);
+      (window.depSuccess ? window.depSuccess({ title: 'เพิ่มข้อมูลเรียบร้อยแล้ว', desc: `สร้างรหัส “${vals.code}” เรียบร้อยแล้ว` }) : onToast && onToast(`สร้างรหัส “${vals.code}” เรียบร้อยแล้ว`));
     }
     setModal(null);
   };
   const confirmDelete = (c) => {
     persist(list.filter(x => x.id !== c.id));
     audit.log({ action: 'delete', module: `เงินฝาก — กำหนดประเภทการทำรายการ (${cat.label})`, target: `${c.code} · ${c.name || ''}`, summary: `ลบ${cat.label} “${c.name || c.code}”` });
-    onToast && onToast(`ลบ “${c.name || c.code}” เรียบร้อยแล้ว`);
+    (window.depSuccess ? window.depSuccess({ title: 'ลบข้อมูลเรียบร้อยแล้ว', desc: `ลบ “${c.name || c.code}” เรียบร้อยแล้ว` }) : onToast && onToast(`ลบ “${c.name || c.code}” เรียบร้อยแล้ว`));
     setDel(null);
   };
   const [askReset, setAskReset] = useState(false);
@@ -1299,28 +1359,32 @@ function GenericConstTable({ cat, onToast, addRef }) {
           <table className="tbl" style={{ minWidth: 640 }}>
             <thead>
               <tr>
-                <th className="center" style={{ width: 60 }}>ลำดับ</th>
+                {!cat.noSeq && <th className="center" style={{ width: 60 }}>ลำดับ</th>}
                 {cat.fields.filter(f => !f.auto).map(f => <th key={f.k} className={f.k === 'code' || f.type === 'bankref' ? '' : ''} style={f.w ? { width: f.w } : { minWidth: 240 }}>{f.fillName ? 'บัญชี' : f.label}</th>)}
-                <th className="center" style={{ width: 100 }}>สถานะ</th>
-                <th className="center" style={{ width: 80, paddingRight: 16 }}>ใช้งาน</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th>
+                <th className="center" style={{ width: gcWide ? 110 : 100 }}>สถานะ</th>
+                <th className="center" style={{ width: gcWide ? 90 : 80, paddingRight: 16 }}>ใช้งาน</th>
                 <th className="center" style={{ width: 110, paddingLeft: 16 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
               {list.length === 0 && (
-                <tr><td colSpan={cat.fields.filter(f => !f.auto).length + 4} className="center muted" style={{ padding: '32px 12px' }}>ยังไม่มีรายการ — กดปุ่ม “สร้างรหัส” เพื่อเพิ่ม</td></tr>
+                <tr><td colSpan={cat.fields.filter(f => !f.auto).length + (cat.noSeq ? 4 : 5)} className="center muted" style={{ padding: '32px 12px' }}>ยังไม่มีรายการ — กดปุ่ม “สร้างรหัส” เพื่อเพิ่ม</td></tr>
               )}
               {list.length > 0 && filtered.length === 0 && (
-                <tr><td colSpan={cat.fields.filter(f => !f.auto).length + 4} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>
+                <tr><td colSpan={cat.fields.filter(f => !f.auto).length + (cat.noSeq ? 4 : 5)} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>
               )}
               {rows.map((r, i) => (
                 <tr key={r.id} className={r.enabled === false ? 'dat-off' : undefined}>
-                  <td className="center mono">{from + i}</td>
+                  {!cat.noSeq && <td className="center mono">{from + i}</td>}
                   {cat.fields.filter(f => !f.auto).map(f => <td key={f.k} className={f.align === 'center' ? 'center' : undefined}>{cell(f, r)}</td>)}
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title={'ประวัติการแก้ไข' + (typeof cat !== 'undefined' && cat ? cat.label : 'ประเภทการทำรายการ')} module={typeof cat !== 'undefined' && cat ? 'กำหนดประเภทการทำรายการ (' + cat.label + ')' : 'กำหนดประเภทการทำรายการ (ประเภทการทำรายการ)'} code={r.code} name={r.name} />}</td>
                   <td className="center"><window.ConstStatusPill on={r.enabled !== false} /></td>
                   <td className="center"><window.ConstSwitch on={r.enabled !== false}
                         onClick={() => window.depConfirmOff(r.enabled !== false, (r.code || '') + ' · ' + (r.name || ''),
-                          () => persist(list.map(x => x.id === r.id ? { ...x, enabled: x.enabled === false } : x)),
+                          () => { persist(list.map(x => x.id === r.id ? { ...x, enabled: x.enabled === false } : x));
+                            audit.log({ action: 'toggle', module: `เงินฝาก — กำหนดประเภทการทำรายการ (${cat.label})`, target: `${r.code} · ${r.name || ''}`, summary: (r.enabled === false ? 'เปิด' : 'ปิด') + 'ใช้งาน',
+                              changes: [{ field: 'สถานะ', before: r.enabled === false ? 'ปิดใช้งาน' : 'ใช้งาน', after: r.enabled === false ? 'ใช้งาน' : 'ปิดใช้งาน' }] }); },
                           'รายการนี้จะไม่แสดงเป็นตัวเลือกในการทำรายการ', 'ปิดการใช้งานรายการ',
                           { blocked: () => ttConstInUse(cat.key, r) })} /></td>
                   <td className="center">
@@ -1333,7 +1397,7 @@ function GenericConstTable({ cat, onToast, addRef }) {
             </tbody>
           </table>
         </div></div>
-        <TtPager page={page} pageCount={pageCount} total={filtered.length} from={from} to={to} onPage={setPage} />
+        <TtPager page={page} pageCount={pageCount} total={filtered.length} from={from} to={to} onPage={setPage} per={per} onPer={setPer} />
       </div>
 
       <div className="lt-list-foot muted">

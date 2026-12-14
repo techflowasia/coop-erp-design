@@ -290,7 +290,7 @@ function LtDetail({ record, onBack, onSave, startEditing, onMode }) {
           </button>
         ) : (
           <>
-            <button className="btn sm" data-discard="1" onClick={cancel}>ละทิ้ง</button>
+            <button className="btn sm" data-discard="1" onClick={cancel}>ยกเลิก</button>
             <button className="btn primary sm" onClick={save}>
               <Icon name="check" /> บันทึกข้อกำหนด
             </button>

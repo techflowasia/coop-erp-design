@@ -2,13 +2,14 @@
 //  ระบบรวม: ยกมาจาก 420-mod.js ส่วนที่ 2 ของระบบประมวลผล
 //  (PcEditActions / PcHistoryModal / pcAskDiscard / pcShowSaved)
 //  ส่วน ToggleConfirmModal ของต้นทางไม่นำมา — ระบบรวมใช้ src/415 อยู่แล้ว
-//  พฤติกรรมทั้งหน้า ("ยกเลิก" → "ละทิ้ง" + ยืนยัน, แจ้งบันทึกสำเร็จ) จำกัดเฉพาะ
+//  พฤติกรรมทั้งหน้า (ปุ่ม "ยกเลิก" ถามยืนยันก่อน, แจ้งบันทึกสำเร็จ) จำกัดเฉพาะ
 //  หน้า #process/* และ #loan/ban เพื่อไม่ให้กระทบระบบอื่น
 // ════════════════════════════════════════════════════════════════════
 // ═════════════════════════════════════════════════════════════════
-//  Design System — ปุ่มแก้ไขข้อมูลมาตรฐาน + ละทิ้ง/บันทึก ทั้งระบบ
-//  • window.PcEditActions — ป้ายบันทึกล่าสุด · ประวัติ · แก้ไขข้อมูล ↔ ละทิ้ง · บันทึกข้อมูล
-//  • ปุ่ม "ยกเลิก" ทุกปุ่ม (ยกเว้นหน้าต่างยืนยัน) → "ละทิ้ง" + ยืนยันก่อนละทิ้ง
+//  Design System — ปุ่มแก้ไขข้อมูลมาตรฐาน + ยกเลิก/บันทึก ทั้งระบบ
+//  • window.PcEditActions — ป้ายบันทึกล่าสุด · ประวัติ · แก้ไขข้อมูล ↔ ยกเลิก · บันทึกข้อมูล
+//  • ปุ่ม "ยกเลิก" ทุกปุ่ม (ยกเว้นหน้าต่างยืนยัน) → ถาม "ทิ้งการแก้ไข?" ก่อน
+//    (2026-12-08 ตาม DS: ใช้คำว่า "ยกเลิก" ไม่ใช้ "ละทิ้ง" — ทั้งปุ่มบนหน้าและปุ่มในหน้าต่างทิ้งการแก้ไข)
 //  • ปุ่ม "บันทึก…" ที่สำเร็จ → หน้าต่าง "บันทึกข้อมูลเรียบร้อยแล้ว"
 // ═════════════════════════════════════════════════════════════════
 (function () {
@@ -78,6 +79,7 @@
   const HIST = {};
   function PcHistoryModal({
     title,
+    heading,
     sub,
     rows,
     onClose
@@ -116,7 +118,7 @@
     }, h("div", {
       role: "dialog",
       "aria-modal": "true",
-      "aria-label": "ประวัติการเพิ่ม/แก้ไข" + (title || ''),
+      "aria-label": heading || "ประวัติการเพิ่ม/แก้ไข" + (title || ''),
       onClick: e => e.stopPropagation(),
       style: {
         width: 640,
@@ -163,7 +165,7 @@
         fontWeight: 700,
         color: 'rgba(0,0,0,.88)'
       }
-    }, "ประวัติการเพิ่ม/แก้ไข", title || ''), h("div", {
+    }, heading || "ประวัติการเพิ่ม/แก้ไข" + (title || '')), h("div", {
       style: {
         fontSize: 12,
         color: 'rgba(0,0,0,.5)',
@@ -392,7 +394,7 @@
       type: "button",
       className: "btn sm",
       onClick: discard
-    }, "ละทิ้ง"), h("button", {
+    }, "ยกเลิก"), h("button", {
       type: "button",
       className: "btn primary sm",
       onClick: save
@@ -425,7 +427,7 @@
   window.PcEditActions = PcEditActions;
   window.PcHistoryModal = PcHistoryModal;
 
-  // ─── ทั้งระบบ: "ยกเลิก" → "ละทิ้ง" + ยืนยัน · "บันทึก…" สำเร็จ → แจ้งผล ───
+  // ─── ทั้งระบบ: "ยกเลิก" + ยืนยัน · ป้าย "ละทิ้ง" เดิม → "ยกเลิก" · "บันทึก…" สำเร็จ → แจ้งผล ───
   const DLG = '[role=dialog],[role=alertdialog],.modal-card,.da-modal,.sh-dc-card';
   const isConfirmDlg = b => {
     const d = b.closest(DLG);
@@ -434,15 +436,20 @@
   };
   const scan = () => {
     if (!pcInScope()) return;
+    // ป้าย "ละทิ้ง" ที่มาจากไฟล์กลาง (เช่น หน้าต่างทิ้งการแก้ไข 198) → "ยกเลิก" ตาม DS
+    document.querySelectorAll('button').forEach(b => {
+      if (b.textContent.trim() !== 'ละทิ้ง') return;
+      b.childNodes.forEach(n => {
+        if (n.nodeType === 3 && n.nodeValue.indexOf('ละทิ้ง') >= 0) n.nodeValue = n.nodeValue.replace('ละทิ้ง', 'ยกเลิก');
+      });
+      if (!b.closest(DLG) && !b.closest('[data-pc-own]')) b.setAttribute('data-pc-seen', '1');
+    });
     document.querySelectorAll('button:not([data-pc-seen])').forEach(b => {
       if (b.textContent.trim() !== 'ยกเลิก') return;
       if (b.closest('[data-pc-own]') || b.closest('#pc-guard-root')) return;
       if (isConfirmDlg(b)) return;
       b.setAttribute('data-pc-seen', '1');
       b.setAttribute('data-pc-discard', '1');
-      b.childNodes.forEach(n => {
-        if (n.nodeType === 3 && n.nodeValue.indexOf('ยกเลิก') >= 0) n.nodeValue = n.nodeValue.replace('ยกเลิก', 'ละทิ้ง');
-      });
     });
   };
   let t = null;
@@ -478,7 +485,7 @@
     if (!tg) return;
     if (!pcInScope()) return;
     const b = tg.closest('button[data-pc-discard]');
-    if (b && !bypass && !b.disabled && b.textContent.trim() === 'ละทิ้ง') {
+    if (b && !bypass && !b.disabled && b.textContent.trim() === 'ยกเลิก') {
       e.preventDefault();
       e.stopPropagation();
       window.pcAskDiscard(() => {

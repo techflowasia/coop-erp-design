@@ -205,15 +205,17 @@ function ExpenseCategoryConfigPage({ onToast }) {
       </div>
 
         <div className="table-wrap"><div className="table-scroll">
-          <table className="tbl" style={{ minWidth: 820 }}>
+          <table className="tbl" style={{ minWidth: 890 }}>
             <thead>
               <tr>
                 <th style={{ width: 110 }}>รหัส</th>
                 <th style={{ minWidth: 260 }}>ชื่อหมวดค่าใช้จ่าย</th>
                 <th style={{ width: 170 }}>กลุ่ม</th>
                 <th className="center" style={{ width: 130 }}>หน่วยนับเริ่มต้น</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th>
+                <th className="center" style={{ width: 110 }}>สถานะ</th>
                 <th className="center" style={{ width: 110 }}>ใช้งาน</th>
-                <th className="center" style={{ width: 190 }}>จัดการ</th>
+                <th className="center" style={{ width: 120 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
@@ -223,6 +225,8 @@ function ExpenseCategoryConfigPage({ onToast }) {
                   <td><div className="lt-row-name">{r.name}</div></td>
                   <td><span className={'ec-group g' + Math.max(0, window.paCatGroups().indexOf(r.group))}>{r.group}</span></td>
                   <td className="center muted">{r.unit || '—'}</td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติการแก้ไขหมวดค่าใช้จ่าย" module="การเงิน — ค่าคงที่หมวดค่าใช้จ่าย" code={r.code || '—'} name={r.name} />}</td>
+                  <td className="center">{window.ConstStatusPill ? <window.ConstStatusPill on={r.enabled} /> : <span className={'pill ' + ((r.enabled) ? 'ok' : 'neutral')}>{(r.enabled) ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</span>}</td>
                   <td className="center">
                     <window.ConstSwitch on={r.enabled}
                             onClick={() => window.depConfirmOff(r.enabled, (r.code || '—') + ' · ' + r.name, () => toggle(r),
@@ -234,15 +238,12 @@ function ExpenseCategoryConfigPage({ onToast }) {
                       <button className="btn sm ex-row-btn" onClick={() => setForm({ editRec: r })}>
                         <Icon name="edit" size={13} /> แก้ไข
                       </button>
-                      <button className="btn sm ex-row-btn del" disabled={!r.enabled} title="ลบหมวดค่าใช้จ่าย" onClick={() => remove(r)}>
-                        <Icon name="trash" size={13} /> ลบ
-                      </button>
                     </div>
                   </td>
                 </tr>
               ))}
               {shown.length === 0 && (
-                <tr><td colSpan="6" className="empty-state" style={{ padding: 28 }}>— ไม่พบหมวดค่าใช้จ่ายตามเงื่อนไข —</td></tr>
+                <tr><td colSpan="8" className="empty-state" style={{ padding: 28 }}>— ไม่พบหมวดค่าใช้จ่ายตามเงื่อนไข —</td></tr>
               )}
             </tbody>
           </table>

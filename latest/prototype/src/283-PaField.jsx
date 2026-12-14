@@ -21,10 +21,47 @@ function PaField({ label, required, hint, children, full, span }) {
 // ════════════════════════════════════════════════════════════════════
 //  ทะเบียนคำขอ (list)
 // ════════════════════════════════════════════════════════════════════
+// ── ตัวช่วยร่วม: ช่องวันที่แบบไทย (เหมือนหน้าอื่น) · หัวหน้าติดด้านบน ──
+function PaDateField({ value, onChange, min, max }) {
+  const T = window.ThaiDateField;
+  if (T) return <T value={value || ''} onChange={onChange} min={min} max={max} />;
+  return <ErpDate value={value || ''} onChange={(v) => ((e) => onChange(e.target.value))({ target: { value: v } })} min={min} max={max} className="cfg-input" />;
+}
+const paStickyRef = (el) => {
+  // หัวหน้า (ปุ่ม) ติดด้านบนเมื่อเลื่อน — แบบเดียวกับหน้าใบสำคัญจ่าย
+  if (!el || el.__stk) return; el.__stk = true;
+  const sc = el.closest('.main') || window;
+  const bc = sc.querySelector ? sc.querySelector('.breadcrumb-bar') : null;
+  const topPx = (bc ? bc.offsetHeight : 0) - 16;
+  el.style.top = topPx + 'px';
+  const on = () => {
+    const r = el.getBoundingClientRect(), s = sc.getBoundingClientRect ? sc.getBoundingClientRect() : { top: 0 };
+    el.classList.toggle('stuck', (sc.scrollTop || 0) > 4 && Math.abs(r.top - (s.top + topPx + 16)) < 2);
+  };
+  sc.addEventListener('scroll', on, { passive: true }); on();
+};
+
+// การ์ดสรุป (summary-card) — ใช้ IvStat ของระบบถ้ามี
+function PaStat({ label, value, sub, accent, tone }) {
+  return (
+    <div className={"summary-card" + (accent ? ' accent' : '')}>
+      <div className="label">{label}</div>
+      <div className="value" style={tone ? { color: 'var(--' + tone + ')' } : undefined}>{value}</div>
+      {sub && <div className="sub">{sub}</div>}
+    </div>
+  );
+}
+
 function PaListView({ list, onCreate, onOpen }) {
   const [q, setQ] = paUseState('');
   const [typeF, setTypeF] = paUseState('all');
   const [statusF, setStatusF] = paUseState('all');
+  // ค่าที่พิมพ์/เลือกไว้ — มีผลเมื่อกด "ค้นหา"
+  const [qD, setQD] = paUseState('');
+  const [typeD, setTypeD] = paUseState('all');
+  const [statusD, setStatusD] = paUseState('all');
+  const applySearch = () => { setQ(qD); setTypeF(typeD); setStatusF(statusD); };
+  const resetSearch = () => { setQD(''); setTypeD('all'); setStatusD('all'); setQ(''); setTypeF('all'); setStatusF('all'); };
 
   const rows = paUseMemo(() => {
     let r = list;
@@ -39,8 +76,6 @@ function PaListView({ list, onCreate, onOpen }) {
     return [...r].sort((a, b) => b.recordDate.localeCompare(a.recordDate) || b.id.localeCompare(a.id));
   }, [list, q, typeF, statusF]);
 
-  const hasFilter = q || typeF !== 'all' || statusF !== 'all';
-  const clear = () => { setQ(''); setTypeF('all'); setStatusF('all'); };
 
   const openCnt = list.filter(r => r.status === 'submitted' || r.status === 'approved').length;
   const outstanding = list.filter(r => r.status === 'approved' || r.status === 'paid')
@@ -59,50 +94,30 @@ function PaListView({ list, onCreate, onOpen }) {
         <button className="btn primary sm" onClick={onCreate}><Icon name="plus" /> สร้างคำขอยืมเงินทดรอง</button>
       </div>
 
-      <div className="search-stats" style={{ marginBottom: 14, gridTemplateColumns: 'repeat(3, 1fr)' }}>
-        <div className="stat-card">
-          <div className="stat-label">คำขอทั้งหมด</div>
-          <div className="stat-value">{fmt.int(list.length)}</div>
-          <div className="stat-sub">รายการ</div>
-        </div>
-        <div className="stat-card warn">
-          <div className="stat-label">อยู่ระหว่างดำเนินการ</div>
-          <div className="stat-value">{fmt.int(openCnt)}</div>
-          <div className="stat-sub">รออนุมัติ / รอจ่าย</div>
-        </div>
-        <div className="stat-card accent">
-          <div className="stat-label">ยอดทดรองคงค้าง</div>
-          <div className="stat-value">{fmt.money(outstanding, 0)}</div>
-          <div className="stat-sub">บาท</div>
-        </div>
+      {/* การ์ดสรุป — รูปแบบเดียวกับหน้าคำนวณดอกเบี้ยค้าง */}
+      <div className="summary-row dmd-kpis" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: 14 }}>
+        <PaStat label="คำขอทั้งหมด" value={fmt.int(list.length)} sub="รายการ" accent />
+        <PaStat label="อยู่ระหว่างดำเนินการ" value={fmt.int(openCnt)} sub="รออนุมัติ / รอจ่าย" tone="warning" />
+        <PaStat label="ยอดทดรองคงค้าง" value={fmt.money(outstanding, 0)} sub="บาท" tone="success" />
       </div>
 
       <div className="search-card">
-        <div className="toolbar" style={{ marginBottom: 12, gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 11 }}>เลขที่ / ผู้ขอ</span>
-            <div className="search" style={{ flex: 'none', width: 300, height: 32 }}>
-              <Icon name="search" size={14} />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="เช่น AV-2569-000120, วิรัตน์" style={{ height: 30 }} />
-            </div>
+        <div className="rcv-list-toolbar" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto auto' }}>
+          <div className="dep-input" style={{ width: '100%', minWidth: 0, height: 32, boxSizing: 'border-box', background: '#fff' }}>
+            <Icon name="search" size={14} />
+            <input value={qD} onChange={(e) => setQD(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
+                   placeholder="เลขที่ / ผู้ขอ เช่น AV-2569-000120, วิรัตน์" />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 11 }}>ประเภทเงินทดรอง</span>
-            <select className="filter-select" value={typeF} onChange={(e) => setTypeF(e.target.value)} style={{ width: 180 }}>
-              <option value="all">ทุกประเภท</option>
-              {window.PA_TYPES.map(t => <option key={t.v} value={t.v}>{t.l}</option>)}
-            </select>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 11 }}>สถานะ</span>
-            <select className="filter-select" value={statusF} onChange={(e) => setStatusF(e.target.value)} style={{ width: 150 }}>
-              <option value="all">ทุกสถานะ</option>
-              {Object.keys(window.PA_STATUS).map(s => <option key={s} value={s}>{window.PA_STATUS[s].l}</option>)}
-            </select>
-          </div>
-          {hasFilter && <button className="btn ghost sm" onClick={clear}><Icon name="close" size={12} /> ล้างตัวกรอง</button>}
-          <span className="spacer" />
-          <span className="muted" style={{ fontSize: 12 }}>พบ <b style={{ color: 'var(--text)' }}>{rows.length}</b> รายการ</span>
+          <select className="filter-select" value={typeD} onChange={(e) => setTypeD(e.target.value)} style={{ width: '100%' }}>
+            <option value="all">ทุกประเภท</option>
+            {window.PA_TYPES.map(t => <option key={t.v} value={t.v}>{t.l}</option>)}
+          </select>
+          <select className="filter-select" value={statusD} onChange={(e) => setStatusD(e.target.value)} style={{ width: '100%' }}>
+            <option value="all">ทุกสถานะ</option>
+            {Object.keys(window.PA_STATUS).map(k => <option key={k} value={k}>{window.PA_STATUS[k].l}</option>)}
+          </select>
+          <button className="btn primary rcv-tb-btn" onClick={applySearch}>ค้นหา</button>
+          <button className="btn rcv-tb-btn" onClick={resetSearch}>รีเซ็ต</button>
         </div>
 
         <div className="table-wrap"><div className="table-scroll">
@@ -117,11 +132,12 @@ function PaListView({ list, onCreate, onOpen }) {
                 <th className="center">ครบกำหนดคืน</th>
                 <th className="num">ยอดที่ขอยืม</th>
                 <th className="center">สถานะ</th>
+                <th className="center" style={{ width: 90 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <tr><td colSpan="8" className="empty-state">
+                <tr><td colSpan="9" className="empty-state">
                   <div style={{ marginBottom: 4 }}><Icon name="search" size={24} /></div>
                   ไม่พบคำขอที่ตรงกับเงื่อนไข
                 </td></tr>
@@ -142,6 +158,9 @@ function PaListView({ list, onCreate, onOpen }) {
                     <td className="center mono">{fmt.date(r.dueDate)}</td>
                     <td className="num mono">{fmt.money(sum.requested, 0)}</td>
                     <td className="center"><span className={'pill ' + st.pill}>{st.l}</span></td>
+                    <td className="center" onClick={(e) => e.stopPropagation()}>
+                      <button className="btn sm" onClick={() => onOpen(r)}><Icon name="eye" size={12} /> ดู</button>
+                    </td>
                   </tr>
                 );
               })}
@@ -277,18 +296,13 @@ function PaCreateForm({ list, onSubmit, onCancel, onToast }) {
 
   return (
     <div data-screen-label="หน้าบันทึกคำขอยืมเงินทดรอง">
-      <div className="page-actions">
-        <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>สร้างคำขอยืมเงินทดรอง</h1>
-          <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-            บันทึกข้อมูลผู้ขอ · รายละเอียดการยืม · ประมาณการค่าใช้จ่าย · วิธีรับเงิน · เอกสารแนบ
-          </div>
-        </div>
+      <div className="page-actions dep-open-sticky" ref={paStickyRef}>
+        <button className="btn sm lrq-back" data-keep-top="" style={{ marginTop: 0 }} title="กลับสู่รายการ" aria-label="กลับสู่รายการ" onClick={onCancel}><Icon name="chevLeft" /></button>
+        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>สร้างคำขอยืมเงินทดรอง</h1>
         <span className="spacer" />
-        <button className="btn sm" onClick={onCancel}><Icon name="chevLeft" /> กลับทะเบียน</button>
-        <button className="btn sm" onClick={reset}><Icon name="close" size={13} /> ล้างค่า</button>
-        <button className="btn sm" onClick={() => submit('draft')}><Icon name="edit" size={13} /> บันทึกร่าง</button>
-        <button className="btn primary sm" onClick={() => submit('submitted')} disabled={info && info.hasOverdue}>
+        <button className="btn sm" data-keep-top="" onClick={reset}><Icon name="close" size={13} /> ล้างค่า</button>
+        <button className="btn sm" data-keep-top="" onClick={() => submit('draft')}><Icon name="edit" size={13} /> บันทึกร่าง</button>
+        <button className="btn primary sm" data-keep-top="" onClick={() => submit('submitted')} disabled={info && info.hasOverdue}>
           <Icon name="check" /> บันทึก & ส่งอนุมัติ
         </button>
       </div>
@@ -308,7 +322,7 @@ function PaCreateForm({ list, onSubmit, onCancel, onToast }) {
             <input className="cfg-input mono ds-auto-field" value="Auto" readOnly />
           </PaField>
           <PaField label="วันที่ทำรายการ" required>
-            <ErpDate value={recordDate} onChange={(v) => ((e) => setRecordDate(e.target.value))({ target: { value: v } })} className="cfg-input" />
+            <PaDateField value={recordDate} onChange={(v) => setRecordDate(v)} />
           </PaField>
           <PaField label="ปีบัญชี / งวดบัญชี" hint="(อ้างวันที่ทำรายการ)">
             <input className="cfg-input mono sr-auto" value={`${fiscal.year} · งวด ${fiscal.periodLabel}`} readOnly />
@@ -329,7 +343,7 @@ function PaCreateForm({ list, onSubmit, onCancel, onToast }) {
             <input className="cfg-input" value={refDoc} onChange={(e) => setRefDoc(e.target.value)} placeholder="เช่น หนังสืออนุมัติโครงการ" />
           </PaField>
           <PaField label="วันที่เอกสารอ้างอิง">
-            <ErpDate value={refDate} onChange={(v) => ((e) => setRefDate(e.target.value))({ target: { value: v } })} className="cfg-input" />
+            <PaDateField value={refDate} onChange={(v) => setRefDate(v)} />
           </PaField>
         </div>
         <p className="muted" style={{ fontSize: 11.5, margin: '10px 0 0' }}>
@@ -407,12 +421,12 @@ function PaCreateForm({ list, onSubmit, onCancel, onToast }) {
             <input className="cfg-input" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="เช่น จังหวัด/สถานที่" />
           </PaField>
           <PaField label="วันที่เริ่มใช้เงิน" required>
-            <ErpDate value={useStart} onChange={(v) => ((e) => setUseStart(e.target.value))({ target: { value: v } })} className="cfg-input" />
+            <PaDateField value={useStart} onChange={(v) => setUseStart(v)} />
           </PaField>
         </div>
         <div className="form-grid cols-4" style={{ marginTop: 14 }}>
           <PaField label="วันที่สิ้นสุดการใช้เงิน" required>
-            <ErpDate value={useEnd} onChange={(v) => ((e) => setUseEnd(e.target.value))({ target: { value: v } })} min={useStart} className="cfg-input" />
+            <PaDateField value={useEnd} min={useStart} onChange={(v) => setUseEnd(v)} />
           </PaField>
           <PaField label="วันที่ครบกำหนดคืน" hint="(อัตโนมัติ +15 วัน)">
             <input className="cfg-input mono ds-auto-field" value={dueDate ? fmt.date(dueDate) : 'Auto'} readOnly />
@@ -478,8 +492,8 @@ function PaCreateForm({ list, onSubmit, onCancel, onToast }) {
                     </select>
                   </td>
                   <td className="center">
-                    <button className="btn ghost sm danger" style={{ padding: '0 6px' }} onClick={() => delLine(i)}
-                            disabled={lines.length === 1} title="ลบรายการ"><Icon name="close" size={13} /></button>
+                    <button className="btn sm tt-del-btn" onClick={() => delLine(i)}
+                            disabled={lines.length === 1} title="ลบรายการ" aria-label="ลบรายการ"><Icon name="trash" size={13} /></button>
                   </td>
                 </tr>
               ))}
@@ -529,7 +543,7 @@ function PaCreateForm({ list, onSubmit, onCancel, onToast }) {
             </div>
           </PaField>
           <PaField label="วันที่ต้องการรับเงิน" required>
-            <ErpDate value={receiveDate} onChange={(v) => ((e) => setReceiveDate(e.target.value))({ target: { value: v } })} className="cfg-input" />
+            <PaDateField value={receiveDate} onChange={(v) => setReceiveDate(v)} />
           </PaField>
           <PaField label="หมายเหตุการจ่าย" hint="(ถ้ามี)" span={2}>
             <input className="cfg-input" value={payNote} onChange={(e) => setPayNote(e.target.value)} placeholder="ข้อมูลเพิ่มเติม" />
@@ -600,7 +614,7 @@ function PaCreateForm({ list, onSubmit, onCancel, onToast }) {
                       </select>
                     </td>
                     <td><input className="cfg-input pa-cell" value={d.docNo} onChange={(e) => setDoc(i, 'docNo', e.target.value)} placeholder="—" /></td>
-                    <td><ErpDate value={d.docDate} onChange={(v) => ((e) => setDoc(i, 'docDate', e.target.value))({ target: { value: v } })} className="cfg-input pa-cell" /></td>
+                    <td><PaDateField value={d.docDate} onChange={(v) => setDoc(i, 'docDate', v)} /></td>
                     <td>
                       <label className="pa-file">
                         <Icon name="upload" size={12} />
@@ -609,7 +623,7 @@ function PaCreateForm({ list, onSubmit, onCancel, onToast }) {
                     </td>
                     <td><input className="cfg-input pa-cell" value={d.note} onChange={(e) => setDoc(i, 'note', e.target.value)} placeholder="—" /></td>
                     <td className="center">
-                      <button className="btn ghost sm danger" style={{ padding: '0 6px' }} onClick={() => delDoc(i)} title="ลบ"><Icon name="close" size={13} /></button>
+                      <button className="btn sm tt-del-btn" onClick={() => delDoc(i)} title="ลบ" aria-label="ลบ"><Icon name="trash" size={13} /></button>
                     </td>
                   </tr>
                 ))}
@@ -645,6 +659,7 @@ function PaKv({ label, value, mono, span }) {
 const PA_VERIFY = { ok: { l: 'ตรวจแล้ว', pill: 'ok' }, pending: { l: 'รอตรวจ', pill: 'warn' }, bad: { l: 'ไม่ผ่าน', pill: 'bad' } };
 
 function PaDetailView({ rec, onBack, onApprove, onPay, onCancel }) {
+  window.useEbHist && window.useEbHist({ doc: rec ? rec.id : '', label: rec ? rec.id + ' · ' + rec.memberName : '', t: 'ประวัติคำขอยืมเงินทดรอง', ds: [[2, '10:00', 'create', '@', 'สร้างคำขอยืมเงินทดรอง'], [1, '14:20', 'approve', '@', 'อนุมัติคำขอยืมเงินทดรอง']] });
   if (!rec) return null;
   const st = window.paStatus(rec.status);
   const t = window.paType(rec.type);
@@ -653,18 +668,18 @@ function PaDetailView({ rec, onBack, onApprove, onPay, onCancel }) {
 
   return (
     <div data-screen-label="หน้ารายละเอียดคำขอยืมเงินทดรอง">
-      <div className="page-actions">
-        <button className="btn ghost sm" onClick={onBack}><Icon name="chevLeft" /> กลับทะเบียน</button>
+      <div className="page-actions dep-open-sticky" ref={paStickyRef}>
+        <button className="btn sm" data-keep-top="" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
         <span className="spacer" />
-        <button className="btn sm" disabled><Icon name="print" /> พิมพ์</button>
+        <button className="btn sm" data-keep-top="" disabled><Icon name="print" /> พิมพ์</button>
         {rec.status === 'submitted' && (
           <>
-            <button className="btn sm danger" onClick={() => onCancel(rec)}><Icon name="close" size={13} /> ยกเลิก</button>
-            <button className="btn primary sm" onClick={() => onApprove(rec)}><Icon name="check" /> อนุมัติ</button>
+            <button className="btn danger sm" data-keep-top="" onClick={() => onCancel(rec)}><Icon name="close" size={13} /> ยกเลิก</button>
+            <button className="btn primary sm" data-keep-top="" onClick={() => onApprove(rec)}><Icon name="check" /> อนุมัติ</button>
           </>
         )}
         {rec.status === 'approved' && (
-          <button className="btn primary sm" onClick={() => onPay(rec)}><Icon name="money" /> บันทึกจ่ายเงิน</button>
+          <button className="btn primary sm" data-keep-top="" onClick={() => onPay(rec)}><Icon name="money" /> บันทึกจ่ายเงิน</button>
         )}
       </div>
 

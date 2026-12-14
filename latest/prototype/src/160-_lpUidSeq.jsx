@@ -130,10 +130,10 @@ function lpDiff(before, after) {
 // ════════════════════════════════════════════════════════════════════
 //  History modal — ไทม์ไลน์การเพิ่ม/แก้ไขของผลิตภัณฑ์
 // ════════════════════════════════════════════════════════════════════
-function LpHistoryModal({ record, onClose }) {
+function LpHistoryModal({ record, onClose, title, createLabel, subtitle }) {
   const hist = record.history || [];
   const actionMeta = (a) => a === 'create'
-    ? { label: 'สร้างผลิตภัณฑ์', color: 'var(--success)', icon: 'plus' }
+    ? { label: createLabel || 'สร้างผลิตภัณฑ์', color: 'var(--success)', icon: 'plus' }
     : a === 'toggle' ? { label: 'เปิด/ปิดการใช้งาน', color: 'var(--warning)', icon: 'refresh' }
     : { label: 'แก้ไขข้อมูล', color: 'var(--primary)', icon: 'edit' };
   return (
@@ -143,8 +143,8 @@ function LpHistoryModal({ record, onClose }) {
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="history" /></div>
           <div style={{ minWidth: 0 }}>
-            <h2>ประวัติการเพิ่ม/แก้ไขผลิตภัณฑ์</h2>
-            <div className="muted" style={{ fontSize: 11 }}>{record.code} · {record.name} — บันทึกทุกการเปลี่ยนแปลงเพื่อการตรวจสอบ</div>
+            <h2>{title || 'ประวัติการเพิ่ม/แก้ไขผลิตภัณฑ์'}</h2>
+            <div className="muted" style={{ fontSize: 11 }}>{subtitle || (record.code + ' · ' + record.name)} — บันทึกทุกการเปลี่ยนแปลงเพื่อการตรวจสอบ</div>
           </div>
           <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
         </div>
@@ -152,7 +152,7 @@ function LpHistoryModal({ record, onClose }) {
           {hist.length === 0 && <div className="muted" style={{ padding: 20, textAlign: 'center' }}>ยังไม่มีประวัติ</div>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {hist.map((h, i) => {
-              const m = actionMeta(h.action);
+              const m = h.label ? { label: h.label, color: h.color || 'var(--danger)', icon: h.icon || 'close' } : actionMeta(h.action);
               return (
                 <div key={i} style={{ display: 'flex', gap: 12, padding: '10px 2px', borderBottom: i < hist.length - 1 ? '1px solid var(--divider)' : 'none' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
@@ -195,6 +195,28 @@ function LpHistoryModal({ record, onClose }) {
   );
 }
 
+window.LpHistoryModal = LpHistoryModal;
+
+// ── ประวัติของค่าคงที่อื่น (วงเงินกู้กลุ่ม / วัตถุประสงค์การกู้ …) → รูปแบบเดียวกับประวัติผลิตภัณฑ์ ──
+//  รวม Audit Trail ของรายการนั้น (module + target "รหัส · ชื่อ") + รายการ "สร้าง" จากข้อมูลตั้งต้น · ล่าสุดอยู่บน
+window.constHistRows = function (entries, module, rec, createSummary) {
+  const toAD = (d) => { const m = String(d || '').match(/^(\d{4})(-\d{2}-\d{2})/); if (!m) return ''; const y = Number(m[1]); return (y > 2400 ? y - 543 : y) + m[2]; };
+  const rows = (entries || [])
+    .filter(e => e.module === module && String(e.target || '').indexOf(rec.code + ' ·') === 0)
+    .map(e => ({
+      action: e.action === 'create' ? 'create' : (e.changes || []).some(c => c.field === 'การใช้งาน') || /(เปิด|ปิด)ใช้งาน/.test(e.summary || '') ? 'toggle' : 'edit',
+      ts: String(e.ts || '').replace('T', ' '), summary: e.summary, user: e.user, changes: e.changes,
+    }))
+    .sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+  if (!rows.some(r => r.action === 'create')) {
+    const d = toAD(rec.createdDate);
+    rows.push({ action: 'create', ts: (d || '2024-01-01') + ' ' + (String(rec.createdDate || '').slice(11, 16) || '09:00'),
+      summary: createSummary, user: rec.createdBy || '—',
+      changes: [{ field: 'รหัส', before: '—', after: rec.code }, { field: 'ชื่อ', before: '—', after: rec.name }] });
+  }
+  return rows;
+};
+
 // ════════════════════════════════════════════════════════════════════
 //  Detail page — header + 7 แท็บ (view/edit + แก้ไขย้อนหลัง)
 // ════════════════════════════════════════════════════════════════════
@@ -225,7 +247,7 @@ function LpDiscardModal({ onKeep, onDiscard }) {
           <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>หากออกจากหน้านี้ การเปลี่ยนแปลงล่าสุดจะไม่ถูกบันทึก</p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 22 }}>
             <button className="btn" style={{ minWidth: 120, justifyContent: 'center' }} onClick={onKeep}>แก้ไขต่อ</button>
-            <button className="btn primary" style={{ minWidth: 140, justifyContent: 'center' }} onClick={onDiscard}>ละทิ้ง</button>
+            <button className="btn primary" style={{ minWidth: 140, justifyContent: 'center' }} onClick={onDiscard}>ยกเลิก</button>
           </div>
         </div>
       </div>
@@ -250,8 +272,8 @@ function LpSaveModal({ onClose, onDiscard, onSave }) {
           <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 6px' }}>บันทึกการแก้ไข?</h2>
           <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>บันทึกการเปลี่ยนแปลงก่อน จึงจะเปลี่ยนไปแท็บอื่นได้</p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 22 }}>
-            <button className="btn" style={{ minWidth: 120, justifyContent: 'center' }} onClick={onDiscard}>ละทิ้ง</button>
-            <button className="btn primary" style={{ minWidth: 140, justifyContent: 'center' }} onClick={onSave}><Icon name="check" /> บันทึก</button>
+            <button className="btn" style={{ minWidth: 120, justifyContent: 'center' }} onClick={onDiscard}>ยกเลิก</button>
+            <button className="btn primary" style={{ minWidth: 140, justifyContent: 'center' }} onClick={onSave}>บันทึก</button>
           </div>
         </div>
       </div>
@@ -315,7 +337,7 @@ function LpDetail({ record, onBack, onSave, onShowHistory, onSaveTemplate, start
           <button className="btn primary sm" onClick={startEdit}><Icon name="edit" /> แก้ไขผลิตภัณฑ์</button>
         ) : (
           <>
-            <button className="btn sm" onClick={cancel}>ละทิ้ง</button>
+            <button className="btn sm" onClick={cancel}>ยกเลิก</button>
             <button className="btn primary sm" onClick={save}><Icon name="check" /> บันทึกผลิตภัณฑ์</button>
           </>
         )}

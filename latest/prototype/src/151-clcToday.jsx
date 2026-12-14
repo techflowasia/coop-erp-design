@@ -112,6 +112,7 @@ function CancelLoanContractScreen({ onToast, audit }) {
   const [blockMsg, setBlockMsg] = useState('');
   const [done, setDone] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [histOpen, setHistOpen] = useState(false);
 
   const c = contract;
   const cancellable = c && c._cancellable && !done;
@@ -159,6 +160,8 @@ function CancelLoanContractScreen({ onToast, audit }) {
 
   return (
     <div data-screen-label="ยกเลิกสัญญาเงินกู้">
+      {histOpen && c && <CxCancelHistoryModal module="สินเชื่อ — ยกเลิกสัญญาเงินกู้" match={(e) => String(e.summary || '').includes(c.contractNo)}
+        title="ประวัติการยกเลิกสัญญาเงินกู้" subtitle={'สัญญา ' + c.contractNo + ' · ' + c.member.name} actionLabel="ยกเลิกสัญญาเงินกู้" onClose={() => setHistOpen(false)} />}
       <div className="icr-form-head">
         <div className="icr-form-title">
           <div>
@@ -167,8 +170,9 @@ function CancelLoanContractScreen({ onToast, audit }) {
           </div>
         </div>
         <div className="icr-form-actions">
+          <button className="btn sm" onClick={() => setHistOpen(true)} disabled={!c}><Icon name="history" size={13} /> ประวัติ</button>
+          <button className="btn sm" onClick={clearScreen} disabled={!c}><Icon name="refresh" size={13} /> ล้างหน้าจอ</button>
           <button className="btn danger sm" onClick={openConfirm} disabled={!cancellable}><Icon name="close" size={13} /> ยกเลิกสัญญา</button>
-          <button className="btn sm" onClick={clearScreen}><Icon name="refresh" size={13} /> ล้างหน้าจอ</button>
         </div>
       </div>
 
@@ -247,7 +251,6 @@ function CancelLoanContractScreen({ onToast, audit }) {
             ? 'สัญญานี้มีการทำรายการแล้ว — ต้องยกเลิกการจ่ายเงินกู้ก่อนจึงจะยกเลิกสัญญาได้'
             : 'ระบุสาเหตุที่ยกเลิกสัญญา (อย่างน้อย 10 ตัวอักษร) — เช่น อนุมัติผิดพลาด / สมาชิกขอถอนคำขอ / วงเงินซ้ำซ้อน'}
           value={reason} onChange={(e) => { setReason(e.target.value); setError(''); }} />
-        <div className="src-reason-count">{reason.length} / 500</div>
       </div>
 
       {confirm && (

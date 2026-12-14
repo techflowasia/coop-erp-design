@@ -199,6 +199,7 @@ function DepCtKv({ label, value, mono }) {
 
 // ─── หน้า เปิดเคาน์เตอร์ ──────────────────────────────────────────
 function DepCounterOpenPage({ onToast }) {
+  const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
   const me = depCtMe();
   const [sessions, setSessions] = useState(() => depCtLoadAll());
   const [modal, setModal] = useState(null); // null | { preset }
@@ -219,6 +220,8 @@ function DepCounterOpenPage({ onToast }) {
     const s = { ...d, status: 'open', openedAt: t.iso, openedDate: t.date, openedTime: t.time };
     const next = { ...sessions, [d.counter]: s };
     depCtSaveAll(next); setSessions(next); setModal(null);
+    audit.log({ action: 'create', module: 'เงินฝาก — เปิดเคาน์เตอร์', target: (s.code || s.counter) + ' · ' + (s.teller || ''),
+      summary: 'เปิดเคาน์เตอร์ ' + (s.code || s.counter) + ' วันที่ ' + (s.openedDate || '') + ' ' + (s.openedTime || '') });
     window.depSuccess({ title: 'เปิดเคาน์เตอร์เรียบร้อยแล้ว', desc: 'เปิดเคาน์เตอร์ “' + s.code + '” แล้ว', next: 'กด “ขอเบิกเงิน” เพื่อให้หัวหน้าอนุมัติเงินตั้งต้น แล้วยืนยันรับเงินก่อนเริ่มทำรายการฝาก/ถอน' });
   };
 
@@ -232,7 +235,6 @@ function DepCounterOpenPage({ onToast }) {
           </div>
         </div>
         <span className="spacer" />
-        <span className="chip primary">เครื่องที่คุณเปิด {mine.length} เครื่อง</span>
         <button className="btn primary" onClick={() => setModal({ preset: '' })} disabled={freeCount === 0}>
           <Icon name="wallet" /> เปิดเคาน์เตอร์
         </button>
@@ -333,11 +335,14 @@ function DepCounterOpenPage({ onToast }) {
 
 // ─── หน้า ปิดเคาน์เตอร์ ───────────────────────────────────────────
 function DepCounterClosePage({ onToast }) {
+  const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
   const me = depCtMe();
   const isMine = (x) => !!x && (x.tellerId ? x.tellerId === me.id : x.teller === me.name);
   const [sessions, setSessions] = useState(() => depCtLoadAll());
   const [logAll, setLog] = useState(() => depCtLogLoad());
   const log = logAll.filter(isMine);
+  window.useEbHist && window.useEbHist({ only: true, rows: log.map((r, i) => ({ id: 'ctc-' + (r.closedAt || i), ts: String(r.closedAt || ''), user: r.teller || me.name, action: 'update', target: r.code + ' · ' + r.name,
+    summary: 'ปิดเคาน์เตอร์', changes: [r.expected != null ? { field: 'ยอดที่ควรมี', before: '', after: fmt.money(r.expected, 2) } : null, { field: 'นับได้จริง', before: '', after: fmt.money(r.counted, 2) }].filter(Boolean) })) });
   const openList = DEP_COUNTERS.filter(c => isMine(sessions[c.code]))
     .sort((a, b) => String(sessions[a.code].openedAt).localeCompare(String(sessions[b.code].openedAt)));
   const [pick, setPick] = useState(() => (openList[0] ? openList[0].code : ''));
@@ -384,6 +389,9 @@ function DepCounterClosePage({ onToast }) {
                   chqCount: chqRows.length, chqIn: chqIn, chqOut: chqOut };
     const nextLog = [...logAll, rec];
     depCtLogSave(nextLog); setLog(nextLog);
+    audit.log({ action: 'update', module: 'เงินฝาก — ปิดเคาน์เตอร์', target: rec.code + ' · ' + (rec.teller || ''),
+      summary: 'ปิดเคาน์เตอร์ ' + rec.code + ' · นับได้ ' + fmt.money(counted, 2) + ' บาท' + (Math.abs(diff) >= 0.005 ? ' · ส่วนต่าง ' + fmt.money(diff, 2) + ' บาท' : ' · ยอดตรง'),
+      changes: [{ field: 'ยอดที่ควรมี', before: '—', after: fmt.money(expected, 2) }, { field: 'นับได้', before: '—', after: fmt.money(counted, 2) }, { field: 'ส่งคืน', before: '—', after: sv.name }] });
 
     const next = { ...sessions };
     delete next[cur.counter];
@@ -446,7 +454,6 @@ function DepCounterClosePage({ onToast }) {
             คุณไม่มีเคาน์เตอร์ที่เปิดอยู่ — เปิดเคาน์เตอร์ที่เมนู <b>เปิดเคาน์เตอร์</b> ก่อน
           </div>
         </div>
-        {closedLogCard}
       </div>
     );
   }
@@ -614,7 +621,6 @@ function DepCounterClosePage({ onToast }) {
       </div>
 
 
-      {closedLogCard}
 
       {confirmClose && (
         <>

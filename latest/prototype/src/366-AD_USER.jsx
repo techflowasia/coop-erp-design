@@ -113,6 +113,20 @@ const adMigrate = list => adUniqueCodes(list.map((r, idx) => {
 // รายการสังกัดหลังแปลงข้อมูลเดิม — ใช้ตรวจการอ้างอิงจากเมนูค่าคงที่อื่น
 window.adList = () => adMigrate(window.adLoad());
 
+// ─── วิธีนับวันเกษียณต่อสังกัด (ช่อง 15 ตามข้อกำหนด) · ไม่มีค่าเริ่มต้น ───────
+window.AD_RETIRE_METHODS = [{
+  v: 'FISCAL_SEP30',
+  l: '30 ก.ย. ของปีงบประมาณ'
+}, {
+  v: 'AGE_DATE',
+  l: 'วันครบอายุ'
+}, {
+  v: 'END_OF_BIRTH_MONTH',
+  l: 'สิ้นเดือนเกิด'
+}];
+const AD_RETIRE_ERR = 'กรุณาระบุอายุเกษียณและวิธีนับให้ครบทั้งสองช่อง หรือเว้นว่างทั้งสองช่อง (อายุเกษียณต้องเป็นจำนวนเต็ม 1–120)';
+const AD_RETIRE_HELP = 'ถ้าเว้นว่าง ระบบจะไม่เสนอวันเกษียณให้ เจ้าหน้าที่ต้องกรอกวันเกษียณของสมาชิกเอง · ค่านี้ใช้คำนวณวันเกษียณที่ระบบเสนอเท่านั้น ไม่เขียนทับวันเกษียณที่บันทึกไว้แล้ว';
+
 // ─── ป้ายการจ่ายปันผล ────────────────────────────────────────────────
 function AdDivChip({
   v
@@ -161,6 +175,8 @@ function AdDrawer({
   const [address, setAddress] = useState(record ? record.address || '' : '');
   const [on, setOn] = useState(record ? !!record.on : true);
   const [note, setNote] = useState(record ? record.note || '' : '');
+  const [retireAge, setRetireAge] = useState(record && record.retireAge !== undefined && record.retireAge !== null ? String(record.retireAge) : '');
+  const [retireMethod, setRetireMethod] = useState(record ? record.retireMethod || '' : '');
   const [error, setError] = useState('');
   // ตัวเลือกจากเมนูค่าคงที่ "หน่วยงาน" และ "รหัสเขต"
   const units = React.useMemo(() => window.pcUnitOptions ? window.pcUnitOptions() : [], []);
@@ -182,6 +198,12 @@ function AdDrawer({
     if (!zone.trim()) return 'กรุณาระบุรหัสเขต';
     if (!region) return 'กรุณาเลือกภูมิภาคสังกัด';
     if (!agent) return 'กรุณาเลือกลูกหนี้ตัวแทน';
+    // อายุเกษียณ + วิธีนับ: ว่างทั้งคู่หรือมีทั้งคู่ · อายุจำนวนเต็ม 1–120
+    const ra = String(retireAge).trim();
+    if (ra || retireMethod) {
+      const n = Number(ra);
+      if (!ra || !retireMethod || !Number.isInteger(n) || n < 1 || n > 120) return AD_RETIRE_ERR;
+    }
     return '';
   };
   const handle = again => {
@@ -202,6 +224,8 @@ function AdDrawer({
         div,
         on: isEdit ? on : true,
         note: note.trim(),
+        retireAge: String(retireAge).trim() === '' ? '' : Number(retireAge),
+        retireMethod,
         org: org.trim(),
         affilCode,
         seq: String(seq).trim(),
@@ -221,6 +245,8 @@ function AdDrawer({
       setAddr('');
       setOn(true);
       setNote('');
+      setRetireAge('');
+      setRetireMethod('');
       setError('');
       setOrg('');
       setDept('');
@@ -515,7 +541,68 @@ function AdDrawer({
     readOnly: view,
     placeholder: "ระบุหมายเหตุ (ถ้ามี)",
     onChange: e => setNote(e.target.value)
-  })), error && /*#__PURE__*/React.createElement("div", {
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "da-field-row"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "da-field"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "da-label",
+    htmlFor: "da-retire-age"
+  }, "อายุเกษียณ (ปี)"), view ? /*#__PURE__*/React.createElement("div", {
+    style: {
+      paddingTop: 6
+    }
+  }, retireAge !== '' ? retireAge : /*#__PURE__*/React.createElement("span", {
+    className: "muted"
+  }, "—")) : /*#__PURE__*/React.createElement("input", {
+    id: "da-retire-age",
+    className: "cfg-input mono",
+    type: "number",
+    inputMode: "numeric",
+    min: 1,
+    max: 120,
+    step: 1,
+    value: retireAge,
+    onChange: e => {
+      setRetireAge(e.target.value);
+      setError('');
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "da-field"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "da-label",
+    htmlFor: "da-retire-method"
+  }, "วิธีนับวันเกษียณ"), view ? /*#__PURE__*/React.createElement("div", {
+    style: {
+      paddingTop: 6
+    }
+  }, (window.AD_RETIRE_METHODS.find(o => o.v === retireMethod) || {}).l || /*#__PURE__*/React.createElement("span", {
+    className: "muted"
+  }, "—")) : /*#__PURE__*/React.createElement("select", {
+    id: "da-retire-method",
+    className: "filter-select",
+    style: {
+      width: '100%'
+    },
+    value: retireMethod,
+    onChange: e => {
+      setRetireMethod(e.target.value);
+      setError('');
+    }
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "เลือกวิธีนับวันเกษียณ"), window.AD_RETIRE_METHODS.map(o => /*#__PURE__*/React.createElement("option", {
+    key: o.v,
+    value: o.v
+  }, o.l))))), !view && /*#__PURE__*/React.createElement("div", {
+    className: "da-hint",
+    style: {
+      marginTop: -6
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 11
+  }), " ", AD_RETIRE_HELP), error && /*#__PURE__*/React.createElement("div", {
     className: "dep-error",
     style: {
       marginTop: 4

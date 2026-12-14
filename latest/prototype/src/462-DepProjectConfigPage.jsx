@@ -167,6 +167,7 @@ function DpjHistoryModal({ project, round, onClose }) {
 
 // ─── เพิ่ม/แก้ไขโครงการหลัก ─────────────────────────────────────────
 function DpjProjectModal({ rec, list, onClose, onSubmit }) {
+  const __g = window.useAcctCloseGuard(onClose); const closeG = __g.requestClose;
   const [f, setF] = useState(() => rec ? { ...rec, typeCode: dpjProjType(rec), groupCode: dpjProjGroup(rec) } : { code: '', typeCode: '', groupCode: '', name: '', note: '' });
   const set = (k, v) => setF(s => ({ ...s, [k]: v }));
   // เลือกประเภทเงินฝาก → ตั้งชื่อโครงการตาม (ถ้ายังไม่ได้แก้ชื่อเอง)
@@ -179,15 +180,15 @@ function DpjProjectModal({ rec, list, onClose, onSubmit }) {
   const ok = String(f.code || '').trim() && f.typeCode && String(f.name || '').trim() && !dupCode;
   return (
     <>
-      <div className="modal-backdrop dpj-modal-bd" onClick={onClose} />
-      <div className="modal-card dpj-modal" role="dialog" aria-modal="true" style={{ width: 520 }}>
+      <div className="modal-backdrop dpj-modal-bd" onClick={closeG} />
+      <div className="modal-card dpj-modal" {...__g.props} role="dialog" aria-modal="true" style={{ width: 520 }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="wallet" /></div>
           <div style={{ minWidth: 0 }}>
             <h2>{rec ? 'แก้ไขโครงการ' : 'เพิ่มโครงการเงินฝาก'}</h2>
             <div className="muted" style={{ fontSize: 11 }}>โครงการหลักใช้ซ้ำได้ทุกปี — สร้างรอบรายปีภายในโครงการ</div>
           </div>
-          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+          <button className="close-btn" onClick={closeG} aria-label="ปิด"><Icon name="close" /></button>
         </div>
         <div className="modal-body">
           <div className="cfg-field">
@@ -222,7 +223,7 @@ function DpjProjectModal({ rec, list, onClose, onSubmit }) {
           </div>
         </div>
         <div className="modal-foot">
-          <button className="btn" onClick={onClose}>ยกเลิก</button>
+          <button className="btn" onClick={closeG}>ยกเลิก</button>
           <button className="btn primary" disabled={!ok} onClick={() => onSubmit({ ...f, code: f.code.trim(), name: f.name.trim() })}>
             <Icon name="check" /> บันทึก
           </button>
@@ -234,6 +235,7 @@ function DpjProjectModal({ rec, list, onClose, onSubmit }) {
 
 // ─── เพิ่ม/แก้ไขรอบโครงการ (ชื่อรอบ · ช่วงเวลา · โควตา · ประเภทเงินฝาก) ──
 function DpjRoundModal({ project, rec, onClose, onSubmit }) {
+  const __g = window.useAcctCloseGuard(onClose); const closeG = __g.requestClose;
   const blank = {
     name: (project && project.name ? project.name + ' ปี ' + dpjThYear(dpjToday()) : ''), year: dpjThYear(dpjToday()), quotaMax: 100, joined: 0, enabled: true,
     accTypes: dpjProjType(project) ? [dpjProjType(project)] : [], minOpen: 0, rateBonus: 0, termMonths: 0,
@@ -255,15 +257,15 @@ function DpjRoundModal({ project, rec, onClose, onSubmit }) {
 
   return (
     <>
-      <div className="modal-backdrop dpj-modal-bd" onClick={onClose} />
-      <div className="modal-card dpj-modal" role="dialog" aria-modal="true" style={{ width: 760, maxHeight: '86vh', display: 'flex', flexDirection: 'column' }}>
+      <div className="modal-backdrop dpj-modal-bd" onClick={closeG} />
+      <div className="modal-card dpj-modal" {...__g.props} role="dialog" aria-modal="true" style={{ width: 760, maxHeight: '86vh', display: 'flex', flexDirection: 'column' }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="calendar" /></div>
           <div style={{ minWidth: 0 }}>
             <h2>{rec ? 'แก้ไขรอบโครงการ' : 'เพิ่มรอบโครงการ'}</h2>
             <div className="muted" style={{ fontSize: 11 }}>{project.code} · {project.name} — ทุกการแก้ไขเงื่อนไขจะถูกเก็บประวัติ</div>
           </div>
-          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+          <button className="close-btn" onClick={closeG} aria-label="ปิด"><Icon name="close" /></button>
         </div>
 
         <div className="modal-body" style={{ overflow: 'auto' }}>
@@ -351,7 +353,7 @@ function DpjRoundModal({ project, rec, onClose, onSubmit }) {
         </div>
 
         <div className="modal-foot">
-          <button className="btn" onClick={onClose}>ยกเลิก</button>
+          <button className="btn" onClick={closeG}>ยกเลิก</button>
           <button className="btn primary" disabled={!ok} onClick={() => onSubmit({
             ...f, name: f.name.trim(), year: Number(f.year) || dpjThYear(dpjToday()),
             quotaMax: Number(f.quotaMax) || 0, minOpen: Number(f.minOpen) || 0,
@@ -367,6 +369,7 @@ function DpjRoundModal({ project, rec, onClose, onSubmit }) {
 function DepProjectConfigPage({ onToast }) {
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
   const [list, setList] = useState(dpjLoad);
+  const [projHist, setProjHist] = React.useState(false);
   const [q, setQ] = React.useState('');
   const [query, setQuery] = React.useState('');
   const qn = query.trim().toLowerCase();
@@ -461,9 +464,11 @@ function DepProjectConfigPage({ onToast }) {
     return (
       <div data-screen-label="หน้าโครงการประเภทเงินฝาก — รายละเอียด">
         <div className="page-actions dep-open-sticky">
-          <button className="btn ghost sm" onClick={() => setOpenId(null)}><Icon name="chevLeft" size={13} /> กลับสู่รายการ</button>
+          <button className="btn sm" onClick={() => setOpenId(null)}><Icon name="chevLeft" /> กลับสู่รายการ</button>
           <span className="spacer" />
-          <button className="btn sm" disabled={!draftDirty} onClick={() => setDraft(draftOf(cur))}>ละทิ้ง</button>
+          <button className="btn sm" data-keep-top="" onClick={() => setProjHist(true)}><Icon name="history" /> ประวัติ ({window.ebRecHistRows ? window.ebRecHistRows('โครงการประเภทเงินฝาก', cur.code, cur.name).length : 0})</button>
+          {projHist && window.EbRecHistModal && <window.EbRecHistModal title="ประวัติการเพิ่ม/แก้ไขโครงการ" module="โครงการประเภทเงินฝาก" code={cur.code} name={cur.name} onClose={() => setProjHist(false)} />}
+          <button className="btn sm" data-keep-top="" onClick={() => window.acctAskDiscard(() => setDraft(draftOf(cur)))}>ยกเลิก</button>
           <button className="btn primary sm" data-keep-top="" disabled={!draftDirty || !draftOk}
                   onClick={() => { setProjModal(null); saveProject({ ...cur, ...draft, code: draft.code.trim(), name: draft.name.trim() }); }}>
             <Icon name="check" /> บันทึกโครงการ
@@ -617,6 +622,7 @@ function DepProjectConfigPage({ onToast }) {
           <table className="tbl" style={{ minWidth: 900 }}>
             <thead>
               <tr>
+                <th className="center" style={{ width: 60 }}>ลำดับ</th>
                 <th style={{ width: 90 }}>รหัส</th>
                 <th style={{ minWidth: 230 }}>ชื่อโครงการ</th>
                 <th className="center" style={{ width: 90 }}>รอบทั้งหมด</th>
@@ -627,13 +633,14 @@ function DepProjectConfigPage({ onToast }) {
               </tr>
             </thead>
             <tbody>
-              {shown.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
-              {shown.map(p => {
+              {shown.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
+              {shown.map((p, i) => {
                 const latest = (p.rounds || [])[0];
                 const st = latest ? dpjRoundState(latest, today) : null;
                 return (
                   <tr key={p.id} className={p.enabled ? 'clickable' : 'dat-off'}
                       onClick={() => { if (p.enabled) setOpenId(p.id); }}>
+                    <td className="center mono">{i + 1}</td>
                     <td className="mono">{p.code}</td>
                     <td>
                       <div className="lt-row-name">{p.name}</div>

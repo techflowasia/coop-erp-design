@@ -19,8 +19,25 @@ const srBtn = (primary) => ({
   border: '1px solid ' + (primary ? SR_G : '#d9d9d9'), background: primary ? SR_G : '#fff',
   color: primary ? '#fff' : 'rgba(0,0,0,.65)', borderRadius: 4, fontFamily: 'inherit', fontSize: 13, cursor: 'pointer',
 });
-const srMkSet = (o) => ({ noRange: !!(o && o.noRange), from: (o && o.from) || '', to: (o && o.to) || '',
-  type: (o && o.type) || 'amount', value: (o && o.value != null) ? o.value : 0, cap: (o && o.cap != null) ? o.cap : '' });
+// ชุดข้อมูล: กรอก 2 ช่อง — ขั้นต่ำ (บาท) / ขั้นต่ำ (ร้อยละ) · ค่าเริ่มต้นว่าง
+//   กรอกบาท ร้อยละ หรือทั้งสองช่องในชุดเดียวกันก็ได้ (ต้องมีอย่างน้อย 1 ช่อง) · บาทใส่ 0 ได้
+//   ช่วงเลขสมาชิกตรวจการซ้อนแยกกัน: ชุดที่มีบาทห้ามซ้อนกันเอง · ชุดที่มีร้อยละห้ามซ้อนกันเอง
+//   เก็บกลับเป็น type/value/cap เดิม (amount · percent · min) ให้ส่วนตรวจคำขอกู้ใช้ต่อได้
+const srHas = (v) => v !== '' && v != null;
+const srFromTyped = (o) => (!o || !o.type) ? { baht: '', pct: '' }
+  : o.type === 'percent' ? { baht: '', pct: o.value }
+  : o.type === 'min' ? { baht: o.cap, pct: o.value }
+  : { baht: o.value, pct: '' };
+const srTyped = (x) => {
+  const b = srHas(x.baht), p = srHas(x.pct);
+  if (b && p) return { type: 'min', value: Number(x.pct) || 0, cap: Number(x.baht) || 0 };
+  if (p) return { type: 'percent', value: Number(x.pct) || 0, cap: '' };
+  return { type: 'amount', value: b ? (Number(x.baht) || 0) : 0, cap: '' };
+};
+const srMkSet = (o) => {
+  const bp = o && ('baht' in o || 'pct' in o) ? { baht: srHas(o.baht) ? o.baht : '', pct: srHas(o.pct) ? o.pct : '' } : srFromTyped(o);
+  return { noRange: !!(o && o.noRange), from: (o && o.from) || '', to: (o && o.to) || '', ...bp };
+};
 const SR_TYPE_LABEL = { amount: 'บาท', percent: 'ร้อยละ', min: 'ร้อยละหรือบาท แล้วแต่จำนวนใดน้อยกว่า' };
 // เรียงชุดข้อมูล: ชุด “ไม่กำหนดช่วงสมาชิก” ขึ้นก่อน → ตามเลขสมาชิกเริ่มต้นจากน้อยไปมาก
 const srSortSets = (sets) => (sets || []).slice().sort((a, b) =>
@@ -49,11 +66,14 @@ function srValidateSets(sets) {
   const e = {};
   if (!sets.length) e.sets = 'ต้องมีชุดข้อมูลอย่างน้อย 1 ชุด';
   sets.forEach((x, j) => {
-    const v = Number(x.value);
-    if (x.value === '' || !(v > 0)) e['v' + j] = 'ค่าขั้นต่ำต้องมากกว่า 0';
-    else if ((x.type === 'percent' || x.type === 'min') && v > 100) e['v' + j] = 'ร้อยละต้องไม่เกิน 100';
-    else if ((x.type === 'percent' || x.type === 'min') && !/^\d+(\.\d{1,2})?$/.test(String(x.value))) e['v' + j] = 'ร้อยละทศนิยมไม่เกิน 2 ตำแหน่ง';
-    if (x.type === 'min' && !(Number(x.cap) > 0)) e['c' + j] = 'กรุณาระบุจำนวนเงิน (บาท) ให้มากกว่า 0';
+    if (!srHas(x.baht) && !srHas(x.pct)) e['b' + j] = 'กรุณาระบุเงินเดือนคงเหลือขั้นต่ำ เป็นบาท หรือ ร้อยละ';
+    if (srHas(x.baht) && !(Number(x.baht) >= 0)) e['b' + j] = 'จำนวนเงินต้องไม่ติดลบ';
+    if (srHas(x.pct)) {
+      const v = Number(x.pct);
+      if (!(v > 0)) e['p' + j] = 'ร้อยละต้องมากกว่า 0';
+      else if (v > 100) e['p' + j] = 'ร้อยละต้องไม่เกิน 100';
+      else if (!/^\d+(\.\d{1,2})?$/.test(String(x.pct))) e['p' + j] = 'ร้อยละทศนิยมไม่เกิน 2 ตำแหน่ง';
+    }
     if (!x.noRange) {
       if (x.from === '' || x.to === '') e['r' + j] = 'กรุณาระบุช่วงเลขสมาชิกให้ครบ หรือเลือก “ไม่กำหนดช่วงสมาชิก”';
       else if (Number(x.from) > Number(x.to)) e['r' + j] = 'เลขสมาชิก ตั้งแต่ ต้องไม่มากกว่า ถึง';
@@ -61,13 +81,18 @@ function srValidateSets(sets) {
   });
   if (sets.filter(x => x.noRange).length > 1) e.sets = 'มีชุด “ไม่กำหนดช่วงสมาชิก” ได้ไม่เกิน 1 ชุด';
   if (!e.sets) {
-    const rg = sets.map((x, j) => ({ j, x })).filter(o => !o.x.noRange && o.x.from !== '' && o.x.to !== '' && !e['r' + o.j]);
-    outer: for (let a = 0; a < rg.length; a++) for (let b = a + 1; b < rg.length; b++) {
-      const A = rg[a].x, B = rg[b].x;
-      if (Number(A.from) <= Number(B.to) && Number(B.from) <= Number(A.to)) {
-        e.sets = `ช่วงเลขสมาชิกของชุดที่ ${rg[a].j + 1} และชุดที่ ${rg[b].j + 1} ซ้อนกัน`; break outer;
+    // ตรวจการซ้อนแยกตามประเภท — ชุดบาทเทียบกับชุดบาท · ชุดร้อยละเทียบกับชุดร้อยละ
+    const all = sets.map((x, j) => ({ j, x })).filter(o => !o.x.noRange && o.x.from !== '' && o.x.to !== '' && !e['r' + o.j]);
+    [['baht', 'บาท'], ['pct', 'ร้อยละ']].some(([k, lbl]) => {
+      const rg = all.filter(o => srHas(o.x[k]));
+      for (let a = 0; a < rg.length; a++) for (let b = a + 1; b < rg.length; b++) {
+        const A = rg[a].x, B = rg[b].x;
+        if (Number(A.from) <= Number(B.to) && Number(B.from) <= Number(A.to)) {
+          e.sets = `ช่วงเลขสมาชิกของชุดที่ ${rg[a].j + 1} และชุดที่ ${rg[b].j + 1} ซ้อนกัน (ทั้งสองชุดกำหนดเป็น${lbl})`; return true;
+        }
       }
-    }
+      return false;
+    });
   }
   return e;
 }
@@ -89,17 +114,18 @@ function srLoadAll() { return window.lpSalaryRules().map(srNormalize); }
 // เก็บกลับ — คงรายการระบบ (check:false) ไว้ และคำนวณ type/value/ranges จากชุดแรก
 function srSaveAll(list) {
   const clean = list.map(r => {
-    const sets = (r.sets || []).map(x => ({ ...x, value: Number(x.value) || 0, cap: x.type === 'min' ? (Number(x.cap) || 0) : '', from: x.noRange ? '' : x.from, to: x.noRange ? '' : x.to }));
+    const sets = (r.sets || []).map(x => ({ ...x, ...srTyped(x), from: x.noRange ? '' : x.from, to: x.noRange ? '' : x.to }));
     const first = sets[0] || { type: 'amount', value: 0 };
     return { ...r, type: first.type, value: first.value, sets, ranges: sets.filter(x => !x.noRange).map(x => ({ from: x.from, to: x.to })) };
   });
   window.lpSalaryRulesSave(clean);
 }
 const srPct = (v) => fmt.money(Number(v) || 0, 2).replace(/\.00$/, '') + '%';
-const srSetText = (x) => (x.type === 'percent' ? srPct(x.value)
+const srSetText = (x0) => { const x = { ...x0, ...srTyped(x0) };
+  return (x.type === 'percent' ? srPct(x.value)
     : x.type === 'min' ? srPct(x.value) + ' หรือ ' + fmt.money(Number(x.cap) || 0, 0) + ' บาท แล้วแต่จำนวนใดน้อยกว่า'
     : '฿' + fmt.money(Number(x.value) || 0, 0))
-  + (x.noRange ? '' : ` (${x.from}–${x.to})`);
+  + (x.noRange ? '' : ` (${x.from}–${x.to})`); };
 
 const srSelStyle = { maxWidth: 'none', width: '100%', textAlign: 'left', appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none',
   padding: '0 24px 0 8px', fontFamily: 'inherit',
@@ -132,7 +158,6 @@ function SrDetail({ record, list, onBack, onSave, startEditing, onHistory }) {
   const setSet = (j, k, v) => { setErr(''); setErrs({}); setDraft(d => ({ ...d, sets: d.sets.map((x, jj) => {
     if (jj !== j) return x;
     const n = { ...x, [k]: v };
-    if (k === 'type' && v !== 'min') n.cap = '';   // ล้างช่องที่ไม่ใช้
     return n;
   }) })); };
   const addSet = () => setDraft(d => ({ ...d, sets: [...d.sets, srMkSet()] }));
@@ -143,7 +168,7 @@ function SrDetail({ record, list, onBack, onSave, startEditing, onHistory }) {
   const save = () => {
     const e = { ...srValidateHead(draft.code, draft.l, list || [], record.v), ...srValidateSets(draft.sets) };
     setErrs(e);
-    if (Object.keys(e).length) return setErr(e.sets || 'กรุณาตรวจสอบข้อมูลที่ระบุ');
+    if (Object.keys(e).length) return setErr(e.sets || '');   // ข้อผิดพลาดรายช่องแสดงตัวแดงใต้ช่องแล้ว — แถบบนแสดงเฉพาะเรื่องระดับชุด
     // ก-02 ข้อ 7 — แก้ชื่อหรือชุดข้อมูลของเงื่อนไขที่ประเภทเงินกู้ใช้อยู่ → ถามก่อน
     const setsChanged = JSON.stringify(srSortSets(record.sets)) !== JSON.stringify(srSortSets(draft.sets));
     if (usedBy.length && (setsChanged || String(record.l).trim() !== String(draft.l).trim())) return setAskUsed(true);
@@ -162,7 +187,7 @@ function SrDetail({ record, list, onBack, onSave, startEditing, onHistory }) {
         {!editing
           ? <button className="btn primary sm" onClick={startEdit}><Icon name="edit" /> แก้ไขข้อมูล</button>
           : <>
-              <button className="btn sm" data-discard="1" onClick={cancel}>ละทิ้ง</button>
+              <button className="btn sm" data-discard="1" onClick={cancel}>ยกเลิก</button>
               <button className="btn primary sm" onClick={save}><Icon name="check" /> บันทึกข้อมูล</button>
             </>}
       </div>
@@ -210,7 +235,7 @@ function SrDetail({ record, list, onBack, onSave, startEditing, onHistory }) {
         <div className="sh-grid-head">
           <div>
             <div className="sh-grid-title">ชุดข้อมูลเงินเดือนคงเหลือ <span className="muted" style={{ fontWeight: 400 }}>· {cur.sets.length} ชุด</span></div>
-            <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>แต่ละชุดกำหนดช่วงเลขสมาชิก + ประเภท (บาท / ร้อยละ / ร้อยละหรือบาท แล้วแต่จำนวนใดน้อยกว่า) + เงินเดือนคงเหลือขั้นต่ำ · ช่วงเลขสมาชิกห้ามซ้อนกัน · เลขสมาชิกไม่เกิน 6 หลัก (กรอก 1 ได้ ไม่ต้องเป็น 000001)</div>
+            <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>กำหนดช่วงเลขสมาชิกและเงินเดือนคงเหลือขั้นต่ำ โดยระบุเป็นบาท ร้อยละ หรือทั้งสองอย่าง ช่วงเลขสมาชิกของชุดที่กำหนดเป็นบาทจะซ้อนกับชุดที่กำหนดเป็นร้อยละได้ ระบบเรียงชุดตามเลขสมาชิก และชุด “ทุกเลขสมาชิก” อยู่บนสุดเสมอ เลขสมาชิกกรอกได้ไม่เกิน 6 หลัก ไม่ต้องเติม 0 ข้างหน้า (กรอก 1 ได้)</div>
           </div>
           {editing && <button className="btn primary sm" onClick={addSet}><Icon name="plus" /> เพิ่มแถว</button>}
         </div>
@@ -220,8 +245,8 @@ function SrDetail({ record, list, onBack, onSave, startEditing, onHistory }) {
               <tr>
                 <th className="center" style={{ width: 64 }}>ลำดับที่</th>
                 <th className="center">ช่วงเลขสมาชิก (ตั้งแต่ – ถึง)</th>
-                <th className="center" style={{ width: 290 }}>ประเภท</th>
-                <th className="center" style={{ width: 240 }}>เงินเดือนคงเหลือขั้นต่ำ</th>
+                <th className="center" style={{ width: 240 }}>เงินเดือนคงเหลือขั้นต่ำ (บาท)</th>
+                <th className="center" style={{ width: 240 }}>เงินเดือนคงเหลือขั้นต่ำ (ร้อยละ)</th>
                 {editing && <th className="center" style={{ width: 52 }} />}
               </tr>
             </thead>
@@ -249,30 +274,24 @@ function SrDetail({ record, list, onBack, onSave, startEditing, onHistory }) {
                       </>
                     ) : (x.noRange ? <span className="muted" style={{ fontFamily: 'inherit' }}>ทุกเลขสมาชิก</span> : `${x.from} – ${x.to}`)}
                   </td>
-                  <td className="center">
+                  <td className="num-cell">
                     {editing
-                      ? <select className="sh-grid-input" value={x.type} onChange={(e) => setSet(j, 'type', e.target.value)} style={srSelStyle}>
-                          <option value="amount">บาท</option>
-                          <option value="percent">ร้อยละ</option>
-                          <option value="min">ร้อยละหรือบาท แล้วแต่จำนวนใดน้อยกว่า</option>
-                        </select>
-                      : (SR_TYPE_LABEL[x.type] || 'บาท')}
+                      ? <><input className="sh-grid-input" type="number" step="1" min="0"
+                                 style={{ width: '100%', maxWidth: 'none', background: '#fff' }}
+                                 value={x.baht} onChange={(e) => setSet(j, 'baht', e.target.value)} />
+                          <SrErr msg={errs['b' + j]} /></>
+                      : <span className="sh-grid-num" style={srHas(x.baht) ? { fontWeight: 700, color: 'var(--primary-700)' } : { color: 'var(--text-faint)' }}>
+                          {srHas(x.baht) ? fmt.money(Number(x.baht) || 0, 0) : '—'}
+                        </span>}
                   </td>
                   <td className="num-cell">
                     {editing
-                      ? (x.type === 'min'
-                        ? <div style={{ display: 'grid', gap: 6 }}>
-                            <label style={{ display: 'grid', gridTemplateColumns: '68px minmax(0,1fr)', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'rgba(0,0,0,.65)' }}>ร้อยละ
-                              <input className="sh-grid-input" style={{ width: '100%', maxWidth: 'none' }} type="number" step="0.01" value={x.value} onChange={(e) => setSet(j, 'value', e.target.value)} /></label>
-                            <SrErr msg={errs['v' + j]} />
-                            <label style={{ display: 'grid', gridTemplateColumns: '68px minmax(0,1fr)', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'rgba(0,0,0,.65)' }}>หรือ (บาท)
-                              <input className="sh-grid-input" style={{ width: '100%', maxWidth: 'none' }} type="number" value={x.cap} onChange={(e) => setSet(j, 'cap', e.target.value)} /></label>
-                            <SrErr msg={errs['c' + j]} />
-                          </div>
-                        : <><input className="sh-grid-input" style={{ width: '100%', maxWidth: 'none' }} type="number" step={x.type === 'percent' ? '0.01' : '1'} value={x.value} onChange={(e) => setSet(j, 'value', e.target.value)} />
-                            <SrErr msg={errs['v' + j]} /></>)
-                      : <span className="sh-grid-num" style={{ fontWeight: 700, color: 'var(--primary-700)' }}>
-                          {x.type === 'min' ? srSetText({ ...x, noRange: true }) : fmt.money(Number(x.value) || 0, x.type === 'percent' ? 2 : 0)}
+                      ? <><input className="sh-grid-input" type="number" step="0.01" min="0"
+                                 style={{ width: '100%', maxWidth: 'none', background: '#fff' }}
+                                 value={x.pct} onChange={(e) => setSet(j, 'pct', e.target.value)} />
+                          <SrErr msg={errs['p' + j]} /></>
+                      : <span className="sh-grid-num" style={srHas(x.pct) ? { fontWeight: 700, color: 'var(--primary-700)' } : { color: 'var(--text-faint)' }}>
+                          {srHas(x.pct) ? fmt.money(Number(x.pct) || 0, 2) : '—'}
                         </span>}
                   </td>
                   {editing && <td className="center">{srTrash(() => delSet(j), 'ลบชุดข้อมูล', cur.sets.length <= 1)}</td>}
@@ -584,13 +603,14 @@ function SalaryRemainConfigPage({ onToast }) {
                       <td style={{ ...SR_TD, ...SR_MONO }}>
                         {srSortSets(r.sets).map((x, j) => <span key={j} style={{ display: 'block' }}>{srSetText(x)}</span>)}
                       </td>
-                      {/* จำนวนประเภทเงินกู้ที่ใช้ — เป็นปุ่ม กดแล้วเปิดรายชื่อ */}
-                      <td style={{ ...SR_TD, ...SR_MONO, textAlign: 'center' }}>
+                      {/* ประเภทเงินกู้ที่ใช้ — ปุ่ม "N ประเภท" กดแล้วเปิด modal รายชื่อทั้งหมด · ไม่มีใช้ = — */}
+                      <td style={{ ...SR_TD, textAlign: 'center' }}>
                         {used
-                          ? <button type="button" onClick={() => setUsedOf(r)} title="ดูรายชื่อประเภทเงินกู้ที่ใช้"
-                                    style={{ minWidth: 36, height: 26, padding: '0 10px', border: '1px solid ' + SR_G, borderRadius: 9999,
-                                             background: 'var(--primary-50, #eafef2)', color: SR_G, fontFamily: 'inherit', fontSize: 12.5,
-                                             fontWeight: 600, cursor: 'pointer' }}>{used}</button>
+                          ? <button type="button" onClick={() => setUsedOf(r)} title="ดูประเภทเงินกู้ที่ใช้เงื่อนไขนี้"
+                                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 28, padding: '0 10px', border: '1px solid #d9d9d9',
+                                             background: '#fff', borderRadius: 4, fontFamily: 'inherit', fontSize: 12, color: 'rgba(0,0,0,.65)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                              <Icon name="eye" size={14} /> {used} ประเภท
+                            </button>
                           : <span style={{ color: 'rgba(0,0,0,.35)' }}>—</span>}
                       </td>
                       <td style={{ ...SR_TD, textAlign: 'center' }}>

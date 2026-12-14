@@ -166,7 +166,7 @@ function GuarantorCountConfigPage({ onToast }) {
         {!editing && group && <button className="btn primary sm" onClick={startEdit}><Icon name="edit" /> แก้ไขจำนวนคนค้ำ</button>}
         {editing && (
           <>
-            <button className="btn sm" data-discard="1" onClick={cancelEdit}>ละทิ้ง</button>
+            <button className="btn sm" data-discard="1" onClick={cancelEdit}>ยกเลิก</button>
             <button className="btn primary sm" onClick={saveEdit}><Icon name="check" /> บันทึก</button>
           </>
         )}

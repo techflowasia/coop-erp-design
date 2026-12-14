@@ -96,6 +96,81 @@ const CASH_TELLERS = [
 
 const ccSum = (rows) => rows.reduce((s, r) => s + Number(r.amount || 0), 0);
 
+// วันทำการ — วันที่เปิดงานประจำวัน (ถ้ายังไม่เปิดใช้วันนี้)
+const ccWorkDate = () => {
+  const st = window.DaySession && window.DaySession.status ? window.DaySession.status() : null;
+  if (st && st.session && st.phase !== 'fresh' && st.session.date) return st.session.date;
+  return window.DaySession && window.DaySession.todayISO ? window.DaySession.todayISO() : new Date().toISOString().slice(0, 10);
+};
+// ─── ตัวช่วยร่วมของการเงิน ───────────────────────────────────────────
+// วันทำการ (ตามระบบเงินฝาก/เปิดงานประจำวัน) — ใช้แทนวันที่เครื่อง
+window.finToday = () => (window.DaySession && window.DaySession.todayISO ? window.DaySession.todayISO() : new Date().toISOString().slice(0, 10));
+// ทะเบียนสมาชิกจริง (MEMBERS_LIST) — ใช้ในช่องค้นหาสมาชิกของหน้าการเงิน
+window.finMembers = () => {
+  const src = (window.MEMBERS_LIST && window.MEMBERS_LIST.length) ? window.MEMBERS_LIST : (window.DN_MEMBERS || []);
+  return src.map(m => {
+    if (m.firstName || !m.name) return m;
+    const nm = String(m.name).replace(/^(นางสาว|นาง|นาย|น\.ส\.)/, (t) => t + ' ').trim().split(/\s+/);
+    const title = /^(นางสาว|นาง|นาย|น\.ส\.)$/.test(nm[0]) ? nm.shift() : '';
+    return { ...m, title, firstName: nm[0] || '', lastName: nm.slice(1).join(' '), unit: m.dept };
+  });
+};
+// รายการเงินสดของหน้าการเงิน (รับ/จ่าย ตามประเภท · ระบบอื่น · ใบสำคัญจ่าย · ทุน/เงินกู้) ของวันที่ d
+window.finCashMoves = (d) => {
+  const out = [];
+  const ld = (fn, key) => { try { return fn ? fn() : (JSON.parse(localStorage.getItem(key) || '[]') || []); } catch (e) { return []; } };
+  ld(window.fbtLoad, 'fin_bytype').forEach(r => {
+    if (r.method !== 'cash' || r.docState === 'cancel') return;
+    const net = window.fbtTotals ? window.fbtTotals(r.lines).net : 0;
+    if (r.type === 'receive' && (r.receiptDate || r.txnDate) === d) out.push({ dir: 'in', amount: net, label: 'รับเงิน ' + r.id + ' (ตามประเภท)' });
+    if (r.type === 'pay' && r.paid && (r.paidAt || r.receiptDate) === d) out.push({ dir: 'out', amount: net, label: 'จ่ายเงิน ' + r.id + ' (ตามประเภท)' });
+  });
+  ld(window.fcxLoad, 'fin_cross').forEach(r => {
+    if (r.method !== 'cash') return;
+    const amt = Number(r.amount != null ? r.amount : (r.net || 0));
+    if (r.txnType === 'receive' && r.txnDate === d) out.push({ dir: 'in', amount: amt, label: 'รับเงิน ' + r.id + ' (ระบบอื่น)' });
+    if (r.txnType === 'pay' && r.paid && (r.paidAt || r.txnDate) === d) out.push({ dir: 'out', amount: amt, label: 'จ่ายเงิน ' + r.id + ' (ระบบอื่น)' });
+  });
+  ld(window.vchLoadVouchers, 'vouchers').forEach(v => {
+    if (v.status !== 'paid' || v.paidAt !== d) return;
+    // วิธีจ่ายเลือกแยกรายผู้รับ — นับเฉพาะผู้รับที่จ่ายเงินสด (ยอดหลังหักภาษี ณ ที่จ่าย)
+    const pl = (v.payees || []).filter(p => p.name || Number(p.amount));
+    if (pl.length && window.vchPayeeMethod) {
+      const cash = pl.filter(p => window.vchPayeeMethod(p, v) === 'cash').reduce((s, p) => {
+        const a = Number(p.amount || 0); return s + a - a * (window.vchWhtRate ? window.vchWhtRate(p.wht) : 0) / 100;
+      }, 0);
+      if (cash > 0) out.push({ dir: 'out', amount: Math.round(cash * 100) / 100, label: 'จ่ายตามใบสำคัญจ่าย ' + v.id + ' (เงินสด)' });
+      return;
+    }
+    if (v.payMethod !== 'cash') return;
+    out.push({ dir: 'out', amount: window.vchTotals ? window.vchTotals(v.lines).net : 0, label: 'จ่ายตามใบสำคัญจ่าย ' + v.id });
+  });
+  ld(null, 'fin_cash_ext_v1').forEach(x => { if (x.date === d) out.push({ dir: x.dir === 'in' ? 'in' : 'out', amount: Number(x.amount) || 0, label: x.label }); });
+  return out.filter(x => x.amount > 0);
+};
+window.FIN_DESK_USER = 'FIN-DESK';
+
+// ลิ้นชักผู้ทำการ + รายการจากหน้า "ควบคุมเงินสด" ของวันทำการ
+//  นำเงินสดเข้าสหกรณ์ → รายจ่ายของลิ้นชัก · เบิกเงินสดจากสหกรณ์ → รายรับของลิ้นชัก
+const cashTellersLive = (date) => {
+  let recs = [];
+  try { recs = JSON.parse(localStorage.getItem('coop_cash_control_v1')) || []; } catch (e) {}
+  const d = date || ccWorkDate();
+  const mine = recs.filter(r => r.txnDate === d).sort((a, b) => (a.ts < b.ts ? -1 : 1));
+  // เงินสดที่รับ/จ่ายที่หน้าการเงิน → ลิ้นชัก "เคาน์เตอร์การเงิน"
+  const moves = window.finCashMoves ? window.finCashMoves(d) : [];
+  const desk = moves.length ? [{ user: window.FIN_DESK_USER, name: 'เคาน์เตอร์การเงิน', drawer: 'open',
+    income: moves.filter(m => m.dir === 'in').map(m => ({ label: m.label, amount: m.amount })),
+    expense: moves.filter(m => m.dir === 'out').map(m => ({ label: m.label, amount: m.amount })) }] : [];
+  return CASH_TELLERS.concat(desk).map(t => {
+    const rs = mine.filter(r => r.user === t.user);
+    if (!rs.length) return t;
+    return { ...t,
+      income: [...t.income, ...rs.filter(r => r.type === 'out').map(r => ({ label: 'เบิกเงินสดจากสหกรณ์ (' + r.id + ')', amount: r.amount }))],
+      expense: [...t.expense, ...rs.filter(r => r.type === 'in').map(r => ({ label: 'นำเงินสดเข้าสหกรณ์ (' + r.id + ')', amount: r.amount }))] };
+  });
+};
+
 // ─── ตารางรายรับ / รายจ่าย ───────────────────────────────────────────
 // หัวตาราง/แถวยอดรวม ติดขอบกรอบ เวลาเลื่อนในตาราง
 if (!document.getElementById('cc-sticky-css')) {
@@ -180,7 +255,8 @@ function CashLedger({ variant, rows }) {
 function CashCheckPage({ onToast }) {
   const [sel, setSel] = ccUseState(0);
   const [processedAt, setProcessedAt] = ccUseState(() => new Date());
-  const teller = CASH_TELLERS[sel];
+  const [tellers, setTellers] = ccUseState(() => cashTellersLive());
+  const teller = tellers[sel];
 
   const income = ccUseMemo(() => ccSum(teller.income), [teller]);
   const expense = ccUseMemo(() => ccSum(teller.expense), [teller]);
@@ -189,11 +265,12 @@ function CashCheckPage({ onToast }) {
 
   const process = () => {
     setProcessedAt(new Date());
+    setTellers(cashTellersLive());
     onToast && onToast(`ประมวลผลยอดเงินสดของ ${teller.name} เรียบร้อย`);
   };
 
-  const totalDrawers = CASH_TELLERS.filter(t => t.drawer === 'open').length;
-  const grandBalance = CASH_TELLERS.reduce((s, t) => s + (ccSum(t.income) - ccSum(t.expense)), 0);
+  const totalDrawers = tellers.filter(t => t.drawer === 'open').length;
+  const grandBalance = tellers.reduce((s, t) => s + (ccSum(t.income) - ccSum(t.expense)), 0);
 
   return (
     <div data-screen-label="หน้าตรวจสอบเงินสด (การเงิน)">
@@ -207,7 +284,7 @@ function CashCheckPage({ onToast }) {
         <span className="spacer" />
         <div className="fin-kpi">
           <div className="fin-kpi-lab">ลิ้นชักที่เปิดอยู่</div>
-          <div className="fin-kpi-val">{totalDrawers} / {CASH_TELLERS.length} <span className="fin-kpi-unit">คน</span></div>
+          <div className="fin-kpi-val">{totalDrawers} / {tellers.length} <span className="fin-kpi-unit">คน</span></div>
         </div>
         <div className="fin-kpi accent" style={{ width: 'auto', minWidth: 0, flex: 'none' }}>
           <div className="fin-kpi-lab" style={{ whiteSpace: 'nowrap' }}>เงินสดในลิ้นชักรวม</div>
@@ -220,7 +297,7 @@ function CashCheckPage({ onToast }) {
         <div className="search-card cc-users">
           <div className="cc-users-head" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ width: 3, height: 14, background: 'var(--primary, #237450)', borderRadius: 2, flexShrink: 0 }} /> รายชื่อผู้ใช้</div>
           <div className="cc-users-list">
-            {CASH_TELLERS.map((t, i) => (
+            {tellers.map((t, i) => (
               <button key={t.user} className={"cc-user" + (i === sel ? ' active' : '')} onClick={() => setSel(i)}>
                 <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1, textAlign: 'left' }}>
                   <span className="cc-user-name" style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
@@ -275,4 +352,4 @@ function CashCheckPage({ onToast }) {
   );
 }
 
-Object.assign(window, { CashCheckPage, CASH_TELLERS, ccSum });
+Object.assign(window, { CashCheckPage, CASH_TELLERS, ccSum, cashTellersLive, ccWorkDate });

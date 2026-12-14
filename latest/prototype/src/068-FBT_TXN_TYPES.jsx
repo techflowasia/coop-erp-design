@@ -25,6 +25,7 @@ window.FBT_METHODS = [
   { v: 'cash',     l: 'เงินสด' },
   { v: 'transfer', l: 'โอนเงิน' },
   { v: 'cheque',   l: 'เช็ค' },
+  { v: 'money_order', l: 'ธนาณัติ' },
 ];
 window.fbtMethodLabel = (v) => (window.FBT_METHODS.find(m => m.v === v) || {}).l || '—';
 
@@ -100,14 +101,15 @@ window.fbtTotals = (lines) => {
 };
 
 // ─── ข้อมูลตัวอย่าง (seed) ─────────────────────────────────────────
-const _fbtNow = new Date();
+// วันอ้างอิงของข้อมูลตัวอย่าง = วันทำการของระบบ (DEP_OPS_TODAY) — สร้างตอนเรียกใช้
+const _fbtNow = () => { const t = window.DaySession && window.DaySession.todayISO ? window.DaySession.todayISO() : window.DEP_OPS_TODAY; return t ? new Date(t + 'T12:00:00') : new Date(); };
 const _fbtIso = (daysAgo, h, m) => {
-  const d = new Date(_fbtNow); d.setDate(d.getDate() - daysAgo); d.setHours(h, m, 0, 0);
+  const d = _fbtNow(); d.setDate(d.getDate() - daysAgo); d.setHours(h, m, 0, 0);
   return d.toISOString();
 };
-const _fbtDate = (daysAgo) => { const d = new Date(_fbtNow); d.setDate(d.getDate() - daysAgo); return d.toISOString().slice(0, 10); };
+const _fbtDate = (daysAgo) => { const d = _fbtNow(); d.setDate(d.getDate() - daysAgo); const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
 
-window.FBT_SEED = [
+const _fbtSeed = () => [
   {
     id: 'จ.6907-0002', ts: _fbtIso(0, 14, 12), type: 'pay',
     receiptDate: _fbtDate(0), txnDate: _fbtDate(0),
@@ -145,6 +147,7 @@ window.FBT_SEED = [
     ],
   },
 ];
+Object.defineProperty(window, 'FBT_SEED', { configurable: true, get: _fbtSeed });
 
 // ─── โหลด / บันทึก ─────────────────────────────────────────────────
 window.fbtLoad = () => {

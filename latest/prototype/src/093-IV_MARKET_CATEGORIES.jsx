@@ -11,11 +11,11 @@
 //           unit = ราคาต่อหน่วย/ราคาต่อหุ้น/NAV (ตราสารทุน·กองทุน)
 window.IV_MARKET_CATEGORIES = [
   { key: 'tbill', label: 'ตั๋วเงินคลัง',                  codes: ['TBILL'],         basis: 'unit', priceLabel: 'ราคา (บาท/หน่วย)' },
-  { key: 'bond',  label: 'พันธบัตร',                      codes: ['GOVB', 'SOEB'],  basis: 'unit', priceLabel: 'ราคา (บาท/หน่วย)' },
-  { key: 'pfund', label: 'กองทุนส่วนบุคคล',               codes: ['PFND'],          basis: 'unit', priceLabel: 'มูลค่า (บาท/หน่วย)' },
-  { key: 'mfund', label: 'กองทุนรวม',                     codes: ['FUND'],          basis: 'unit', priceLabel: 'NAV (บาท/หน่วย)' },
+  { key: 'bond',  label: 'พันธบัตร',                      codes: ['GOVBOND', 'SOEBOND'],  basis: 'unit', priceLabel: 'ราคา (บาท/หน่วย)' },
+  { key: 'pfund', label: 'กองทุนส่วนบุคคล',               codes: ['PRIVATEFUND'],        basis: 'unit', priceLabel: 'มูลค่า (บาท/หน่วย)' },
+  { key: 'mfund', label: 'กองทุนรวม',                     codes: ['MUTUALFUND'],        basis: 'unit', priceLabel: 'NAV (บาท/หน่วย)' },
   { key: 'stock', label: 'หุ้นสามัญ',                     codes: ['STOCK'],         basis: 'unit', priceLabel: 'ราคา (บาท/หุ้น)' },
-  { key: 'corp',  label: 'บริษัทเอกชนในตลาดหลักทรัพย์',   codes: ['DEBT', 'PVTB'],  basis: 'unit', priceLabel: 'ราคา (บาท/หน่วย)' },
+  { key: 'corp',  label: 'บริษัทเอกชนในตลาดหลักทรัพย์',   codes: ['DEBENTURE'],  basis: 'unit', priceLabel: 'ราคา (บาท/หน่วย)' },
 ];
 
 // หมวดราคาตลาดของรหัสประเภทสินทรัพย์ (null = ไม่ต้องอ้างอิงราคาตลาด)

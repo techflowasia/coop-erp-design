@@ -42,7 +42,7 @@ function DepDefaultProcessPage({ onToast }) {
       .map((o, i) => ({ seq: i + 1, ...o, total: o.missed * o.monthly }));
     setRows(found); setSel(found.map(r => r.accNo));
     const totAmt = found.reduce((s, x) => s + x.total, 0);
-    onToast && onToast(`ประมวลผลผิดนัดการฝาก ${DEP_DF_MONTHS[month]} ${year} — พบ ${found.length} บัญชี รวมยอดผิดนัด ${fmt.money(totAmt, 2)} บาท`);
+    onToast && onToast(`ดึงข้อมูลผิดนัดการฝาก ${DEP_DF_MONTHS[month]} ${year} — พบ ${found.length} บัญชี รวมยอดผิดนัด ${fmt.money(totAmt, 2)} บาท`);
     audit.log({ action: 'process', module: 'เงินฝาก — ประมวลผิดนัดการฝาก',
       target: `ประเภท ${depType} · ${DEP_DF_MONTHS[month]} ${year}`,
       summary: `ประมวลผลผิดนัด ${found.length} บัญชี รวมยอดค้างส่ง ${fmt.money(totAmt, 2)} บาท` });
@@ -78,10 +78,10 @@ function DepDefaultProcessPage({ onToast }) {
             <input className="cfg-input mono" value={(() => { const [y, m, d] = String(today).split('-'); return d + '/' + m + '/' + (Number(y) + 543); })()} readOnly disabled />
           </DatFieldLite>
           <DatFieldLite label="ปี (พ.ศ.)">
-            <input className="cfg-input mono" type="number" value={year} onChange={(e) => setYear(parseInt(e.target.value, 10) || year)} />
+            <input className="cfg-input mono" type="number" value={year} onChange={(e) => { setYear(parseInt(e.target.value, 10) || year); setRows(null); }} />
           </DatFieldLite>
           <DatFieldLite label="เดือน">
-            <select className="cfg-input" value={month} onChange={(e) => setMonth(parseInt(e.target.value, 10))}>
+            <select className="cfg-input" value={month} onChange={(e) => { setMonth(parseInt(e.target.value, 10)); setRows(null); }}>
               {DEP_DF_MONTHS.map((m, i) => <option key={m} value={i}>{m}</option>)}
             </select>
           </DatFieldLite>
@@ -90,7 +90,7 @@ function DepDefaultProcessPage({ onToast }) {
               {DEP_DF_TYPES.map(t => <option key={t.code} value={t.code}>{t.label}</option>)}
             </select>
           </DatFieldLite>
-          <button className="btn primary" style={{ height: 32 }} onClick={process}>ประมวลผลผิดนัดการฝาก</button>
+          <button className="btn" style={{ height: 32 }} onClick={process}><Icon name="download" /> ดึงข้อมูล</button>
         </div>
         <div className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>
           <Icon name="info" size={11} /> เกณฑ์: นับงวดที่บัญชี{typeLabel}ยังไม่ส่งเงินฝากตามยอดรายเดือนที่กำหนด · ยอดผิดนัด = จำนวนครั้ง × ยอดฝากรายเดือน
@@ -98,19 +98,19 @@ function DepDefaultProcessPage({ onToast }) {
       </div>
 
       {rows && (
-        <>
           <div className="summary-row dmd-kpis" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginTop: 12 }}>
             <IvStat label="บัญชีที่ผิดนัด" value={rows.length + ' บัญชี'} accent />
             <IvStat label="จำนวนครั้งผิดนัดรวม" value={totMissed + ' งวด'} tone="danger" />
             <IvStat label="รวมยอดผิดนัด" value={'฿ ' + fmt.money(totAmt, 2)} tone="danger" />
           </div>
+      )}
           <div className="search-card" style={{ padding: 0, overflow: 'hidden', marginTop: 12 }}>
             <div className="dat-section-head is-bar"><span className="head-bar" />
               <div className="dat-section-title">ผลผิดนัดการฝาก · {DEP_DF_MONTHS[month]} {year}</div></div>
             <div className="table-wrap" style={{ margin: '12px 16px 16px', overflowX: 'auto' }}>
               <table className="tbl" style={{ minWidth: 760 }}>
                 <thead><tr>
-                  <th className="center" style={{ width: 40 }}><input type="checkbox" className="ct-check" checked={rows.length > 0 && sel.length === rows.length} onChange={() => setSel(sel.length === rows.length ? [] : rows.map(r => r.accNo))} /></th>
+                  <th className="center" style={{ width: 40 }}><input type="checkbox" className="ct-check" disabled={!rows || !rows.length} checked={!!rows && rows.length > 0 && sel.length === rows.length} onChange={() => setSel(sel.length === rows.length ? [] : rows.map(r => r.accNo))} /></th>
                   <th className="center" style={{ width: 64 }}>ลำดับ</th>
                   <th className="mono">เลขบัญชี</th>
                   <th>ชื่อบัญชี</th>
@@ -118,8 +118,9 @@ function DepDefaultProcessPage({ onToast }) {
                   <th className="right" style={{ width: 160 }}>รวมยอดผิดนัด</th>
                 </tr></thead>
                 <tbody>
-                  {rows.length === 0 && <tr><td colSpan="6" className="center muted" style={{ padding: 24 }}>ไม่พบบัญชีผิดนัดในงวดนี้</td></tr>}
-                  {rows.map(r => (
+                  {!rows && <tr><td colSpan="6" className="center muted" style={{ padding: '28px 12px' }}>กำหนดเงื่อนไขแล้วกด “ดึงข้อมูล” เพื่อแสดงบัญชีที่ผิดนัดการฝากของงวดที่เลือก</td></tr>}
+                  {rows && rows.length === 0 && <tr><td colSpan="6" className="center muted" style={{ padding: 24 }}>ไม่พบบัญชีผิดนัดในงวดนี้</td></tr>}
+                  {(rows || []).map(r => (
                     <tr key={r.accNo}>
                     <td className="center"><input type="checkbox" className="ct-check" checked={sel.includes(r.accNo)} onChange={() => setSel(s => s.includes(r.accNo) ? s.filter(x => x !== r.accNo) : [...s, r.accNo])} /></td>
                       <td className="center mono">{r.seq}</td>
@@ -130,7 +131,7 @@ function DepDefaultProcessPage({ onToast }) {
                     </tr>
                   ))}
                 </tbody>
-                {rows.length > 0 && <tfoot><tr>
+                {rows && rows.length > 0 && <tfoot><tr>
                   <td colSpan="4" className="right">รวมทั้งสิ้น</td>
                   <td className="center mono">{totMissed} งวด</td>
                   <td className="right mono"><b>{fmt.money(totAmt, 2)}</b></td>
@@ -138,12 +139,10 @@ function DepDefaultProcessPage({ onToast }) {
               </table>
             </div>
           </div>
-          {ask && window.DepConfirmModal && <window.DepConfirmModal title="ยืนยันปิดบัญชี"
+          {rows && ask && window.DepConfirmModal && <window.DepConfirmModal title="ยืนยันปิดบัญชี"
             lines={[['งวด', DEP_DF_MONTHS[month] + ' ' + year], ['บันทึกผลผิดนัด', sel.length + ' บัญชี'],
               ['ยอดผิดนัดรวม', fmt.money(rows.filter(r => sel.includes(r.accNo)).reduce((s, r) => s + (r.amount || r.total || 0), 0), 2) + ' บาท']]}
             okLabel="ยืนยันปิดบัญชี" onOk={closePeriod} onClose={() => setAsk(false)} />}
-        </>
-      )}
     </div>
   );
 }

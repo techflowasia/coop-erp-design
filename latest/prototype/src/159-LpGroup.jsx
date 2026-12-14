@@ -216,6 +216,75 @@ function LpSelCell({ editing, group, v, onChange }) {
       </select>
     : <span>{isRate ? window.irTableLabel(v) : (group === 'collateralType' && !v ? <span className="muted">—</span> : window.lpLabel(group, v))}</span>;
 }
+// ════════════════════════════════════════════════════════════════════
+//  ตารางที่จัดกลุ่มตาม "ประเภทสมาชิก" — 1 ประเภทสมาชิกมีได้หลายช่วง (แถวย่อย)
+//  ใช้กับ: สิทธิแบบกำหนดเอง · ดอกเบี้ยตามช่วงเวลา · ดอกเบี้ยตามเงินกู้
+// ════════════════════════════════════════════════════════════════════
+const lpMtOf = (r) => (r && r.memberType && r.memberType !== 'regular' ? r.memberType : 'none');
+// จัดกลุ่มแถวตามประเภทสมาชิก (เรียงตามลำดับที่พบครั้งแรก)
+function lpMtGroups(rows) {
+  const out = [];
+  (rows || []).forEach((r, i) => {
+    const mt = lpMtOf(r);
+    let g = out.find(x => x.mt === mt);
+    if (!g) { g = { mt, idx: [] }; out.push(g); }
+    g.idx.push(i);
+  });
+  return out;
+}
+// ประเภทสมาชิกที่ยังไม่มีกลุ่ม (ใช้ตอนกด "เพิ่มแถว" = เพิ่มกลุ่มใหม่)
+function lpMtFree(rows) {
+  const used = new Set((rows || []).map(lpMtOf));
+  const opt = (window.LP_OPTS.memberTypeRight || []).find(o => !used.has(o.v));
+  return opt ? opt.v : 'none';
+}
+// แทรกแถวใหม่ต่อท้ายกลุ่ม (ช่วงถัดไป)
+function lpMtInsert(rows, g, row) {
+  const last = g.idx[g.idx.length - 1];
+  const next = rows.slice();
+  next.splice(last + 1, 0, row);
+  return next;
+}
+// ช่วงซ้อนกันในกลุ่ม — pairs: [{k, a, b, same}] คืนข้อความเตือน
+function lpRangeOverlapMsg(items, noun) {
+  for (let x = 0; x < items.length; x++) for (let y = x + 1; y < items.length; y++) {
+    const A = items[x], B = items[y];
+    if (A.same && A.same !== B.same) continue;
+    if (A.a <= B.b && B.a <= A.b) {
+      return (noun || 'ช่วง') + 'ซ้อนกัน (ช่วงที่ ' + A.k + ' กับช่วงที่ ' + B.k + ') — กรุณาปรับไม่ให้' + (noun || 'ช่วง') + 'ในประเภทสมาชิกเดียวกันทับกัน';
+    }
+  }
+  return '';
+}
+// เซลล์ประเภทสมาชิกของกลุ่ม — dropdown (ประเภทที่มีกลุ่มแล้วเลือกไม่ได้) + ลิงก์เพิ่มช่วงใต้ dropdown
+function LpMtGroupCell({ editing, groups, gi, onChange, onAddRange, addLabel, rowSpan, className }) {
+  const g = groups[gi];
+  const opts = window.LP_OPTS.memberTypeRight || [];
+  const taken = groups.filter((x, i) => i !== gi).map(x => x.mt);
+  return (
+    <td rowSpan={rowSpan} className={'lp-mt-cell' + (className ? ' ' + className : '')}
+        style={{ background: '#fff', borderRight: '1px solid var(--divider)', verticalAlign: 'top' }}>
+      {editing ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, width: '100%' }}>
+          <select className="sh-grid-input" style={{ textAlign: 'left', width: '100%', maxWidth: 'none' }} value={g.mt}
+                  onChange={(e) => onChange(e.target.value)}>
+            {opts.map(o => <option key={o.v} value={o.v} disabled={taken.includes(o.v)}>{o.l}</option>)}
+          </select>
+          <span role="button" tabIndex={0} onClick={onAddRange}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAddRange(); } }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12.5, fontWeight: 500,
+                         color: 'var(--primary, #237450)', cursor: 'pointer', whiteSpace: 'nowrap', lineHeight: 1.4 }}>
+            <Icon name="plus" size={12} /> {addLabel || 'เพิ่มช่วง'}
+          </span>
+        </div>
+      ) : (
+        <span style={{ display: 'block' }}>{window.lpLabel('memberTypeRight', g.mt)}</span>
+      )}
+    </td>
+  );
+}
+Object.assign(window, { lpMtOf, lpMtGroups, lpMtFree, lpMtInsert, lpRangeOverlapMsg, LpMtGroupCell });
+
 function LpDelCell({ editing, onDel }) {
   if (!editing) return null;
   return (
@@ -484,8 +553,32 @@ function LpTabLimit({ record, editing, onSettings, onTable }) {
   const set = (k, v) => onSettings({ ...s, [k]: v });
   const rows = record.limitRights;
   const setRow = (i, k, v) => onTable('limitRights', rows.map((r, idx) => idx === i ? { ...r, [k]: v } : r));
-  const addRow = () => onTable('limitRights', [...rows, { memberType: 'none', monthFrom: 0, monthTo: 999, shareFrom: 0, shareTo: 0, salaryFrom: 0, salaryTo: 0, mult: 0, multBase: 'period', maxAmount: 0, memberFrom: '000000', memberTo: '999999' }]);
+  const newRight = (mt, from) => ({ memberType: mt, monthFrom: from || 0, monthTo: 999, shareFrom: 0, shareTo: 0, salaryFrom: 0, salaryTo: 0, mult: 0, multBase: 'period', maxAmount: 0, memberFrom: '000000', memberTo: '999999' });
+  // เพิ่มแถว = เพิ่มกลุ่มประเภทสมาชิกใหม่ · เพิ่มช่วงงวด = เพิ่มแถวย่อยในกลุ่มเดิม
+  const addRow = () => onTable('limitRights', [...rows, newRight(lpMtFree(rows), 0)]);
   const delRow = (i) => onTable('limitRights', rows.filter((_, idx) => idx !== i));
+  const rGroups = lpMtGroups(rows);
+  const setRGroupMt = (g, v) => onTable('limitRights', rows.map((r, idx) => g.idx.includes(idx) ? { ...r, memberType: v } : r));
+  const addRRange = (g) => {
+    const maxTo = Math.max(...g.idx.map(i => (rows[i].monthTo === '' || rows[i].monthTo == null) ? 999 : Number(rows[i].monthTo) || 0));
+    onTable('limitRights', lpMtInsert(rows, g, newRight(g.mt, maxTo >= 999 ? 0 : maxTo + 1)));
+  };
+  // ซ้อนกันจริง = ช่วงงวด + ช่วงหุ้น + ช่วงเงินเดือน ทับกันทั้งหมด (ขั้นบันไดที่แยกหุ้น/เงินเดือนถือว่าไม่ซ้อน)
+  const rOverlap = (g) => {
+    const num = (v, inf) => (v === '' || v == null ? inf : Number(v));
+    const it = g.idx.map((i, k) => ({ k: k + 1, r: rows[i] }));
+    const ov = (a1, b1, a2, b2) => a1 < b2 && a2 < b1;
+    for (let x = 0; x < it.length; x++) for (let y = x + 1; y < it.length; y++) {
+      const A = it[x].r, B = it[y].r;
+      const mA = [Number(A.monthFrom) || 0, num(A.monthTo, 999)], mB = [Number(B.monthFrom) || 0, num(B.monthTo, 999)];
+      if (!(mA[0] <= mB[1] && mB[0] <= mA[1])) continue;
+      const shA = [Number(A.shareFrom) || 0, num(A.shareTo, 999999999) || 999999999], shB = [Number(B.shareFrom) || 0, num(B.shareTo, 999999999) || 999999999];
+      const saA = [Number(A.salaryFrom) || 0, num(A.salaryTo, 9999999) || 9999999], saB = [Number(B.salaryFrom) || 0, num(B.salaryTo, 9999999) || 9999999];
+      if (ov(shA[0], shA[1], shB[0], shB[1]) && ov(saA[0], saA[1], saB[0], saB[1]))
+        return 'ช่วงงวดซ้อนกัน (ช่วงที่ ' + it[x].k + ' กับช่วงที่ ' + it[y].k + ') — กรุณาปรับไม่ให้ช่วงงวดในประเภทสมาชิกเดียวกันทับกัน (หรือแยกช่วงหุ้น/เงินเดือนให้ต่างกัน)';
+    }
+    return '';
+  };
 
   // สิทธิจากหลักประกัน — ตารางขั้นบันไดตามทุนเรือนหุ้น / เงินฝาก / หลักทรัพย์
   const cRows = record.limitCollateral || [];
@@ -509,14 +602,20 @@ function LpTabLimit({ record, editing, onSettings, onTable }) {
         <div className="l2-cols">
           <div className="l2-col">
             <LpGroup title="กำหนดวงเงินกู้">
-              {/* เพดานรวมของกลุ่ม — ข้อความแสดงอย่างเดียวใต้ช่องวงเงินกู้กลุ่ม (เปลี่ยนตามกลุ่มทันที) */}
-              <LpRow label="วงเงินกู้กลุ่ม">
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 4, width: '100%', minWidth: 0 }}>
-                  <LpSel group="limitGroup" v={s.limitGroup} editing={editing} onChange={(v) => set('limitGroup', v)} />
-                  <div className="muted" style={{ fontSize: 11.5, lineHeight: 1.4 }}>
-                    เพดานรวมของกลุ่ม {grpCap ? fmt.money(grpCap, 2) + ' บาท' : '—'}
+              <LpRow label="วงเงินกู้กลุ่ม"><LpSel group="limitGroup" v={s.limitGroup} editing={editing} onChange={(v) => set('limitGroup', v)} /></LpRow>
+              {/* เพดานรวมของกลุ่ม — แสดงอย่างเดียว (ตามกลุ่มที่เลือก) ตัวเลขสีเทาในช่อง + บาทต่อท้าย */}
+              <LpRow label="เพดานรวมของกลุ่ม">
+                {editing ? (
+                  <div className="l2-inwrap">
+                    <input className="l2-input num" readOnly tabIndex={-1} value={grpCap ? fmt.money(grpCap, 2) : ''} placeholder="—"
+                           style={{ color: 'rgba(0,0,0,.45)', background: '#f5f5f5', cursor: 'default' }} />
+                    <span className="l2-suf">บาท</span>
                   </div>
-                </div>
+                ) : (
+                  <div className="l2-val num" style={{ color: 'rgba(0,0,0,.45)' }}>
+                    {grpCap ? fmt.money(grpCap, 2) : '—'}<span className="l2-suf"> บาท</span>
+                  </div>
+                )}
               </LpRow>
               <LpRow label="วงเงินกู้สูงสุด"><LpNum v={s.maxLoanAmount} editing={editing} decimals={2} suffix="บาท" onChange={(v) => set('maxLoanAmount', v)} /></LpRow>
               {overGrpCap && (
@@ -630,16 +729,10 @@ function LpTabLimit({ record, editing, onSettings, onTable }) {
       {/* (ตารางนี้ถูกย้ายเข้าการ์ดวิธีกำหนดสิทธิ — จึงอ้างตารางผ่าน colgroup.lp-cr-cols) */}
       <style>{'table.sh-grid:has(> colgroup.lp-cr-cols){table-layout:fixed;}' +
                'table.sh-grid:has(> colgroup.lp-cr-cols) .sh-grid-input{max-width:none!important;width:100%;min-width:0;}' +
-               /* คอลัมน์แรก (ประเภทสมาชิก) ตรึงไว้ตอนเลื่อนซ้าย-ขวา */
-               'table.sh-grid:has(> colgroup.lp-cr-cols) thead tr:first-child > th:first-child,' +
-               'table.sh-grid:has(> colgroup.lp-cr-cols) tbody td:first-child{position:sticky;left:0;z-index:2;' +
-               'box-shadow:inset -1px 0 0 var(--divider,#f0f0f0),4px 0 6px -4px rgba(0,0,0,.12);}' +
-               'table.sh-grid:has(> colgroup.lp-cr-cols) thead tr:first-child > th:first-child{z-index:3;background:var(--bg-subtle,#fafafa);}' +
-               'table.sh-grid:has(> colgroup.lp-cr-cols) tbody td:first-child{background:var(--bg-panel,#fff);}' +
-               'table.sh-grid:has(> colgroup.lp-cr-cols) tbody td[colspan]{position:static;box-shadow:none;}' +
+               /* ไม่ตรึงคอลัมน์ — เลื่อนทั้งตารางเหมือนตารางอื่น */
                'table.sh-grid:has(> colgroup.lp-cr-cols) td{padding-left:6px;padding-right:6px;}'}</style>
       <LpTableShell title="สิทธิแบบกำหนดเอง" count={rows.length} editing={editing} onAdd={addRow} minWidth={editing ? 1970 : 1920}
-        sub="ตารางขั้นบันได (Matrix) ประเมินวงเงินกู้สูงสุดรายบุคคล ตามระยะเวลา / หุ้น / เงินเดือน">
+        sub="ตารางขั้นบันได (Matrix) ประเมินวงเงินกู้สูงสุดรายบุคคล ตามระยะเวลา / หุ้น / เงินเดือน · จัดกลุ่มตามประเภทสมาชิก แต่ละประเภทมีช่วงงวดเป็นแถวย่อย">
         <colgroup className="lp-cr-cols">
           {/* ทุกคอลัมน์กว้างเท่ากัน 160px (12 คอลัมน์ข้อมูล) + คอลัมน์ปุ่มลบ */}
           {Array.from({ length: 12 }, (_, i) => <col key={i} style={{ width: 160 }} />)}
@@ -673,9 +766,16 @@ function LpTabLimit({ record, editing, onSettings, onTable }) {
         </thead>
         <tbody>
           {rows.length === 0 && <tr><td colSpan={editing ? 13 : 12} className="center muted" style={{ padding: '24px' }}>ยังไม่มีเงื่อนไข — กด “เพิ่มแถว” เพื่อสร้างขั้นบันได</td></tr>}
-          {rows.map((r, i) => (
-            <tr key={i} style={editing ? { verticalAlign: 'top' } : undefined}>
-              <td className="num-cell" style={{ textAlign: 'center' }}><LpSelCell editing={editing} group="memberTypeRight" v={(r.memberType && r.memberType !== 'regular' ? r.memberType : 'none')} onChange={(v) => setRow(i, 'memberType', v)} /></td>
+          {rGroups.map((g, gi) => {
+            const ov = rOverlap(g);
+            return (
+              <React.Fragment key={g.mt}>
+                {g.idx.map((i, k) => {
+                  const r = rows[i];
+                  return (
+                    <tr key={i} style={{ verticalAlign: 'top', borderTop: k === 0 && gi > 0 ? '2px solid var(--divider)' : undefined }}>
+                      {k === 0 && <LpMtGroupCell editing={editing} groups={rGroups} gi={gi} rowSpan={g.idx.length}
+                                                  onChange={(v) => setRGroupMt(g, v)} onAddRange={() => addRRange(g)} addLabel="เพิ่มช่วง" />}
               <td className="num-cell"><LpNumCell editing={editing} v={r.monthFrom} onChange={(v) => setRow(i, 'monthFrom', v)} /></td>
               <td className="num-cell"><LpUnlCell editing={editing} v={r.monthTo} inf={999} onChange={(v) => setRow(i, 'monthTo', v)} /></td>
               <td className="num-cell"><LpNumCell editing={editing} v={r.shareFrom} onChange={(v) => setRow(i, 'shareFrom', v)} /></td>
@@ -688,8 +788,19 @@ function LpTabLimit({ record, editing, onSettings, onTable }) {
               <td className="num-cell" style={{ textAlign: 'center' }}><LpTxtCell editing={editing} v={(r.memberFrom == null || /^0*$/.test(String(r.memberFrom))) ? '0' : r.memberFrom} align="center" onChange={(v) => setRow(i, 'memberFrom', v)} /></td>
               <td className="num-cell" style={{ textAlign: 'center' }}><LpUnlCell editing={editing} text center v={r.memberTo} inf="999999" onChange={(v) => setRow(i, 'memberTo', v)} /></td>
               <LpDelCell editing={editing} onDel={() => delRow(i)} />
-            </tr>
-          ))}
+                    </tr>
+                  );
+                })}
+                {ov && (
+                  <tr>
+                    <td colSpan={editing ? 13 : 12} style={{ borderTop: 'none', padding: '2px 12px 8px', fontSize: 12, color: '#CF1322' }}>
+                      <Icon name="info" size={12} /> {ov}
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
+            );
+          })}
         </tbody>
       </LpTableShell>
       </div>
@@ -1287,7 +1398,7 @@ function LpTabRestrict({ record, editing, onTable }) {
                   return (
                     <tr key={i} style={{ verticalAlign: 'top', borderTop: k === 0 && gi > 0 ? '2px solid var(--divider)' : undefined }}>
                       {k === 0 && (
-                        <td rowSpan={g.idx.length} style={{ background: 'var(--bg-subtle, #fafafa)', borderRight: '1px solid var(--divider)' }}>
+                        <td rowSpan={g.idx.length} style={{ background: '#fff', borderRight: '1px solid var(--divider)' }}>
                           {/* dropdown โครงการ + ลิงก์ "+ เพิ่มช่วงงวด" อยู่ใต้ dropdown (เรียงแนวตั้ง) */}
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, width: '100%' }}>
                             <div style={{ width: '100%' }}>
@@ -1298,7 +1409,7 @@ function LpTabRestrict({ record, editing, onTable }) {
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addRange(g); } }}
                                     style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12.5, fontWeight: 500,
                                              color: 'var(--primary, #237450)', cursor: 'pointer', whiteSpace: 'nowrap', lineHeight: 1.4 }}>
-                                <Icon name="plus" size={12} /> เพิ่มช่วงงวด
+                                <Icon name="plus" size={12} /> เพิ่มช่วง
                               </span>
                             )}
                           </div>

@@ -211,12 +211,36 @@ function LpTabInterest({ record, editing, onSettings, onTable }) {
   const [rateModal, setRateModal] = React.useState(false);
 
   const setRow = (i, k, v) => onTable('interestTiers', rows.map((r, idx) => idx === i ? { ...r, [k]: v } : r));
-  const addRow = () => onTable('interestTiers', [...rows, { dueType: 'day', monthFrom: 0, monthTo: 0, form: 'fixed', rateTable: ownRates.length ? ownCode : 'INT20', adjust: 0 }]);
+  const newTier = (mt, from) => ({ memberType: mt, dueType: 'day', monthFrom: from || 0, monthTo: 0, form: 'fixed', rateTable: ownRates.length ? ownCode : 'INT20', adjust: 0 });
+  // เพิ่มแถว = เพิ่มกลุ่มประเภทสมาชิกใหม่ · เพิ่มช่วงเวลา = เพิ่มแถวย่อยในกลุ่มเดิม
+  const addRow = () => onTable('interestTiers', [...rows, newTier(window.lpMtFree(rows), 0)]);
   const delRow = (i) => onTable('interestTiers', rows.filter((_, idx) => idx !== i));
+  const tGroups = window.lpMtGroups(rows);
+  const setTGroupMt = (g, v) => onTable('interestTiers', rows.map((r, idx) => g.idx.includes(idx) ? { ...r, memberType: v } : r));
+  const addTRange = (g) => {
+    const maxTo = Math.max(...g.idx.map(i => (rows[i].monthTo === '' || rows[i].monthTo == null) ? 999 : Number(rows[i].monthTo) || 0));
+    const lastDue = rows[g.idx[g.idx.length - 1]].dueType || 'day';
+    onTable('interestTiers', window.lpMtInsert(rows, g, { ...newTier(g.mt, maxTo >= 999 ? 0 : maxTo + 1), dueType: lastDue }));
+  };
+  const tOverlap = (g) => window.lpRangeOverlapMsg(g.idx.map((i, k) => ({
+    k: k + 1, same: rows[i].dueType || 'day',
+    a: Number(rows[i].monthFrom) || 0,
+    b: (rows[i].monthTo === '' || rows[i].monthTo == null || Number(rows[i].monthTo) >= 999) ? 999 : Number(rows[i].monthTo) })), 'ช่วงเวลา');
   // ── กำหนดการคิดดอกเบี้ยตามเงินกู้ (ช่วงมูลค่าเงินกู้) ──
   const aRows = record.amountInterestTiers || [];
   const setARow = (i, k, v) => onTable('amountInterestTiers', aRows.map((r, idx) => idx === i ? { ...r, [k]: v } : r));
-  const addARow = () => onTable('amountInterestTiers', [...aRows, { memberType: 'none', dueType: 'day', amountFrom: 0, amountTo: LP_AMT_INF, form: 'fixed', rate: '', adjust: 0 }]);
+  const newATier = (mt, from) => ({ memberType: mt, dueType: 'day', amountFrom: from || 0, amountTo: LP_AMT_INF, form: 'fixed', rate: '', adjust: 0 });
+  const addARow = () => onTable('amountInterestTiers', [...aRows, newATier(window.lpMtFree(aRows), 0)]);
+  const aGroups = window.lpMtGroups(aRows);
+  const setAGroupMt = (g, v) => onTable('amountInterestTiers', aRows.map((r, idx) => g.idx.includes(idx) ? { ...r, memberType: v } : r));
+  const aHi = (r) => ((r.amountTo === '' || r.amountTo == null || Number(r.amountTo) >= LP_AMT_INF) ? LP_AMT_INF : Number(r.amountTo));
+  const addARange = (g) => {
+    const maxTo = Math.max(...g.idx.map(i => aHi(aRows[i])));
+    const lastDue = aRows[g.idx[g.idx.length - 1]].dueType || 'day';
+    onTable('amountInterestTiers', window.lpMtInsert(aRows, g, { ...newATier(g.mt, maxTo >= LP_AMT_INF ? 0 : Math.round((maxTo + 0.01) * 100) / 100), dueType: lastDue }));
+  };
+  const aOverlap = (g) => window.lpRangeOverlapMsg(g.idx.map((i, k) => ({
+    k: k + 1, same: aRows[i].dueType || 'day', a: Number(aRows[i].amountFrom) || 0, b: aHi(aRows[i]) })), 'ช่วงมูลค่าเงินกู้');
   // ช่องเพิ่ม/ลด % — รับค่าติดลบได้ (−100.00 ถึง 100.00 · ทศนิยม 2 ตำแหน่ง)
   const adjCell = (v, onSet) => (editing
     ? <input className="sh-grid-input" type="number" min="-100" max="100" step="0.01" style={{ maxWidth: 'none', width: '100%' }}
@@ -327,7 +351,7 @@ function LpTabInterest({ record, editing, onSettings, onTable }) {
       </div>
 
       <LpTableShell title="กำหนดการคิดดอกเบี้ยตามช่วงเวลา" count={rows.length} editing={editing} onAdd={addRow} minWidth={1000}
-        sub="คิดดอกเบี้ยแบบขั้นบันไดตามช่วงเวลา — แถวรูปแบบ “คงที่” กรอกอัตราดอกเบี้ย (%) ของแถวเอง · แถวลอยตัว/ขั้นบันไดใช้ “ตารางอัตราที่ใช้” · อัตราที่ใช้จริง = อัตราของแถว + เพิ่ม/ลด % ของตารางนี้ + เพิ่ม/ลด % ตามเงินกู้ (ไม่ต่ำกว่า 0)">
+        sub="จัดกลุ่มตามประเภทสมาชิก แต่ละประเภทมีช่วงเวลาเป็นแถวย่อย (ห้ามซ้อนกัน) · คิดดอกเบี้ยแบบขั้นบันไดตามช่วงเวลา — แถวรูปแบบ “คงที่” กรอกอัตราดอกเบี้ย (%) ของแถวเอง · แถวลอยตัว/ขั้นบันไดใช้ “ตารางอัตราที่ใช้” · อัตราที่ใช้จริง = อัตราของแถว + เพิ่ม/ลด % ของตารางนี้ + เพิ่ม/ลด % ตามเงินกู้ (ไม่ต่ำกว่า 0)">
         <thead>
           <tr>
             <th rowSpan={2} className="center" style={{ width: 190 }}>ประเภทสมาชิก</th>
@@ -343,9 +367,16 @@ function LpTabInterest({ record, editing, onSettings, onTable }) {
         </thead>
         <tbody>
           {rows.length === 0 && <tr><td colSpan={editing ? 8 : 7} className="center muted" style={{ padding: '24px' }}>{editing ? 'ยังไม่มีช่วงเวลา — กด “เพิ่มแถว”' : 'ยังไม่มีช่วงเวลา'}</td></tr>}
-          {rows.map((r, i) => (
-            <tr key={i} style={editing ? { verticalAlign: 'top' } : undefined}>
-              <td className="num-cell" style={{ textAlign: 'center' }}><LpSelCell editing={editing} group="memberTypeRight" v={(r.memberType && r.memberType !== 'regular' ? r.memberType : 'none')} onChange={(v) => setRow(i, 'memberType', v)} /></td>
+          {tGroups.map((g, gi) => {
+            const ov = tOverlap(g);
+            return (
+              <React.Fragment key={g.mt}>
+                {g.idx.map((i, k) => {
+                  const r = rows[i];
+                  return (
+                    <tr key={i} style={{ verticalAlign: 'top', borderTop: k === 0 && gi > 0 ? '2px solid var(--divider)' : undefined }}>
+                      {k === 0 && <window.LpMtGroupCell editing={editing} groups={tGroups} gi={gi} rowSpan={g.idx.length}
+                                                  onChange={(v) => setTGroupMt(g, v)} onAddRange={() => addTRange(g)} addLabel="เพิ่มช่วง" />}
               <td><LpSelCell editing={editing} group="dueType" v={(r.dueType === 'day' || r.dueType === 'month') ? r.dueType : 'day'} onChange={(v) => setRow(i, 'dueType', v)} /></td>
               <td className="num-cell"><LpNumCell editing={editing} v={r.monthFrom} onChange={(v) => setRow(i, 'monthFrom', v)} /></td>
               <td className="num-cell"><LpUnlCell editing={editing} v={r.monthTo} inf={999} onChange={(v) => setRow(i, 'monthTo', v)} /></td>
@@ -359,13 +390,24 @@ function LpTabInterest({ record, editing, onSettings, onTable }) {
                 : <span className="sh-grid-num muted" title="แถวลอยตัว/ขั้นบันได ใช้ “ตารางอัตราที่ใช้” ที่หัวแท็บ">–</span>}</td>
               <td className="num-cell">{adjCell(r.adjust, (v) => setRow(i, 'adjust', v))}</td>
               <LpDelCell editing={editing} onDel={() => delRow(i)} />
-            </tr>
-          ))}
+                    </tr>
+                  );
+                })}
+                {ov && (
+                  <tr>
+                    <td colSpan={editing ? 8 : 7} style={{ borderTop: 'none', padding: '2px 12px 8px', fontSize: 12, color: '#CF1322' }}>
+                      <Icon name="info" size={12} /> {ov}
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
+            );
+          })}
         </tbody>
       </LpTableShell>
 
       <LpTableShell title="กำหนดการคิดดอกเบี้ยตามเงินกู้" count={aRows.length} editing={editing} onAdd={addARow} minWidth={1000}
-        sub="คิดดอกเบี้ยตามช่วงมูลค่าเงินกู้ — เทียบช่วงจาก “คิดดอกเบี้ยเป็นชั้น ให้ดูชั้นจาก” (ยอดอนุมัติ/ยอดคงเหลือ) · แถว “คงที่” ใช้อัตรา (%) ของแถว · แถวลอยตัว/ขั้นบันไดใช้ “ตารางอัตราที่ใช้” · อัตราที่ใช้จริง = อัตรา + เพิ่ม/ลด % ของตารางนี้ + เพิ่ม/ลด % ตามช่วงเวลา (ไม่ต่ำกว่า 0)">
+        sub="จัดกลุ่มตามประเภทสมาชิก แต่ละประเภทมีช่วงมูลค่าเงินกู้เป็นแถวย่อย (ห้ามซ้อนกัน) · คิดดอกเบี้ยตามช่วงมูลค่าเงินกู้ — เทียบช่วงจาก “คิดดอกเบี้ยเป็นชั้น ให้ดูชั้นจาก” (ยอดอนุมัติ/ยอดคงเหลือ) · แถว “คงที่” ใช้อัตรา (%) ของแถว · แถวลอยตัว/ขั้นบันไดใช้ “ตารางอัตราที่ใช้” · อัตราที่ใช้จริง = อัตรา + เพิ่ม/ลด % ของตารางนี้ + เพิ่ม/ลด % ตามช่วงเวลา (ไม่ต่ำกว่า 0)">
         <thead>
           <tr>
             <th rowSpan={2} className="center" style={{ width: 190 }}>ประเภทสมาชิก</th>
@@ -381,9 +423,16 @@ function LpTabInterest({ record, editing, onSettings, onTable }) {
         </thead>
         <tbody>
           {aRows.length === 0 && <tr><td colSpan={editing ? 8 : 7} className="center muted" style={{ padding: '24px' }}>{editing ? 'ยังไม่มีช่วงมูลค่าเงินกู้ — กด “เพิ่มแถว”' : 'ยังไม่มีช่วงมูลค่าเงินกู้'}</td></tr>}
-          {aRows.map((r, i) => (
-            <tr key={i} style={editing ? { verticalAlign: 'top' } : undefined}>
-              <td className="num-cell" style={{ textAlign: 'center' }}><LpSelCell editing={editing} group="memberTypeRight" v={(r.memberType && r.memberType !== 'regular' ? r.memberType : 'none')} onChange={(v) => setARow(i, 'memberType', v)} /></td>
+          {aGroups.map((g, gi) => {
+            const ov = aOverlap(g);
+            return (
+              <React.Fragment key={g.mt}>
+                {g.idx.map((i, k) => {
+                  const r = aRows[i];
+                  return (
+                    <tr key={i} style={{ verticalAlign: 'top', borderTop: k === 0 && gi > 0 ? '2px solid var(--divider)' : undefined }}>
+                      {k === 0 && <window.LpMtGroupCell editing={editing} groups={aGroups} gi={gi} rowSpan={g.idx.length}
+                                                  onChange={(v) => setAGroupMt(g, v)} onAddRange={() => addARange(g)} addLabel="เพิ่มช่วง" />}
               <td><LpSelCell editing={editing} group="dueType" v={(r.dueType === 'day' || r.dueType === 'month') ? r.dueType : 'day'} onChange={(v) => setARow(i, 'dueType', v)} /></td>
               <td className="num-cell"><LpNumCell editing={editing} v={r.amountFrom} decimals={2} onChange={(v) => setARow(i, 'amountFrom', v)} /></td>
               <td className="num-cell"><LpUnlCell editing={editing} v={r.amountTo} inf={LP_AMT_INF} decimals={2} onChange={(v) => setARow(i, 'amountTo', v)} /></td>
@@ -397,8 +446,19 @@ function LpTabInterest({ record, editing, onSettings, onTable }) {
                 : <span className="sh-grid-num muted" title="แถวลอยตัว/ขั้นบันได ใช้ “ตารางอัตราที่ใช้” ที่หัวแท็บ">–</span>}</td>
               <td className="num-cell">{adjCell(r.adjust, (v) => setARow(i, 'adjust', v))}</td>
               <LpDelCell editing={editing} onDel={() => delARow(i)} />
-            </tr>
-          ))}
+                    </tr>
+                  );
+                })}
+                {ov && (
+                  <tr>
+                    <td colSpan={editing ? 8 : 7} style={{ borderTop: 'none', padding: '2px 12px 8px', fontSize: 12, color: '#CF1322' }}>
+                      <Icon name="info" size={12} /> {ov}
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
+            );
+          })}
         </tbody>
       </LpTableShell>
 

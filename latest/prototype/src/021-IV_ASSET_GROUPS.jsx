@@ -6,13 +6,14 @@
 // ════════════════════════════════════════════════════════════════════
 
 // กลุ่มสินทรัพย์ และระดับความเสี่ยง (ใช้ร่วมกันทั้งหน้าจอ)
-window.IV_ASSET_GROUPS = ['เงินฝาก', 'ตราสารหนี้', 'ตราสารทุน', 'กองทุน', 'อื่น ๆ'];
+// กลุ่มสินทรัพย์ตั้งต้น 5 กลุ่มตามชุดข้อมูลตั้งต้นของฐานข้อมูล (รอบ 7 · FND-4891)
+window.IV_ASSET_GROUPS = ['สหกรณ์', 'ธนาคาร', 'บริษัทเงินทุนหลักทรัพย์', 'รัฐบาลและรัฐวิสาหกิจ', 'บริษัทเอกชนในตลาดหลักทรัพย์'];
 window.IV_RISK = {
   'ต่ำ':      { label: 'ต่ำ',      pill: 'ok',      order: 1 },
   'ปานกลาง':  { label: 'ปานกลาง',  pill: 'warn',    order: 2 },
   'สูง':      { label: 'สูง',      pill: 'bad',     order: 3 },
 };
-window.IV_ISSUER_TYPES = ['ธนาคาร', 'รัฐบาล', 'รัฐวิสาหกิจ', 'เอกชน'];
+window.IV_ISSUER_TYPES = ['ธนาคาร', 'รัฐบาล', 'รัฐวิสาหกิจ', 'เอกชน', 'สหกรณ์', 'ชุมนุมสหกรณ์', 'บริษัทหลักทรัพย์จัดการกองทุน'];
 
 // รูปแบบการบันทึกมูลค่าการลงทุน และหน่วยระยะเวลาอายุตราสาร
 window.IV_VALUATION_MODES = {
@@ -24,7 +25,7 @@ window.IV_ISSUER_TYPE_PILL = {
   'ธนาคาร':     'info',
   'รัฐบาล':     'ok',
   'รัฐวิสาหกิจ': 'primary',
-  'เอกชน':      'neutral',
+  'เอกชน':      'neutral', 'สหกรณ์': 'success'
 };
 
 // ─── ประเภทสินทรัพย์ลงทุน ────────────────────────────────────────────
@@ -33,70 +34,71 @@ window.IV_ISSUER_TYPE_PILL = {
 // needRate        = ต้องบันทึกอัตราดอกเบี้ยหรือไม่
 // needMarketValue = ต้องบันทึกมูลค่าตลาดหรือไม่
 // valuationMode   = บันทึกการลงทุนแบบ มูลค่า (value) หรือ หน่วยลงทุน (unit)
+// detailType      = รูปแบบรายละเอียดตามประเภท (LOAN · DEPOSIT · SHARE · BOND · DEBENTURE · STOCK · FUND · BASIC) ใช้ตัดสินกติกาแทนการฝังรหัสประเภท (รอบ 7 · FND-4905)
 // needTerm        = กำหนดระยะเวลา/อายุตราสาร (บัตรเงินฝาก/ตั๋วสัญญาใช้เงิน ฯลฯ)
 // termUnits       = หน่วยระยะเวลาที่เลือกได้ (วัน/เดือน/ปี)
+// principalInstallment = รองรับการทยอยคืนเงินต้น (รอบ 10) — ติ๊กได้เฉพาะ BOND/DEBENTURE · ติ๊กแล้วหน้าบันทึกการลงทุนมีช่อง "วิธีคืนต้น"
 window.IV_ASSET_TYPE_SEED = [
-  { id: 'IVT-01', code: 'DEP',   name: 'เงินฝากธนาคาร',         group: 'เงินฝาก',   risk: 'ต่ำ',
+  // รอบ 8 · FND-4907: ตรง 13 แถวของชุดข้อมูลตั้งต้นฐานข้อมูล FIN v1.4 (รหัส · ชื่อ · กลุ่ม · รูปแบบรายละเอียด · วิธีบันทึกมูลค่า · ต้องมีวันครบกำหนด)
+  //  ระดับความเสี่ยง/คำอธิบาย/ธงอื่นเป็นค่าสาธิตของต้นแบบ (ไม่อยู่ในชุดข้อมูลตั้งต้น)
+  { id: 'IVT-01', code: 'LOANCOOP',    name: 'เงินให้สหกรณ์อื่นกู้', group: 'สหกรณ์', detailType: 'LOAN', risk: 'ปานกลาง',
+    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: false,
+    valuationMode: 'value', needTerm: false, termUnits: [], enabled: true,
+    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'เงินให้สหกรณ์อื่นกู้ — ตามชุดข้อมูลตั้งต้น' },
+  { id: 'IVT-02', code: 'DEPOSITCOOP', name: 'เงินฝากสหกรณ์อื่น', group: 'สหกรณ์', detailType: 'DEPOSIT', risk: 'ปานกลาง',
     countLimit: true,  needMaturity: false, needRate: true,  needMarketValue: false,
     valuationMode: 'value', needTerm: false, termUnits: [], enabled: true,
-    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'เงินฝากออมทรัพย์/กระแสรายวันกับสถาบันการเงิน' },
-  { id: 'IVT-02', code: 'SLAK',  name: 'สลากออมทรัพย์',          group: 'เงินฝาก',   risk: 'ต่ำ',
+    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'เงินฝากสหกรณ์อื่น — ตามชุดข้อมูลตั้งต้น (ค้ำประกันไม่ได้)' },
+  { id: 'IVT-03', code: 'SHARECOOP',   name: 'หุ้นสหกรณ์อื่น/ชุมนุมสหกรณ์', group: 'สหกรณ์', detailType: 'SHARE', risk: 'ปานกลาง',
+    countLimit: true,  needMaturity: false, needRate: false, needMarketValue: false,
+    valuationMode: 'unit', needTerm: false, termUnits: [], enabled: true,
+    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'หุ้นสหกรณ์อื่น/ชุมนุมสหกรณ์ — ตามชุดข้อมูลตั้งต้น' },
+  { id: 'IVT-04', code: 'NOTECOOP',    name: 'บัตรเงินฝาก/ตั๋วสัญญาใช้เงินของสหกรณ์/ชสอ.', group: 'สหกรณ์', detailType: 'BASIC', risk: 'ปานกลาง',
     countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: false,
-    valuationMode: 'value', needTerm: true, termUnits: ['เดือน', 'ปี'], enabled: true,
-    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'สลาก ธ.ก.ส. / ธ.ออมสิน — มีวันครบกำหนดไถ่ถอน' },
-  { id: 'IVT-03', code: 'GOVB',  name: 'พันธบัตรรัฐบาล',          group: 'ตราสารหนี้', risk: 'ต่ำ',
-    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: true,
-    valuationMode: 'unit', needTerm: false, termUnits: [], enabled: true,
-    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'ความเสี่ยงต่ำสุด — ค้ำประกันโดยรัฐบาล' },
-  { id: 'IVT-04', code: 'SOEB',  name: 'พันธบัตรรัฐวิสาหกิจ',       group: 'ตราสารหนี้', risk: 'ปานกลาง',
-    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: true,
-    valuationMode: 'unit', needTerm: false, termUnits: [], enabled: true,
-    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'พันธบัตรที่ออกโดยรัฐวิสาหกิจ' },
-  { id: 'IVT-05', code: 'DEBT',  name: 'หุ้นกู้',                  group: 'ตราสารหนี้', risk: 'ปานกลาง',
-    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: true,
-    valuationMode: 'unit', needTerm: false, termUnits: [], enabled: true,
-    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'หุ้นกู้บริษัทเอกชนที่ได้รับการจัดอันดับเครดิต' },
-  { id: 'IVT-06', code: 'STOCK', name: 'หุ้นสามัญ',                group: 'ตราสารทุน', risk: 'สูง',
-    countLimit: true,  needMaturity: false, needRate: false, needMarketValue: true,
-    valuationMode: 'unit', needTerm: false, termUnits: [], enabled: true,
-    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'หลักทรัพย์จดทะเบียนในตลาดหลักทรัพย์' },
-  { id: 'IVT-07', code: 'FUND',  name: 'หน่วยลงทุน / กองทุน',       group: 'กองทุน',    risk: 'ปานกลาง',
+    valuationMode: 'value', needTerm: true, termUnits: ['วัน', 'เดือน', 'ปี'], enabled: true,
+    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'บัตรเงินฝาก/ตั๋วสัญญาใช้เงินของสหกรณ์ — ตามชุดข้อมูลตั้งต้น (ค้ำประกันไม่ได้)' },
+  { id: 'IVT-05', code: 'DEPOSITBANK', name: 'เงินฝากออมทรัพย์/ประจำ (ธนาคารพาณิชย์)', group: 'ธนาคาร', detailType: 'DEPOSIT', risk: 'ต่ำ',
+    countLimit: true,  needMaturity: false, needRate: true,  needMarketValue: false,
+    valuationMode: 'value', needTerm: false, termUnits: [], enabled: true,
+    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'เงินฝากออมทรัพย์/ประจำกับธนาคารพาณิชย์ — ตามชุดข้อมูลตั้งต้น' },
+  { id: 'IVT-06', code: 'BILLBANK',    name: 'ตั๋วแลกเงิน/บัตรเงินฝาก (ธนาคารพาณิชย์)', group: 'ธนาคาร', detailType: 'BASIC', risk: 'ต่ำ',
+    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: false,
+    valuationMode: 'value', needTerm: true, termUnits: ['วัน', 'เดือน', 'ปี'], enabled: true,
+    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'ตั๋วแลกเงิน/บัตรเงินฝากธนาคารพาณิชย์ — ตามชุดข้อมูลตั้งต้น' },
+  { id: 'IVT-07', code: 'MUTUALFUND',  name: 'กองทุนรวม', group: 'บริษัทเงินทุนหลักทรัพย์', detailType: 'FUND', risk: 'ปานกลาง',
     countLimit: true,  needMaturity: false, needRate: false, needMarketValue: true,
     valuationMode: 'unit', needTerm: false, termUnits: [], enabled: true,
     createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'หน่วยลงทุนในกองทุนรวม — ใช้ NAV เป็นมูลค่าตลาด' },
-  { id: 'IVT-08', code: 'BE',    name: 'ตั๋วแลกเงิน',              group: 'ตราสารหนี้', risk: 'ปานกลาง',
-    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: false,
-    valuationMode: 'value', needTerm: true, termUnits: ['วัน', 'เดือน'], enabled: true,
-    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'B/E — ตราสารหนี้ระยะสั้น มีวันครบกำหนด' },
-  { id: 'IVT-09', code: 'PVTB',  name: 'ตราสารหนี้เอกชน',          group: 'ตราสารหนี้', risk: 'สูง',
-    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: true,
-    valuationMode: 'unit', needTerm: false, termUnits: [], enabled: true,
-    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'ตราสารหนี้เอกชนทั่วไป — ประเมินความเสี่ยงตามเครดิต' },
-  { id: 'IVT-10', code: 'FIXD',  name: 'บัญชีเงินฝากประจำ',         group: 'เงินฝาก',   risk: 'ต่ำ',
-    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: false,
-    valuationMode: 'value', needTerm: true, termUnits: ['เดือน', 'ปี'], enabled: true,
-    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'เงินฝากประจำ 3–24 เดือน มีวันครบกำหนด' },
-  { id: 'IVT-11', code: 'PFND',  name: 'กองทุนส่วนบุคคล',          group: 'กองทุน',    risk: 'สูง',
+  { id: 'IVT-08', code: 'PRIVATEFUND', name: 'กองทุนส่วนบุคคล', group: 'บริษัทเงินทุนหลักทรัพย์', detailType: 'FUND', risk: 'สูง',
     countLimit: true,  needMaturity: false, needRate: false, needMarketValue: true,
     valuationMode: 'unit', needTerm: false, termUnits: [], enabled: true,
-    createdDate: '2024-11-12', createdBy: 'ประภาส ทองสุข', note: 'Private Fund บริหารโดย บลจ. ที่ได้รับอนุญาต' },
-  { id: 'IVT-13', code: 'NCD',   name: 'บัตรเงินฝาก',            group: 'เงินฝาก',   risk: 'ต่ำ',
-    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: false,
-    valuationMode: 'value', needTerm: true, termUnits: ['วัน', 'เดือน', 'ปี'], enabled: true,
-    createdDate: '2024-11-12', createdBy: 'ประภาส ทองสุข', note: 'NCD — บัตรเงินฝากที่เปลี่ยนมือได้ กำหนดระยะเวลาได้เอง' },
-  { id: 'IVT-14', code: 'PN',    name: 'ตั๋วสัญญาใช้เงิน',         group: 'ตราสารหนี้', risk: 'ปานกลาง',
-    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: false,
-    valuationMode: 'value', needTerm: true, termUnits: ['วัน', 'เดือน', 'ปี'], enabled: true,
-    createdDate: '2024-11-12', createdBy: 'ประภาส ทองสุข', note: 'P/N — ตั๋วสัญญาใช้เงิน กำหนดระยะเวลาชำระได้เอง' },
-  { id: 'IVT-15', code: 'TBILL', name: 'ตั๋วเงินคลัง',             group: 'ตราสารหนี้', risk: 'ต่ำ',
+    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'Private Fund บริหารโดย บลจ. ที่ได้รับอนุญาต' },
+  { id: 'IVT-09', code: 'GOVBOND',     name: 'พันธบัตรรัฐบาล', group: 'รัฐบาลและรัฐวิสาหกิจ', detailType: 'BOND', risk: 'ต่ำ',
+    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: true,
+    valuationMode: 'unit', needTerm: false, termUnits: [], enabled: true,
+    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'ความเสี่ยงต่ำสุด — ค้ำประกันโดยรัฐบาล' },
+  { id: 'IVT-10', code: 'SOEBOND',     name: 'พันธบัตรรัฐวิสาหกิจ', group: 'รัฐบาลและรัฐวิสาหกิจ', detailType: 'BOND', risk: 'ปานกลาง',
+    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: true,
+    valuationMode: 'unit', needTerm: false, termUnits: [], enabled: true,
+    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'พันธบัตรที่ออกโดยรัฐวิสาหกิจ' },
+  { id: 'IVT-11', code: 'TBILL',       name: 'ตั๋วเงินคลัง', group: 'รัฐบาลและรัฐวิสาหกิจ', detailType: 'BASIC', risk: 'ต่ำ',
     countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: true,
     valuationMode: 'unit', needTerm: true, termUnits: ['วัน', 'เดือน'], enabled: true,
-    createdDate: '2024-11-12', createdBy: 'ประภาส ทองสุข', note: 'T-Bill — ตราสารหนี้ระยะสั้นรัฐบาล ซื้อขายแบบส่วนลด อ้างอิงราคาตลาด' },
-  { id: 'IVT-12', code: 'OTHR',  name: 'สินทรัพย์อื่น ๆ',           group: 'อื่น ๆ',    risk: 'ปานกลาง',
-    countLimit: false, needMaturity: false, needRate: false, needMarketValue: false,
-    valuationMode: 'value', needTerm: false, termUnits: [], enabled: false,
-    createdDate: '2024-11-12', createdBy: 'ประภาส ทองสุข', note: 'สินทรัพย์ลงทุนอื่นที่ไม่เข้าประเภทข้างต้น — เปิดใช้เมื่อมีรายการ' },
+    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'T-Bill — ตราสารหนี้ระยะสั้นรัฐบาล ซื้อขายแบบส่วนลด อ้างอิงราคาตลาด' },
+  { id: 'IVT-12', code: 'DEBENTURE',   name: 'หุ้นกู้', group: 'บริษัทเอกชนในตลาดหลักทรัพย์', detailType: 'DEBENTURE', risk: 'ปานกลาง',
+    countLimit: true,  needMaturity: true,  needRate: true,  needMarketValue: true,
+    valuationMode: 'unit', needTerm: false, termUnits: [], enabled: true,
+    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'หุ้นกู้บริษัทเอกชนที่ได้รับการจัดอันดับเครดิต' },
+  { id: 'IVT-13', code: 'STOCK',       name: 'หุ้นสามัญ', group: 'บริษัทเอกชนในตลาดหลักทรัพย์', detailType: 'STOCK', risk: 'สูง',
+    countLimit: true,  needMaturity: false, needRate: false, needMarketValue: true,
+    valuationMode: 'unit', needTerm: false, termUnits: [], enabled: true,
+    createdDate: '2024-10-01', createdBy: 'ประภาส ทองสุข', note: 'หลักทรัพย์จดทะเบียนในตลาดหลักทรัพย์' },
 ];
+// รอบ 10 (CHG-121) · ช่อง "รองรับการทยอยคืนเงินต้น" — ตั้งต้นติ๊กเฉพาะ พันธบัตรรัฐบาล · พันธบัตรรัฐวิสาหกิจ · หุ้นกู้ (ตามชุดข้อมูลตั้งต้นของฐานข้อมูล FIN v1.5) · ประเภทอื่นไม่ติ๊ก
+window.IV_PRINCIPAL_INSTALLMENT_SEED_CODES = ['GOVBOND', 'SOEBOND', 'DEBENTURE'];
+window.IV_ASSET_TYPE_SEED.forEach(t => { t.principalInstallment = window.IV_PRINCIPAL_INSTALLMENT_SEED_CODES.includes(t.code); });
+// ติ๊กได้เฉพาะประเภทที่รูปแบบรายละเอียดเป็นพันธบัตร (BOND) หรือหุ้นกู้ (DEBENTURE) — ตั๋ว/บัตรเงินฝาก/เงินฝาก/หุ้น/กองทุน/ประเภทพื้นฐานที่เพิ่มเอง ติ๊กไม่ได้
+window.ivCanSetPrincipalInstallment = (t) => !!t && ['BOND', 'DEBENTURE'].includes(t.detailType);
 
 // ─── ผู้ออกหลักทรัพย์ / คู่สัญญา ──────────────────────────────────────
 window.IV_ISSUER_SEED = [
@@ -140,12 +142,12 @@ window.IV_LIMIT_SEED = [
     status: 'อนุมัติ', note: 'แผนการลงทุนประจำปีบัญชี 2569 ตามมติที่ประชุมใหญ่สามัญ',
     resolution: { meetingNo: 'ครั้งที่ 9/2568', meetingDate: '2025-09-28', agenda: 'วาระที่ 4.2', detail: 'อนุมัติแผนและวงเงินการลงทุนประจำปี 2569 รวม 1,000 ล้านบาท ตามกรอบการลงทุนของสหกรณ์' },
     breakdown: [
-      { typeCode: 'GOVB', name: 'พันธบัตรรัฐบาล',        limit: 300 * M, used: 245 * M },
-      { typeCode: 'SOEB', name: 'พันธบัตรรัฐวิสาหกิจ',    limit: 150 * M, used: 120 * M },
-      { typeCode: 'DEBT', name: 'หุ้นกู้',               limit: 200 * M, used: 185 * M },
+      { typeCode: 'GOVBOND', name: 'พันธบัตรรัฐบาล',        limit: 300 * M, used: 245 * M },
+      { typeCode: 'SOEBOND', name: 'พันธบัตรรัฐวิสาหกิจ',    limit: 150 * M, used: 120 * M },
+      { typeCode: 'DEBENTURE', name: 'หุ้นกู้',               limit: 200 * M, used: 185 * M },
       { typeCode: 'STOCK',name: 'หุ้นสามัญ',             limit: 100 * M, used: 64 * M },
-      { typeCode: 'FUND', name: 'หน่วยลงทุน / กองทุน',    limit: 150 * M, used: 132 * M },
-      { typeCode: 'FIXD', name: 'บัญชีเงินฝากประจำ',      limit: 100 * M, used: 100 * M },
+      { typeCode: 'MUTUALFUND', name: 'หน่วยลงทุน / กองทุน',    limit: 150 * M, used: 132 * M },
+      { typeCode: 'DEPOSITBANK', name: 'เงินฝากธนาคาร',     limit: 100 * M, used: 100 * M },
     ],
     history: [
       { ts: '2025-10-08 09:14', user: 'ประภาส ทองสุข', action: 'ตั้งวงเงิน', detail: 'ตั้งวงเงินลงทุนประจำปี 2569 รวม 1,000,000,000 บาท' },
@@ -159,12 +161,12 @@ window.IV_LIMIT_SEED = [
     status: 'ปิดปี', note: 'ปิดปีบัญชี 2568 เรียบร้อย — ใช้วงเงินไป 96.1%',
     resolution: { meetingNo: 'ครั้งที่ 9/2567', meetingDate: '2024-09-26', agenda: 'วาระที่ 4.1', detail: 'อนุมัติวงเงินการลงทุนประจำปี 2568 รวม 900 ล้านบาท' },
     breakdown: [
-      { typeCode: 'GOVB', name: 'พันธบัตรรัฐบาล',        limit: 280 * M, used: 278 * M },
-      { typeCode: 'SOEB', name: 'พันธบัตรรัฐวิสาหกิจ',    limit: 140 * M, used: 135 * M },
-      { typeCode: 'DEBT', name: 'หุ้นกู้',               limit: 180 * M, used: 172 * M },
+      { typeCode: 'GOVBOND', name: 'พันธบัตรรัฐบาล',        limit: 280 * M, used: 278 * M },
+      { typeCode: 'SOEBOND', name: 'พันธบัตรรัฐวิสาหกิจ',    limit: 140 * M, used: 135 * M },
+      { typeCode: 'DEBENTURE', name: 'หุ้นกู้',               limit: 180 * M, used: 172 * M },
       { typeCode: 'STOCK',name: 'หุ้นสามัญ',             limit: 100 * M, used: 88 * M },
-      { typeCode: 'FUND', name: 'หน่วยลงทุน / กองทุน',    limit: 120 * M, used: 118 * M },
-      { typeCode: 'FIXD', name: 'บัญชีเงินฝากประจำ',      limit: 80 * M,  used: 74 * M },
+      { typeCode: 'MUTUALFUND', name: 'หน่วยลงทุน / กองทุน',    limit: 120 * M, used: 118 * M },
+      { typeCode: 'DEPOSITBANK', name: 'เงินฝากธนาคาร',     limit: 80 * M,  used: 74 * M },
     ],
     history: [
       { ts: '2024-10-10 10:02', user: 'ประภาส ทองสุข', action: 'ตั้งวงเงิน', detail: 'ตั้งวงเงินลงทุนประจำปี 2568 รวม 900,000,000 บาท' },
@@ -177,12 +179,12 @@ window.IV_LIMIT_SEED = [
     status: 'ปิดปี', note: 'ปิดปีบัญชี 2567 เรียบร้อย',
     resolution: { meetingNo: 'ครั้งที่ 9/2566', meetingDate: '2023-09-27', agenda: 'วาระที่ 4.1', detail: 'อนุมัติวงเงินการลงทุนประจำปี 2567 รวม 800 ล้านบาท' },
     breakdown: [
-      { typeCode: 'GOVB', name: 'พันธบัตรรัฐบาล',        limit: 250 * M, used: 240 * M },
-      { typeCode: 'SOEB', name: 'พันธบัตรรัฐวิสาหกิจ',    limit: 120 * M, used: 116 * M },
-      { typeCode: 'DEBT', name: 'หุ้นกู้',               limit: 160 * M, used: 150 * M },
+      { typeCode: 'GOVBOND', name: 'พันธบัตรรัฐบาล',        limit: 250 * M, used: 240 * M },
+      { typeCode: 'SOEBOND', name: 'พันธบัตรรัฐวิสาหกิจ',    limit: 120 * M, used: 116 * M },
+      { typeCode: 'DEBENTURE', name: 'หุ้นกู้',               limit: 160 * M, used: 150 * M },
       { typeCode: 'STOCK',name: 'หุ้นสามัญ',             limit: 90 * M,  used: 70 * M },
-      { typeCode: 'FUND', name: 'หน่วยลงทุน / กองทุน',    limit: 110 * M, used: 102 * M },
-      { typeCode: 'FIXD', name: 'บัญชีเงินฝากประจำ',      limit: 70 * M,  used: 66 * M },
+      { typeCode: 'MUTUALFUND', name: 'หน่วยลงทุน / กองทุน',    limit: 110 * M, used: 102 * M },
+      { typeCode: 'DEPOSITBANK', name: 'เงินฝากธนาคาร',     limit: 70 * M,  used: 66 * M },
     ],
     history: [
       { ts: '2023-10-09 09:30', user: 'ประภาส ทองสุข', action: 'ตั้งวงเงิน', detail: 'ตั้งวงเงินลงทุนประจำปี 2567 รวม 800,000,000 บาท' },

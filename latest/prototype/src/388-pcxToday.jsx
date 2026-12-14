@@ -147,6 +147,235 @@ const pcxDate = (value, onChange) => window.ErpDate ? /*#__PURE__*/React.createE
 });
 
 // ════════════════════════════════════════════════════════════════════
+//  ข้อมูลสาธิตของต้นแบบ + ช่องค้นหาที่ใช้ได้ขณะหน้าจอยังล็อก (เพิ่มรอบทำข้อมูลสาธิต 2026-11-19)
+//  · หน้าจอมาตรฐานของเมนูนี้ล็อกทุกช่อง (pc-locked) จนกว่าจะกด "แก้ไขข้อมูล" แต่ปุ่มนั้นกดไม่ได้จนกว่าจะเลือกสมาชิก/สัญญา
+//    → ช่องค้นหาต้องอยู่ในกรอบ data-pc-keep เหมือนหน้า "เปลี่ยนแปลงรายละเอียดสัญญา" ไม่เช่นนั้นเลือกอะไรไม่ได้เลย
+//  · ข้อมูลสาธิต = ตัวเลขสมมติ ไม่ใช่ข้อมูลบุคคลจริง · ผสมเข้ารายการค้นหาของหน้านี้เท่านั้น (ไม่แตะ window.DN_MEMBERS)
+// ════════════════════════════════════════════════════════════════════
+const pcxDemoDebt = (type, contractNo, principal, interest, installment, totalTerms, paidTerms) => ({
+  type,
+  contractNo,
+  status: 'ปกติ',
+  principalRemaining: principal,
+  interestDue: interest,
+  penalty: 0,
+  overdueInstallments: 0,
+  installment,
+  totalTerms,
+  paidTerms,
+  lastPayDate: '2026-10-25',
+  dueDate: '2026-12-25',
+  arrears: 0,
+  guarantors: []
+});
+const PCX_DEMO_MEMBERS = [{
+  code: 'M-910001',
+  title: '',
+  firstName: 'สมาชิกตัวอย่าง',
+  lastName: 'ก',
+  name: 'สมาชิกตัวอย่าง ก',
+  dept: 'หน่วยงานตัวอย่าง 1',
+  deptCode: '9001',
+  memberType: 'สมาชิกปกติ',
+  status: 'ปกติ',
+  joinDate: '2020-01-01',
+  shares: 120000,
+  debts: [pcxDemoDebt('เงินกู้สามัญ', 'LN-9-0001', 300000, 4500, 6000, 60, 12), pcxDemoDebt('เงินกู้ฉุกเฉิน', 'LN-9-0002', 20000, 300, 2000, 12, 3)]
+}, {
+  code: 'M-910002',
+  title: '',
+  firstName: 'สมาชิกตัวอย่าง',
+  lastName: 'ข',
+  name: 'สมาชิกตัวอย่าง ข',
+  dept: 'หน่วยงานตัวอย่าง 2',
+  deptCode: '9002',
+  memberType: 'สมาชิกปกติ',
+  status: 'ปกติ',
+  joinDate: '2021-01-01',
+  shares: 50000,
+  debts: [pcxDemoDebt('เงินกู้พิเศษ', 'LN-9-0003', 150000, 2100, 4000, 48, 10), pcxDemoDebt('เงินกู้สามัญ', 'LN-9-0004', 10000, 0, 1000, 12, 2)]
+}, {
+  code: 'M-910003',
+  title: '',
+  firstName: 'สมาชิกตัวอย่าง',
+  lastName: 'ค',
+  name: 'สมาชิกตัวอย่าง ค',
+  dept: 'หน่วยงานตัวอย่าง 3',
+  deptCode: '9003',
+  memberType: 'สมาชิกปกติ',
+  status: 'ปกติ',
+  joinDate: '2022-01-01',
+  shares: 5000,
+  debts: []
+}];
+// รายการสมาชิกของหน้านี้ = ที่ระบบมีอยู่ + ชุดสาธิต (ถ้ายังไม่มีรหัสนั้น) · คืนอาร์เรย์เดิมตราบที่ต้นทางไม่เปลี่ยน
+let pcxSrcCache = {
+  base: null,
+  out: null
+};
+const pcxMembers = () => {
+  const base = window.DN_MEMBERS || [];
+  if (!pcxSrcCache.out || pcxSrcCache.base !== base) {
+    const have = new Set(base.map(m => m.code));
+    pcxSrcCache = {
+      base,
+      out: [...base, ...PCX_DEMO_MEMBERS.filter(m => !have.has(m.code))]
+    };
+  }
+  return pcxSrcCache.out;
+};
+// กล่องแจ้งผู้ทดสอบ: ป้ายข้อมูลสาธิต + คำแนะนำสั้น ๆ (+ เตือนให้กด "แก้ไขข้อมูล" เมื่อหน้าจอยังล็อก)
+function PcxDemoNote({
+  text,
+  locked
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "pcx-demo-note",
+    style: {
+      marginBottom: 12,
+      padding: '8px 12px',
+      fontSize: 12.5,
+      lineHeight: 1.6,
+      background: '#fffbe6',
+      border: '1px dashed #e0c36a',
+      borderRadius: 6,
+      color: 'rgba(0,0,0,.75)'
+    }
+  }, /*#__PURE__*/React.createElement("b", null, "ข้อมูลสาธิตของต้นแบบ"), " \xB7 ", text, locked && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 2,
+      color: '#8a5a00'
+    }
+  }, "ตอนนี้ช่องกรอกยังล็อกอยู่ — กดปุ่ม “แก้ไขข้อมูล” มุมขวาบนก่อน จึงจะกรอกได้ แล้วกด “บันทึกข้อมูล”"));
+}
+// ช่องค้นหา "เลขสมาชิก / เลขที่สัญญา" — พิมพ์เลขสมาชิก หรือเลขที่สัญญา แล้วกด Enter · แว่นขยายเปิดหน้าต่างค้นหา
+//  เลขสมาชิกที่มีหลายสัญญา → เปิดหน้าต่างให้เลือกสัญญาของสมาชิกคนนั้น · ใช้ได้ขณะหน้าจอล็อก (data-pc-keep)
+function PcxContractPicker({
+  contract,
+  member,
+  onPick,
+  onNoDebt,
+  source,
+  title,
+  placeholder
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [only, setOnly] = React.useState(null);
+  const Picker = window.SearchPickerField;
+  const Modal = window.ContractSearchModal;
+  const items = React.useMemo(() => {
+    const out = [];
+    (source || []).forEach(m => {
+      out.push({
+        code: m.code,
+        m
+      });
+      (m.debts || []).forEach(d => out.push({
+        code: d.contractNo,
+        m,
+        d
+      }));
+    });
+    return out;
+  }, [source]);
+  if (!Picker) {
+    const Fb = window.ErpContractPicker || window.ContractSearchField;
+    return Fb ? /*#__PURE__*/React.createElement("div", {
+      "data-pc-keep": "1",
+      style: {
+        position: 'relative'
+      }
+    }, /*#__PURE__*/React.createElement(Fb, {
+      contract: contract,
+      member: member,
+      source: source,
+      onPick: onPick,
+      title: title,
+      placeholder: placeholder
+    })) : null;
+  }
+  const pickItem = it => {
+    if (it.d) {
+      setOnly(null);
+      onPick({
+        member: it.m,
+        debt: it.d
+      });
+      return;
+    }
+    const ds = it.m.debts || [];
+    if (ds.length === 1) onPick({
+      member: it.m,
+      debt: ds[0]
+    });else if (ds.length > 1) {
+      setOnly(it.m);
+      setOpen(true);
+    } else onNoDebt && onNoDebt(it.m);
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    "data-pc-keep": "1",
+    style: {
+      position: 'relative'
+    }
+  }, /*#__PURE__*/React.createElement(Picker, {
+    value: contract || '',
+    items: items,
+    keyOf: it => it.code,
+    labelOf: it => it.code,
+    className: "cfg-input",
+    placeholder: placeholder || 'เลขสมาชิก หรือเลขที่สัญญา…',
+    notFoundText: "ไม่พบเลขสมาชิกหรือเลขที่สัญญานี้ในระบบ",
+    onPick: pickItem,
+    onOpenModal: () => {
+      setOnly(null);
+      setOpen(true);
+    }
+  }), open && Modal && /*#__PURE__*/React.createElement(Modal, {
+    source: only ? [only] : source,
+    title: title,
+    onPick: r => {
+      setOpen(false);
+      setOnly(null);
+      r && r.debt && onPick({
+        member: r.member,
+        debt: r.debt
+      });
+    },
+    onClose: () => {
+      setOpen(false);
+      setOnly(null);
+    }
+  }));
+}
+// ช่องค้นหาสมาชิก — ห่อด้วย data-pc-keep ให้ใช้ได้ขณะหน้าจอล็อก
+function PcxMemberPicker({
+  member,
+  onPick,
+  source,
+  title,
+  placeholder
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    "data-pc-keep": "1",
+    style: {
+      position: 'relative'
+    }
+  }, window.ErpMemberPicker ? /*#__PURE__*/React.createElement(window.ErpMemberPicker, {
+    member: member,
+    onPick: onPick,
+    source: source,
+    codeOnly: true,
+    title: title,
+    placeholder: placeholder || 'ค้นหาเลขสมาชิก…'
+  }) : /*#__PURE__*/React.createElement(MemberSearchField, {
+    member: member,
+    onPick: onPick,
+    source: source,
+    title: title
+  }));
+}
+
+// ════════════════════════════════════════════════════════════════════
 //  ② ปรับยอดดอกเบี้ยสะสม
 // ════════════════════════════════════════════════════════════════════
 function AccruedInterestAdjustPage({
@@ -261,7 +490,10 @@ function AccruedInterestAdjustPage({
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "info",
     size: 14
-  }), " ", error), /*#__PURE__*/React.createElement(PcxSec, {
+  }), " ", error), /*#__PURE__*/React.createElement(PcxDemoNote, {
+    text: "ลองพิมพ์เลขที่สัญญา LN-9-0001 (ดอกเบี้ยค้าง 4,500.00 บาท) หรือ LN-9-0004 (ดอกเบี้ยค้าง 0.00 บาท) แล้วกด Enter · หรือกดแว่นขยายเพื่อเลือกจากรายการ (ตัวเลขสมมติ)",
+    locked: !pcEditing && !!contractNo
+  }), /*#__PURE__*/React.createElement(PcxSec, {
     title: "ข้อมูลสมาชิกและสัญญา"
   }, /*#__PURE__*/React.createElement("div", {
     className: "pc-grid7"
@@ -269,10 +501,11 @@ function AccruedInterestAdjustPage({
     label: "เลขสมาชิก / เลขที่สัญญา",
     span: 2,
     required: true
-  }, /*#__PURE__*/React.createElement(window.ErpContractPicker || ContractSearchField, {
+  }, /*#__PURE__*/React.createElement(PcxContractPicker, {
     contract: contractNo,
     member: member,
-    source: window.DN_MEMBERS,
+    source: pcxMembers(),
+    onNoDebt: () => setError('สมาชิกรายนี้ยังไม่มีสัญญาเงินกู้ให้เลือก'),
     onPick: ({
       member: m,
       debt
@@ -508,7 +741,10 @@ function ShareAdjustPage({
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "info",
     size: 14
-  }), " ", error), /*#__PURE__*/React.createElement(PcxSec, {
+  }), " ", error), /*#__PURE__*/React.createElement(PcxDemoNote, {
+    text: "ลองพิมพ์เลขสมาชิก M-910001 (หุ้น 120,000.00 บาท) หรือ M-910003 (หุ้น 5,000.00 บาท) แล้วกด Enter · หรือกดแว่นขยายเพื่อเลือกจากรายการ (ตัวเลขสมมติ)",
+    locked: !pcEditing && !!member
+  }), /*#__PURE__*/React.createElement(PcxSec, {
     title: "ข้อมูลใบปรับปรุง"
   }, /*#__PURE__*/React.createElement("div", {
     className: "pc-grid7"
@@ -517,18 +753,12 @@ function ShareAdjustPage({
   }, pcxDocNo(savedNo)), /*#__PURE__*/React.createElement(PcxG, {
     label: "เลขสมาชิก",
     required: true
-  }, window.ErpMemberPicker ? /*#__PURE__*/React.createElement(window.ErpMemberPicker, {
+  }, /*#__PURE__*/React.createElement(PcxMemberPicker, {
     member: member,
     onPick: pickMember,
-    source: window.DN_MEMBERS,
-    codeOnly: true,
+    source: pcxMembers(),
     title: "ค้นหาสมาชิก — ปรับเพิ่ม-ลด หุ้น",
     placeholder: "ค้นหาเลขสมาชิก…"
-  }) : /*#__PURE__*/React.createElement(MemberSearchField, {
-    member: member,
-    onPick: pickMember,
-    source: window.DN_MEMBERS,
-    title: "ค้นหาสมาชิก — ปรับเพิ่ม-ลด หุ้น"
   })), /*#__PURE__*/React.createElement(PcxG, {
     label: "ชื่อ-ชื่อสกุล"
   }, /*#__PURE__*/React.createElement(PcxRO, {
@@ -751,7 +981,19 @@ function DebtAdjustPage({
   const [savedNo, setSavedNo] = useState('');
   const [pcEditing, setPcEditing] = React.useState(false);
   const [error, setError] = useState('');
-  const total = rows.reduce((s, r) => s + (Number(r.principal) || 0) + (Number(r.interest) || 0), 0);
+  // ปรับหน้างาน เรื่อง 7 (D05/D06 · GN-PRC-147 · BR-PRC-014 [ข้อเสนอ] · AC-REQ-262 ข้อ 19(ข)/23):
+  // ยอดกรอกเป็นจำนวนบวก + เลือกทิศ เพิ่ม/ลด ต่อช่อง (เงินต้น · ดอกเบี้ย) · ยังไม่เลือกทิศ = ยังไม่นับเข้ายอดปรับ
+  // [ข้อเสนอทีม — วิธีทำชั่วคราวบนต้นแบบ · ถ้อยคำ/ตำแหน่งช่องทิศเป็นของทีมออกแบบ · ยังไม่ได้รับการยืนยันจากสหกรณ์]
+  const adjAmt = v => Math.max(0, Number(v) || 0);
+  const adjSign = d => d === 'add' ? 1 : d === 'sub' ? -1 : 0;
+  const rowAdj = r => adjSign(r.principalDir) * adjAmt(r.principal) + adjSign(r.interestDir) * adjAmt(r.interest);
+  const total = rows.reduce((s, r) => s + rowAdj(r), 0);
+  // [FND-2343 · QA50] ตรวจแยกยอดเงินต้น/ดอกเบี้ยทั้งใบ — ลดดอกเบี้ยเกินดอกเบี้ยค้าง (หรือลดเงินต้นเกินเงินต้นคงเหลือ) ไม่ได้ แม้บรรทัดรวมยังไม่ติดลบ
+  const pcBaseOf = c => (Number((rows.find(r => r.code === c) || {}).base) || 0);
+  const pcPrnAdj = rows.reduce((s, r) => s + adjSign(r.principalDir) * adjAmt(r.principal), 0);
+  const pcIntAdj = rows.reduce((s, r) => s + adjSign(r.interestDir) * adjAmt(r.interest), 0);
+  const pcKindOver = Math.round((pcBaseOf('PRN') + pcPrnAdj) * 100) < 0 || Math.round((pcBaseOf('INT') + pcIntAdj) * 100) < 0;
+  const hasOver = rows.some(r => Math.round(((Number(r.base) || 0) + rowAdj(r)) * 100) < 0) || pcKindOver;
   const load = (m, debt) => {
     setMember(m);
     setContractNo(debt.contractNo);
@@ -764,6 +1006,8 @@ function DebtAdjustPage({
       dueTo: debt.dueDate || today,
       principal: '',
       interest: '',
+      principalDir: '',
+      interestDir: '',
       base: Number(debt.principalRemaining) || 0
     }, {
       code: 'INT',
@@ -771,6 +1015,8 @@ function DebtAdjustPage({
       dueTo: debt.dueDate || today,
       principal: '',
       interest: '',
+      principalDir: '',
+      interestDir: '',
       base: Number(debt.interestDue) || 0
     }]);
   };
@@ -789,10 +1035,52 @@ function DebtAdjustPage({
       dueTo: today,
       principal: '',
       interest: '',
+      principalDir: '',
+      interestDir: '',
       base: 0
     }]);
   };
   const removeRow = i => setRows(rs => rs.filter((_, idx) => idx !== i));
+  // ช่องยอด (เงินต้น/ดอกเบี้ย) + รายการเลือกทิศ เพิ่ม/ลด ข้างกัน · min 0 ตามหน้าปรับยอดดอกเบี้ยสะสมในไฟล์เดียวกัน
+  const amtCell = (r, i, key) => /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 4,
+      alignItems: 'center'
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "cfg-input sm",
+    type: "number",
+    step: "0.01",
+    min: "0",
+    style: {
+      textAlign: 'right',
+      flex: 1,
+      minWidth: 0
+    },
+    value: r[key],
+    onChange: e => updateRow(i, {
+      [key]: e.target.value
+    }),
+    placeholder: "0.00"
+  }), /*#__PURE__*/React.createElement("select", {
+    className: "cfg-input sm",
+    style: {
+      width: 74,
+      flex: 'none'
+    },
+    value: r[key + 'Dir'] || '',
+    onChange: e => updateRow(i, {
+      [key + 'Dir']: e.target.value
+    }),
+    title: "เลือกว่าจะเพิ่มหรือลดยอดนี้"
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "เลือก"), /*#__PURE__*/React.createElement("option", {
+    value: "add"
+  }, "เพิ่ม"), /*#__PURE__*/React.createElement("option", {
+    value: "sub"
+  }, "ลด"))));
   const clear = () => {
     setMember(null);
     setContractNo('');
@@ -817,8 +1105,27 @@ function DebtAdjustPage({
       setError('กรุณาระบุเหตุผลที่ปรับปรุง');
       return false;
     }
-    if (total === 0) {
+    // ปรับหน้างาน เรื่อง 7 (D05/D06 · GN-PRC-147 · BR-PRC-014 [ข้อเสนอ] · SA: จำนวน > 0 + ทิศ เพิ่ม/ลด · ยอดใหม่ไม่ติดลบ)
+    if (rows.some(r => (Number(r.principal) || 0) < 0 || (Number(r.interest) || 0) < 0)) {
+      setError('ยอดปรับต้องไม่ติดลบ — กรอกเป็นจำนวนบวก แล้วเลือก "เพิ่ม" หรือ "ลด" ในช่องข้างยอด');
+      return false;
+    }
+    if (!rows.some(r => (Number(r.principal) || 0) > 0 || (Number(r.interest) || 0) > 0)) {
       setError('กรุณาระบุยอดปรับปรุง (เงินต้น หรือ ดอกเบี้ย) อย่างน้อย 1 รายการ');
+      return false;
+    }
+    const noDir = rows.find(r => ((Number(r.principal) || 0) > 0 && !r.principalDir) || ((Number(r.interest) || 0) > 0 && !r.interestDir));
+    if (noDir) {
+      setError(`กรุณาเลือกว่าจะ "เพิ่ม" หรือ "ลด" ยอดของรายการ "${noDir.label || noDir.code || '(รายการใหม่)'}"`);
+      return false;
+    }
+    const overRow = rows.find(r => Math.round(((Number(r.base) || 0) + rowAdj(r)) * 100) < 0);
+    if (overRow) {
+      setError(`ยอดใหม่ต้องไม่น้อยกว่า 0 — รายการ "${overRow.label || overRow.code || '(รายการใหม่)'}" คงเหลือ ${pcxMoney(overRow.base)} บาท ปรับลด ${pcxMoney(Math.abs(rowAdj(overRow)))} บาท`);
+      return false;
+    }
+    if (pcKindOver) {
+      setError(`ยอดใหม่ต้องไม่น้อยกว่า 0 — เงินต้นคงเหลือ ${pcxMoney(pcBaseOf('PRN'))} บาท ดอกเบี้ยค้าง ${pcxMoney(pcBaseOf('INT'))} บาท (ตรวจแยกเงินต้นกับดอกเบี้ย)`);
       return false;
     }
     setError('');
@@ -833,7 +1140,7 @@ function DebtAdjustPage({
       changes: [...rows.filter(r => Number(r.principal) || 0 || Number(r.interest) || 0).map(r => ({
         field: `${r.code || '—'} · ${r.label || '—'}`,
         before: pcxMoney(r.base),
-        after: pcxMoney((Number(r.base) || 0) + (Number(r.principal) || 0) + (Number(r.interest) || 0))
+        after: pcxMoney((Number(r.base) || 0) + rowAdj(r))
       }))]
     });
     onToast && onToast(`บันทึกใบปรับปรุงหนี้ ${no} (สัญญา ${contractNo}) เรียบร้อยแล้ว`);
@@ -862,7 +1169,10 @@ function DebtAdjustPage({
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "info",
     size: 14
-  }), " ", error), /*#__PURE__*/React.createElement(PcxSec, {
+  }), " ", error), /*#__PURE__*/React.createElement(PcxDemoNote, {
+    text: "ลองพิมพ์เลขที่สัญญา LN-9-0001 (เงินต้น 300,000.00 · ดอกเบี้ยค้าง 4,500.00 บาท) หรือเลขสมาชิก M-910002 (มี 2 สัญญา) แล้วกด Enter · หรือกดแว่นขยายเพื่อเลือกจากรายการ (ตัวเลขสมมติ)",
+    locked: !pcEditing && !!contractNo
+  }), /*#__PURE__*/React.createElement(PcxSec, {
     title: "ข้อมูลใบปรับปรุง"
   }, /*#__PURE__*/React.createElement("div", {
     className: "pc-grid7"
@@ -871,10 +1181,11 @@ function DebtAdjustPage({
   }, pcxDocNo(savedNo)), /*#__PURE__*/React.createElement(PcxG, {
     label: "เลขสมาชิก / เลขที่สัญญา",
     required: true
-  }, /*#__PURE__*/React.createElement(window.ErpContractPicker || ContractSearchField, {
+  }, /*#__PURE__*/React.createElement(PcxContractPicker, {
     contract: contractNo,
     member: member,
-    source: window.DN_MEMBERS,
+    source: pcxMembers(),
+    onNoDebt: () => setError('สมาชิกรายนี้ยังไม่มีสัญญาเงินกู้ให้เลือก'),
     onPick: ({
       member: m,
       debt
@@ -933,7 +1244,7 @@ function DebtAdjustPage({
     value: pcxMoney(total),
     num: true,
     mono: true,
-    danger: total < 0
+    danger: hasOver
   })))), /*#__PURE__*/React.createElement(PcxSec, {
     title: "รายการปรับปรุง",
     actions: pcxAddBtn(addRow),
@@ -946,11 +1257,17 @@ function DebtAdjustPage({
       marginTop: 10
     }
   }, /*#__PURE__*/React.createElement("div", {
+    className: "muted",
+    style: {
+      fontSize: 12,
+      padding: '0 0 6px'
+    }
+  }, "กรอกยอดเป็นจำนวนบวก แล้วเลือก \"เพิ่ม\" หรือ \"ลด\" ในช่องข้างยอดนั้น · ยอดที่ยังไม่เลือกเพิ่มหรือลด จะยังไม่ถูกนับ และบันทึกไม่ได้"), /*#__PURE__*/React.createElement("div", {
     className: "table-scroll"
   }, /*#__PURE__*/React.createElement("table", {
     className: "tbl",
     style: {
-      minWidth: 980,
+      minWidth: 1100,
       fontSize: 12.5
     }
   }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", {
@@ -967,12 +1284,12 @@ function DebtAdjustPage({
     }
   }, "ตั้ง ต.บ ถึงวันที่"), /*#__PURE__*/React.createElement("th", {
     style: {
-      width: 140,
+      width: 190,
       textAlign: 'right'
     }
   }, "เงินต้น"), /*#__PURE__*/React.createElement("th", {
     style: {
-      width: 140,
+      width: 190,
       textAlign: 'right'
     }
   }, "ดอกเบี้ย"), /*#__PURE__*/React.createElement("th", {
@@ -990,7 +1307,7 @@ function DebtAdjustPage({
       width: 66
     }
   }))), /*#__PURE__*/React.createElement("tbody", null, rows.map((r, i) => {
-    const sum = (Number(r.principal) || 0) + (Number(r.interest) || 0);
+    const sum = rowAdj(r);
     return /*#__PURE__*/React.createElement("tr", {
       key: i
     }, /*#__PURE__*/React.createElement("td", {
@@ -1016,31 +1333,7 @@ function DebtAdjustPage({
       onChange: e => updateRow(i, {
         dueTo: e.target.value
       })
-    })), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("input", {
-      className: "cfg-input sm",
-      type: "number",
-      step: "0.01",
-      style: {
-        textAlign: 'right'
-      },
-      value: r.principal,
-      onChange: e => updateRow(i, {
-        principal: e.target.value
-      }),
-      placeholder: "0.00"
-    })), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("input", {
-      className: "cfg-input sm",
-      type: "number",
-      step: "0.01",
-      style: {
-        textAlign: 'right'
-      },
-      value: r.interest,
-      onChange: e => updateRow(i, {
-        interest: e.target.value
-      }),
-      placeholder: "0.00"
-    })), /*#__PURE__*/React.createElement("td", {
+    })), amtCell(r, i, 'principal'), amtCell(r, i, 'interest'), /*#__PURE__*/React.createElement("td", {
       className: "mono",
       style: {
         textAlign: 'right'

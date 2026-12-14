@@ -256,15 +256,31 @@ function RcStatusDoc({ branch, date, data }) {
 }
 
 // ─── โมดัลดูตัวอย่างเอกสาร + สั่งพิมพ์ ─────────────────────────────────
-window.rcsPrintDocs = (onToast) => {
+// docs (ไม่บังคับ) = เอกสารที่จะพิมพ์โดยไม่ต้องเปิดโมดัล · ไม่ส่งมา = ใช้เอกสารในโมดัลที่เปิดอยู่
+//   คัดลอกเอกสารเก็บไว้ก่อน เพราะหน้าที่เรียกมักปิดโมดัลทันทีหลังกดพิมพ์
+window.rcsPrintDocs = (onToast, docs) => {
   document.documentElement.classList.add('member-printing');
+  let hold = null;
+  if (docs && docs.length) {
+    hold = document.createElement('div');
+    hold.className = 'member-print-portal rcs-portal';
+    document.body.appendChild(hold);
+    ReactDOM.render(<>{docs}</>, hold);
+  } else {
+    const live = document.querySelector('.rcs-portal');
+    if (live) { hold = live.cloneNode(true); document.body.appendChild(hold); }
+  }
   const cleanup = () => {
     document.documentElement.classList.remove('member-printing');
     window.removeEventListener('afterprint', cleanup);
+    if (hold) { try { ReactDOM.unmountComponentAtNode(hold); } catch (e) {} hold.remove(); hold = null; }
   };
   window.addEventListener('afterprint', cleanup);
-  setTimeout(() => window.print(), 60);
-  onToast && onToast('กำลังเตรียมเอกสาร — เลือก “บันทึกเป็น PDF” หรือเครื่องพิมพ์ในกล่องพิมพ์');
+  setTimeout(() => {
+    if (hold && !(docs && docs.length) && document.querySelectorAll('.rcs-portal').length > 1) { hold.remove(); hold = null; }
+    window.print();
+  }, 60);
+  onToast && onToast('กำลังเตรียมเอกสารสำหรับพิมพ์');
 };
 
 function RcSheetPreviewModal({ title, subtitle, docs, onClose, onPrint }) {

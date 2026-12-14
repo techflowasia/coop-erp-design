@@ -20,7 +20,68 @@ const moAudit = () => React.useContext(window.AuditContext || React.createContex
   log: () => {}
 }));
 const MO_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-function MoFld({
+
+// ── สถานะงวดเรียกเก็บ (เรื่อง 5 · ชุดแก้ที่ 2) ─────────────────────────────
+// ฐานกฎ: AC-REQ-267-3 (งวดที่ปิดแล้วประมวลผลซ้ำไม่ได้ — ข้อเดิมจาก REQ ต้นฉบับ ไม่ติดป้ายรอยืนยัน)
+//        REQ-285 ข้อ 1 `[ข้อเสนอ]` (ประมวลผลซ้ำได้เฉพาะก่อนส่งแผ่น · ตัดยอดแล้วห้ามประมวลผลเรียกเก็บซ้ำ)
+//        REQ-267 ข้อ 1 `[ข้อเสนอ]` (สถานะงวด: เปิด/ประมวลผลแล้ว/ส่งแผ่นแล้ว/ตัดยอดแล้ว/ปิด)
+// ต้นแบบเก็บสถานะในหน่วยความจำของหน้าเว็บ (ออบเจกต์ window.pcPeriodStateMem รูป { "256911": "collected" | "disk" | "cutoff" })
+// ไม่ใช้ localStorage/sessionStorage — สลับเมนูไปมาโดยไม่รีเฟรชยังจำสถานะได้ แต่รีเฟรชหน้า (F5)/ปิดเปิดใหม่ = เริ่มสถานะงวดใหม่ทั้งหมด (ผู้ใช้ทดสอบจริงคาดว่าโหลดใหม่ = รีเซ็ต)
+// ที่เก็บสถานะงวดจริงเป็นเรื่อง sa/da — ต้นแบบเก็บเพียงให้เห็นด่านทำงาน · ไม่ลดสถานะย้อนกลับ
+const MO_PERIOD_RANK = {
+  collected: 1,
+  disk: 2,
+  cutoff: 3
+};
+const MO_PERIOD_LABEL = {
+  none: 'ยังไม่เรียกเก็บ',
+  collected: 'ประมวลผลเรียกเก็บแล้ว',
+  disk: 'ส่งแผ่นแล้ว',
+  cutoff: 'ตัดยอดแล้ว'
+};
+// คีย์งวด = ปี พ.ศ. + เลขเดือน 2 หลัก เช่น 256911 (รูปเดียวกับช่อง "งวด" ของหน้าขึ้นแผ่น/ตัดยอดจากแผ่น)
+const moPeriodKey = (year, monthName) => {
+  const i = MO_MONTHS.indexOf(monthName);
+  return i < 0 ? '' : String(year || '').trim() + String(i + 1).padStart(2, '0');
+};
+const moPeriodRead = () => {
+  if (!window.pcPeriodStateMem || typeof window.pcPeriodStateMem !== 'object') window.pcPeriodStateMem = {};
+  return window.pcPeriodStateMem;
+};
+const moPeriodState = key => {
+  const st = key ? moPeriodRead()[String(key).trim()] : null;
+  return MO_PERIOD_RANK[st] ? st : 'none';
+};
+const moPeriodSet = (key, st) => {
+  const k = String(key || '').trim();
+  if (!k || !MO_PERIOD_RANK[st]) return;
+  const all = moPeriodRead();
+  if ((MO_PERIOD_RANK[all[k]] || 0) >= MO_PERIOD_RANK[st]) return;
+  all[k] = st;
+};
+// ล้างสถานะงวดเดียว — ใช้เฉพาะปุ่ม "ล้างสถานะงวดสาธิต (ต้นแบบ)" เพื่อทดสอบซ้ำโดยไม่รีเฟรช (ไม่ใช่ขั้นตอนของระบบจริง · ไม่ลบงวดอื่น · ไม่ใช้ในด่านตรวจใด ๆ)
+const moPeriodClear = key => {
+  const k = String(key || '').trim();
+  if (!k) return;
+  delete moPeriodRead()[k];
+};
+// รูปแบบประมวลผลเรียกเก็บที่มีผล — ค่าตั้งเดี่ยวทั้งสหกรณ์ (BR-PRC-133 `[ข้อสมมติ ทีมตัดสินตามคำสั่งผู้ใช้ 2026-11-16]` ไม่ใช่ยืนยันแล้ว)
+// ข้อ (2) ค่าเริ่มต้นที่ติดตั้ง = ตัดยอดล่วงหน้า `[ผู้ใช้ตอบ — SRC-019 บ.11–13 · ไม่ใช่ยืนยันจากสหกรณ์]`
+// ข้อ (4) ไม่มีค่าที่มีผล/ว่าง/ค่านอกรายการ → บล็อก (ไม่เดา)
+// ต้นแบบยังไม่มีที่เก็บค่าตั้ง: อ่านจาก window.pcCollectMode ถ้ามี (ที่เก็บจริงเป็นเรื่อง sa/da) · ไม่ได้ประกาศไว้เลย = ใช้ค่าเริ่มต้น
+const MO_COLLECT_MODES = ['ตัดยอดล่วงหน้า', 'ไม่ตัดยอดล่วงหน้า'];
+const moCollectMode = () => {
+  const v = window.pcCollectMode;
+  if (v === undefined) return {
+    mode: MO_COLLECT_MODES[0],
+    isDefault: true
+  };
+  return {
+    mode: MO_COLLECT_MODES.indexOf(v) >= 0 ? v : '',
+    isDefault: false
+  };
+};
+function PcMoFld({
   label,
   w,
   grow,
@@ -42,7 +103,7 @@ function MoFld({
     className: "cfg-required"
   }, " *")), children);
 }
-function MoRO({
+function PcMoRO({
   value,
   mono,
   num,
@@ -143,6 +204,105 @@ function MoCheckGrid({
   })), extra);
 }
 
+// ─── ข้อมูลสาธิตของต้นแบบ (เพิ่มเมื่อ 2026-11-19 · เพื่อให้ผู้ทดสอบเปิดเมนูแล้วใช้งานได้ทันที) ───
+// สมาชิกสาธิต 3 ราย (ชื่อ/เลขบัตรสมมติ) รวมกับ window.DN_MEMBERS ที่มีอยู่ — ไม่แก้/ไม่ทับ DN_MEMBERS ที่ระบบอื่นใช้ร่วม
+// ถ้า DN_MEMBERS ว่างหรือไม่ได้ประกาศ ก็ยังมีชุดสาธิตให้เลือก
+const MO_DEMO_PERIOD = '256911';
+const MO_DEMO_PERIOD_YEAR = '2569';
+const MO_DEMO_PERIOD_MONTH = 'พฤศจิกายน';
+const MO_DEMO_MEMBERS = [{
+  code: 'M-950101',
+  title: '',
+  firstName: 'สมาชิกตัวอย่าง',
+  lastName: 'ก',
+  name: 'สมาชิกตัวอย่าง ก',
+  citizenId: '9990000000011',
+  dept: 'หน่วยสาธิต 1',
+  deptCode: '9901',
+  department: 'หน่วยสาธิต 1',
+  departmentCode: '9901',
+  memberType: 'สมาชิกสาธิต',
+  status: 'ปกติ'
+}, {
+  code: 'M-950102',
+  title: '',
+  firstName: 'สมาชิกตัวอย่าง',
+  lastName: 'ข',
+  name: 'สมาชิกตัวอย่าง ข',
+  citizenId: '9990000000022',
+  dept: 'หน่วยสาธิต 1',
+  deptCode: '9901',
+  department: 'หน่วยสาธิต 1',
+  departmentCode: '9901',
+  memberType: 'สมาชิกสาธิต',
+  status: 'ปกติ'
+}, {
+  code: 'M-950103',
+  title: '',
+  firstName: 'สมาชิกตัวอย่าง',
+  lastName: 'ค',
+  name: 'สมาชิกตัวอย่าง ค',
+  citizenId: '9990000000033',
+  dept: 'หน่วยสาธิต 2',
+  deptCode: '9902',
+  department: 'หน่วยสาธิต 2',
+  departmentCode: '9902',
+  memberType: 'สมาชิกสาธิต',
+  status: 'ปกติ'
+}];
+let moMemCache = null,
+  moMemBase = null;
+const moMembers = () => {
+  const base = Array.isArray(window.DN_MEMBERS) ? window.DN_MEMBERS : [];
+  if (!moMemCache || moMemBase !== base) {
+    moMemBase = base;
+    moMemCache = [...MO_DEMO_MEMBERS, ...base.filter(m => !MO_DEMO_MEMBERS.some(d => d.code === (m && m.code)))];
+  }
+  return moMemCache;
+};
+// สังกัด/หน่วย — ข้อมูลสมาชิกบางชุดใช้ชื่อฟิลด์ dept/deptCode บางชุดใช้ department/departmentCode
+const moUnit = m => {
+  if (!m) return '';
+  const code = m.deptCode || m.departmentCode || '';
+  const name = m.dept || m.department || '';
+  return [code, name].filter(Boolean).join(' - ');
+};
+// ป้ายสั้น ๆ บนจอ + ปุ่มช่วยเติมค่าสาธิต
+function MoDemoTag({
+  children
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "muted",
+    style: {
+      fontSize: 12,
+      marginBottom: 12,
+      padding: '8px 12px',
+      border: '1px dashed var(--border, #bfbfbf)',
+      borderRadius: 6,
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: '6px 12px'
+    }
+  }, /*#__PURE__*/React.createElement("b", null, "ข้อมูลสาธิตของต้นแบบ"), children);
+}
+
+// ปุ่มล้างสถานะงวดสาธิต 256911 (เฉพาะต้นแบบ) — ล้างแล้วทำให้หน้าวาดใหม่ผ่าน onDone
+function MoResetDemoBtn({
+  onToast,
+  onDone
+}) {
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "btn sm",
+    onClick: () => {
+      moPeriodClear(MO_DEMO_PERIOD);
+      onToast && onToast('ล้างสถานะงวดสาธิต ' + MO_DEMO_PERIOD + ' แล้ว — ทดสอบซ้ำในงวดเดิมได้');
+      onDone && onDone();
+    }
+  }, "ล้างสถานะงวดสาธิต (ต้นแบบ)"), /*#__PURE__*/React.createElement("span", null, "ล้างเพื่อทดสอบซ้ำในงวดเดิม"));
+}
+
 // ════════════════════════════════════════════════════════════════════
 //  ① จ่ายเงินให้สมาชิก
 // ════════════════════════════════════════════════════════════════════
@@ -201,6 +361,20 @@ function MemberPayoutPage({
     }]);
   };
   const removeRow = i => setRows(rs => rs.filter((_, idx) => idx !== i));
+  // ข้อมูลสาธิต: เติมยอดจ่ายคืนตัวอย่างให้แถวแรก (ต้องเลือกสมาชิกก่อน)
+  const fillDemo = () => {
+    if (!member) {
+      setError('กรุณาเลือกเลขสมาชิกก่อนเติมยอดสาธิต');
+      return;
+    }
+    setError('');
+    setRows([{
+      detail: 'คืนค่าหุ้น (ข้อมูลสาธิต)',
+      principal: 5000,
+      interest: 125,
+      amount: 5125
+    }]);
+  };
   const clear = () => {
     setMember(null);
     setRows([]);
@@ -278,7 +452,11 @@ function MemberPayoutPage({
       name: "print",
       size: 13
     }), " พิมพ์เอกสาร"))
-  }), error && /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement(MoDemoTag, null, /*#__PURE__*/React.createElement("span", null, "ลองเลขสมาชิก M-950101 / M-950102 / M-950103 แล้วกดปุ่มเติมยอดสาธิต"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "btn sm",
+    onClick: fillDemo
+  }, "เติมยอดสาธิต")), error && /*#__PURE__*/React.createElement("div", {
     className: "sr-error",
     style: {
       marginBottom: 12
@@ -290,15 +468,15 @@ function MemberPayoutPage({
     title: "การจ่ายเงินให้สมาชิก"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "เลขที่ใบสำคัญ",
     w: 150
-  }, (savedNo ? /*#__PURE__*/React.createElement(MoRO, {
+  }, (savedNo ? /*#__PURE__*/React.createElement(PcMoRO, {
     value: savedNo,
     mono: true
   }) : /*#__PURE__*/React.createElement("div", {
     className: "icr-ro icr-auto"
-  }, "AUTO"))), /*#__PURE__*/React.createElement(MoFld, {
+  }, "AUTO"))), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "วันที่ใบจ่าย",
     w: 150
   }, /*#__PURE__*/React.createElement("input", {
@@ -306,7 +484,7 @@ function MemberPayoutPage({
     type: "date",
     value: payDate,
     onChange: e => setPayDate(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "วันที่รายการ",
     w: 150
   }, /*#__PURE__*/React.createElement("input", {
@@ -314,7 +492,7 @@ function MemberPayoutPage({
     type: "date",
     value: txnDate,
     onChange: e => setTxnDate(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "รหัสการจ่าย",
     w: 150
   }, /*#__PURE__*/React.createElement("select", {
@@ -334,28 +512,28 @@ function MemberPayoutPage({
     style: {
       marginTop: 10
     }
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "เลขสมาชิก",
     w: 260,
     required: true
   }, /*#__PURE__*/React.createElement(MemberSearchField, {
     member: member,
     onPick: pickMember,
-    source: window.DN_MEMBERS,
+    source: moMembers(),
     title: "ค้นหาสมาชิก \u2014 จ่ายเงินให้สมาชิก"
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ชื่อ-ชื่อสกุล",
     grow: true,
     w: 220
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: member ? member.name : '',
     placeholder: "(เลือกสมาชิก)"
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "สังกัด",
     grow: true,
     w: 200
-  }, /*#__PURE__*/React.createElement(MoRO, {
-    value: member ? `${member.departmentCode || ''} - ${member.department || ''}`.trim() : ''
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
+    value: member ? moUnit(member) : ''
   })))), /*#__PURE__*/React.createElement(MoSec, {
     title: "ประเภทเงินทำรายการ",
     style: {
@@ -363,7 +541,7 @@ function MemberPayoutPage({
     }
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ประเภทเงิน",
     w: 130
   }, /*#__PURE__*/React.createElement("select", {
@@ -376,7 +554,7 @@ function MemberPayoutPage({
     value: "CHQ"
   }, "CHQ"), /*#__PURE__*/React.createElement("option", {
     value: "TRF"
-  }, "TRF"))), /*#__PURE__*/React.createElement(MoFld, {
+  }, "TRF"))), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ธนาคาร",
     grow: true,
     w: 160
@@ -385,7 +563,7 @@ function MemberPayoutPage({
     value: bank,
     disabled: isCash,
     onChange: e => setBank(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "สาขา",
     grow: true,
     w: 140
@@ -394,7 +572,7 @@ function MemberPayoutPage({
     value: branch,
     disabled: isCash,
     onChange: e => setBranch(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "เลขที่บัญชี",
     grow: true,
     w: 160
@@ -403,7 +581,7 @@ function MemberPayoutPage({
     value: accountNo,
     disabled: isCash,
     onChange: e => setAccountNo(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "คู่บัญชี",
     grow: true,
     w: 160
@@ -411,10 +589,10 @@ function MemberPayoutPage({
     className: "cfg-input",
     value: pairAccount,
     onChange: e => setPairAccount(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "เงินรับสุทธิ",
     w: 200
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: moMoney(net),
     num: true,
     mono: true
@@ -547,14 +725,32 @@ function MonthlyCollectPage({
   const [systems, setSystems] = useState(['ค่าธรรมเนียมแรกเข้า']);
   const [useReceiptNo, setUseReceiptNo] = useState(false);
   const [receiptStart, setReceiptStart] = useState('1');
-  const [clearMode, setClearMode] = useState('ล้างข้อมูลเดิมทั้งทั้งหมด');
+  const [clearMode, setClearMode] = useState('ล้างข้อมูลเดิมทั้งหมด');
   const [result, setResult] = useState(null);
-  const toggle = s => setSystems(v => v.includes(s) ? v.filter(x => x !== s) : [...v, s]);
+  const [, setMoTick] = useState(0);
+  // แถบแดงแสดงเฉพาะหลังกดปุ่ม "ประมวล" แล้วถูกด่านบล็อก (ก่อนกดแสดงเพียงบรรทัดสถานะงวดแบบกลาง ๆ) · ซ่อนเองเมื่อเปลี่ยนงวด/ล้างสถานะจนข้อความไม่ตรงเดิม
+  const [blockedShown, setBlockedShown] = useState('');
+  // ข้อความแดงค้างเมื่อยังไม่เลือกระบบงาน — ค้างจนผู้ใช้เปลี่ยนการเลือกหรือประมวลสำเร็จ
+  const [selMsg, setSelMsg] = useState('');
+  const toggle = s => { setSelMsg(''); setSystems(v => v.includes(s) ? v.filter(x => x !== s) : [...v, s]); };
+  // ด่านก่อนสั่งประมวลผล (เรื่อง 5): สถานะงวด + รูปแบบประมวลผลที่มีผล (ฐานกฎดูที่ตัวช่วยด้านบนไฟล์)
+  const pKey = moPeriodKey(year, month);
+  const pState = moPeriodState(pKey);
+  const modeInfo = moCollectMode();
+  const blockMsg = !modeInfo.mode ? 'ยังไม่ได้ตั้งรูปแบบการประมวลผลเรียกเก็บ (ตัดยอดล่วงหน้า/ไม่ตัดยอดล่วงหน้า) — สั่งประมวลผลไม่ได้ กรุณาให้ผู้ดูแลตั้งค่า' : pState === 'cutoff' ? `งวด ${month} ${year} ตัดยอดแล้ว ประมวลผลเรียกเก็บซ้ำไม่ได้ ถ้าต้องการประมวลผลใหม่ ให้ผู้มีสิทธิ์ยกเลิกการตัดยอดก่อน` : pState === 'disk' ? `งวด ${month} ${year} ส่งแผ่นแล้ว ประมวลผลเรียกเก็บซ้ำได้เฉพาะก่อนส่งแผ่นเท่านั้น` : '';
   const run = () => {
-    if (!systems.length) {
-      onToast && onToast('กรุณาเลือกระบบงานที่จะประมวลผลอย่างน้อย 1 รายการ');
+    if (blockMsg) {
+      setBlockedShown(blockMsg);
+      onToast && onToast(blockMsg);
       return;
     }
+    if (!systems.length) {
+      const m = 'กรุณาเลือกระบบงานที่จะประมวลผลอย่างน้อย 1 รายการ';
+      setSelMsg(m);
+      onToast && onToast(m);
+      return;
+    }
+    setSelMsg('');
     setResult({
       at: new Date().toLocaleTimeString('th-TH', {
         hour: '2-digit',
@@ -562,11 +758,13 @@ function MonthlyCollectPage({
       }),
       count: systems.length
     });
+    setBlockedShown('');
+    moPeriodSet(pKey, 'collected');
     audit && audit.log && audit.log({
       action: 'process',
       module: 'ประมวลผลและจัดเก็บ — ประมวลผลเรียกเก็บ',
       target: `งวด ${year}/${month}`,
-      summary: `ประมวลผลเรียกเก็บประจำเดือน ${month} ${year} — ${systems.length} ระบบงาน · ${clearMode}`
+      summary: `ประมวลผลเรียกเก็บประจำเดือน ${month} ${year} — ${systems.length} ระบบงาน · ${clearMode} · รูปแบบ${modeInfo.mode}`
     });
     onToast && onToast(`ประมวลผลเรียกเก็บประจำเดือน ${month} ${year} เรียบร้อยแล้ว`);
   };
@@ -585,6 +783,7 @@ function MonthlyCollectPage({
     }), " ประมวล"), /*#__PURE__*/React.createElement("button", {
       className: "btn sm",
       onClick: () => {
+        setSelMsg('');
         setSystems([]);
         setResult(null);
       }
@@ -592,7 +791,56 @@ function MonthlyCollectPage({
       name: "refresh",
       size: 13
     }), " ล้างข้อมูล"))
-  }), result && /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement(MoDemoTag, null, /*#__PURE__*/React.createElement("span", null, "งวดสาธิตคือ ", MO_DEMO_PERIOD_MONTH, " ", MO_DEMO_PERIOD_YEAR), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "btn sm",
+    onClick: () => {
+      setBlockedShown('');
+      setYear(MO_DEMO_PERIOD_YEAR);
+      setMonth(MO_DEMO_PERIOD_MONTH);
+      setResult(null);
+    }
+  }, "ตั้งเป็นงวดสาธิต"), /*#__PURE__*/React.createElement(MoResetDemoBtn, {
+    onToast: onToast,
+    onDone: () => {
+      setResult(null);
+      setBlockedShown('');
+      setMoTick(t => t + 1);
+    }
+  })), blockedShown && blockedShown === blockMsg && /*#__PURE__*/React.createElement("div", {
+    className: "sr-error",
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 14
+  }), " ", blockMsg), selMsg && !systems.length && /*#__PURE__*/React.createElement("div", {
+    className: "sr-error",
+    role: "alert",
+    "data-testid": "mo-collect-selmsg",
+    style: {
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 14
+  }), " ", selMsg), /*#__PURE__*/React.createElement("div", {
+    className: "search-card",
+    style: {
+      marginBottom: 12,
+      padding: '12px 16px',
+      fontSize: 13,
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: '4px 24px'
+    }
+  }, /*#__PURE__*/React.createElement("span", null, "สถานะงวด ", /*#__PURE__*/React.createElement("b", null, month, " ", year), ": ", /*#__PURE__*/React.createElement("b", null, MO_PERIOD_LABEL[pState])), /*#__PURE__*/React.createElement("span", null, "รูปแบบประมวลผลที่มีผล: ", modeInfo.mode ? /*#__PURE__*/React.createElement("b", null, modeInfo.mode) : /*#__PURE__*/React.createElement("b", null, "ยังไม่ตั้งรูปแบบประมวลผลเรียกเก็บ"), modeInfo.isDefault && /*#__PURE__*/React.createElement("span", {
+    className: "muted",
+    style: {
+      fontSize: 12
+    }
+  }, " (ค่าตั้งต้นของทีม ยังไม่ได้รับการยืนยันจากสหกรณ์)"))), result && /*#__PURE__*/React.createElement("div", {
     className: "search-card",
     style: {
       marginBottom: 12,
@@ -612,24 +860,24 @@ function MonthlyCollectPage({
     title: "ประมวลผลประจำเดือน"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ประจำปี",
     w: 140
   }, /*#__PURE__*/React.createElement("input", {
     className: "cfg-input",
     value: year,
-    onChange: e => setYear(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+    onChange: e => { setYear(e.target.value); setBlockedShown(''); }
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ประจำเดือน",
     w: 170
   }, /*#__PURE__*/React.createElement("select", {
     className: "cfg-input",
     value: month,
-    onChange: e => setMonth(e.target.value)
+    onChange: e => { setMonth(e.target.value); setBlockedShown(''); }
   }, MO_MONTHS.map(m => /*#__PURE__*/React.createElement("option", {
     key: m,
     value: m
-  }, m)))), /*#__PURE__*/React.createElement(MoFld, {
+  }, m)))), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ใบเสร็จลงวันที่",
     w: 170
   }, /*#__PURE__*/React.createElement("input", {
@@ -637,7 +885,7 @@ function MonthlyCollectPage({
     type: "date",
     value: receiptDate,
     onChange: e => setReceiptDate(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ด/บ ถึงวันที่",
     w: 170
   }, /*#__PURE__*/React.createElement("input", {
@@ -653,7 +901,7 @@ function MonthlyCollectPage({
     hint: "ใส่ข้อมูลหรือช่วงข้อมูลที่ต้องการประมวลผลและคั่นด้วยเครื่องหมาย - หรือ , เช่น 11010, 11020, 11000 - 11020"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ช่วงข้อมูล",
     w: 240
   }, /*#__PURE__*/React.createElement("select", {
@@ -671,7 +919,7 @@ function MonthlyCollectPage({
     style: {
       marginTop: 10
     }
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ตามสังกัด",
     grow: true,
     w: 260
@@ -685,7 +933,7 @@ function MonthlyCollectPage({
     style: {
       marginTop: 10
     }
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ตามเลขสมาชิก",
     grow: true,
     w: 260
@@ -698,7 +946,12 @@ function MonthlyCollectPage({
     title: "ระบบงานที่จะประมวลผล",
     style: {
       marginTop: 12
-    }
+    },
+    actions: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "btn sm",
+      onClick: () => { setSelMsg(''); setSystems([...MO_COLLECT_SYSTEMS]); }
+    }, "เลือกทุกระบบงาน")
   }, /*#__PURE__*/React.createElement(MoCheckGrid, {
     items: MO_COLLECT_SYSTEMS,
     value: systems,
@@ -723,7 +976,7 @@ function MonthlyCollectPage({
     }
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "รูปแบบ",
     grow: true,
     w: 320
@@ -732,8 +985,8 @@ function MonthlyCollectPage({
     value: clearMode,
     onChange: e => setClearMode(e.target.value)
   }, /*#__PURE__*/React.createElement("option", {
-    value: "ล้างข้อมูลเดิมทั้งทั้งหมด"
-  }, "ล้างข้อมูลเดิมทั้งทั้งหมด"), /*#__PURE__*/React.createElement("option", {
+    value: "ล้างข้อมูลเดิมทั้งหมด"
+  }, "ล้างข้อมูลเดิมทั้งหมด"), /*#__PURE__*/React.createElement("option", {
     value: "ล้างข้อมูลตามประเภทรายการที่จะประมวล"
   }, "ล้างข้อมูลตามประเภทรายการที่จะประมวล"))))));
 }
@@ -756,12 +1009,18 @@ function MonthlyCutoffPage({
   const [byMember, setByMember] = useState('');
   const [systems, setSystems] = useState([]);
   const [result, setResult] = useState(null);
-  const toggle = s => setSystems(v => v.includes(s) ? v.filter(x => x !== s) : [...v, s]);
+  const [, setMoTick] = useState(0);
+  // ข้อความแดงค้างเมื่อยังไม่เลือกระบบงาน — ค้างจนผู้ใช้เปลี่ยนการเลือกหรือตัดยอดสำเร็จ
+  const [selMsg, setSelMsg] = useState('');
+  const toggle = s => { setSelMsg(''); setSystems(v => v.includes(s) ? v.filter(x => x !== s) : [...v, s]); };
   const run = () => {
     if (!systems.length) {
-      onToast && onToast('กรุณาเลือกระบบงานที่จะตัดยอดอย่างน้อย 1 รายการ');
+      const m = 'กรุณาเลือกระบบงานที่จะตัดยอดอย่างน้อย 1 รายการ';
+      setSelMsg(m);
+      onToast && onToast(m);
       return;
     }
+    setSelMsg('');
     setResult({
       at: new Date().toLocaleTimeString('th-TH', {
         hour: '2-digit',
@@ -775,6 +1034,8 @@ function MonthlyCutoffPage({
       target: `งวด ${year}/${month}`,
       summary: `ตัดยอดประจำเดือน ${month} ${year} — ${systems.length} ระบบงาน`
     });
+    // เรื่อง 5: ตัดยอดสำเร็จ → งวดนี้เป็น "ตัดยอดแล้ว" (ประมวลผลเรียกเก็บซ้ำไม่ได้ · AC-REQ-267-3 · REQ-285 ข้อ 1)
+    moPeriodSet(moPeriodKey(year, month), 'cutoff');
     onToast && onToast(`ประมวลผลตัดยอดประจำเดือน ${month} ${year} เรียบร้อยแล้ว`);
   };
   return /*#__PURE__*/React.createElement("div", {
@@ -792,6 +1053,7 @@ function MonthlyCutoffPage({
     }), " ประมวล"), /*#__PURE__*/React.createElement("button", {
       className: "btn sm",
       onClick: () => {
+        setSelMsg('');
         setSystems([]);
         setResult(null);
       }
@@ -799,7 +1061,31 @@ function MonthlyCutoffPage({
       name: "refresh",
       size: 13
     }), " ล้างข้อมูล"))
-  }), result && /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement(MoDemoTag, null, /*#__PURE__*/React.createElement("span", null, "งวดสาธิตคือ ", MO_DEMO_PERIOD_MONTH, " ", MO_DEMO_PERIOD_YEAR), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "btn sm",
+    onClick: () => {
+      setYear(MO_DEMO_PERIOD_YEAR);
+      setMonth(MO_DEMO_PERIOD_MONTH);
+      setResult(null);
+    }
+  }, "ตั้งเป็นงวดสาธิต"), /*#__PURE__*/React.createElement(MoResetDemoBtn, {
+    onToast: onToast,
+    onDone: () => {
+      setResult(null);
+      setMoTick(t => t + 1);
+    }
+  })), selMsg && !systems.length && /*#__PURE__*/React.createElement("div", {
+    className: "sr-error",
+    role: "alert",
+    "data-testid": "mo-cutoff-selmsg",
+    style: {
+      marginTop: 12
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 14
+  }), " ", selMsg), result && /*#__PURE__*/React.createElement("div", {
     className: "search-card",
     style: {
       marginBottom: 12,
@@ -819,14 +1105,14 @@ function MonthlyCutoffPage({
     title: "ตัดยอดประจำเดือน"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ประจำปี",
     w: 180
   }, /*#__PURE__*/React.createElement("input", {
     className: "cfg-input",
     value: year,
     onChange: e => setYear(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ประจำเดือน",
     w: 200
   }, /*#__PURE__*/React.createElement("select", {
@@ -844,7 +1130,7 @@ function MonthlyCutoffPage({
     hint: "ใส่ข้อมูลหรือช่วงข้อมูลที่ต้องการประมวลผลและคั่นด้วยเครื่องหมาย - หรือ , เช่น 11010, 11020, 11000 - 11020"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ช่วงข้อมูล",
     w: 240
   }, /*#__PURE__*/React.createElement("select", {
@@ -862,7 +1148,7 @@ function MonthlyCutoffPage({
     style: {
       marginTop: 10
     }
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ตามสังกัด",
     grow: true,
     w: 260
@@ -876,7 +1162,7 @@ function MonthlyCutoffPage({
     style: {
       marginTop: 10
     }
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ตามเลขสมาชิก",
     grow: true,
     w: 260
@@ -889,7 +1175,12 @@ function MonthlyCutoffPage({
     title: "ระบบงานที่จะตัดยอด",
     style: {
       marginTop: 12
-    }
+    },
+    actions: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "btn sm",
+      onClick: () => { setSelMsg(''); setSystems([...MO_CUTOFF_SYSTEMS]); }
+    }, "เลือกทุกระบบงาน")
   }, /*#__PURE__*/React.createElement(MoCheckGrid, {
     items: MO_CUTOFF_SYSTEMS,
     value: systems,
@@ -977,6 +1268,7 @@ function CollectDiskPage({
   const [groupCode, setGroupCode] = useState('');
   const [format, setFormat] = useState('');
   const [result, setResult] = useState(null); // { rows, share, loan, other, total, data }
+  const [, setMoTick] = useState(0);
   const [error, setError] = useState('');
   // แถบสถานะการประมวลผลแบบเดียวกับ ปันผล–เฉลี่ยคืน (DvJobBanner / useDvJob ใน 443-dividend.js)
   const dvJob = useDvJob(null);
@@ -1005,6 +1297,8 @@ function CollectDiskPage({
       target: `งวด ${period}`,
       summary: `ขึ้นแผ่นจัดเก็บ งวด ${period} · กลุ่ม ${groupCode} · ${format} · ${data.length} รหัส · ${moMoney(res.total)} บาท`
     });
+    // เรื่อง 5: ขึ้นแผ่นสำเร็จ → งวดนี้เป็น "ส่งแผ่นแล้ว" (REQ-285 ข้อ 1 `[ข้อเสนอ]` ประมวลผลเรียกเก็บซ้ำได้เฉพาะก่อนส่งแผ่น)
+    moPeriodSet(period, 'disk');
     onToast && onToast(`ประมวลผลขึ้นแผ่นจัดเก็บงวด ${period} เรียบร้อยแล้ว`);
   };
   const run = () => {
@@ -1090,7 +1384,20 @@ function CollectDiskPage({
       name: "check",
       size: 13
     }), " ประมวล")
-  }), error && /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement(MoDemoTag, null, /*#__PURE__*/React.createElement("span", null, "งวดสาธิตคือ ", MO_DEMO_PERIOD), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "btn sm",
+    disabled: dvJob.busy,
+    onClick: () => {
+      setPeriod(MO_DEMO_PERIOD);
+      setGroupCode(MO_DISK_GROUPS[7]);
+      setFormat(MO_DISK_FORMATS[0]);
+      setError('');
+    }
+  }, "เติมค่าสาธิตให้ครบ"), /*#__PURE__*/React.createElement(MoResetDemoBtn, {
+    onToast: onToast,
+    onDone: () => setMoTick(t => t + 1)
+  })), error &&/*#__PURE__*/React.createElement("div", {
     className: "sr-error",
     style: {
       marginBottom: 12
@@ -1102,14 +1409,14 @@ function CollectDiskPage({
     title: "ขึ้นแผ่นจัดเก็บ"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "งวด",
     w: 180
   }, /*#__PURE__*/React.createElement("input", {
     className: "cfg-input",
     value: period,
     onChange: e => setPeriod(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "วันที่ใบเสร็จ",
     w: 180
   }, /*#__PURE__*/React.createElement("input", {
@@ -1117,7 +1424,7 @@ function CollectDiskPage({
     type: "date",
     value: receiptDate,
     onChange: e => setReceiptDate(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "รหัสกลุ่มการขึ้นแผ่น",
     w: 220
   }, /*#__PURE__*/React.createElement("select", {
@@ -1132,7 +1439,7 @@ function CollectDiskPage({
   }, "\u2014 เลือก \u2014"), MO_DISK_GROUPS.map(g => /*#__PURE__*/React.createElement("option", {
     key: g,
     value: g
-  }, g)))), /*#__PURE__*/React.createElement(MoFld, {
+  }, g)))), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "รูปแบบรายการ",
     w: 260
   }, /*#__PURE__*/React.createElement("select", {
@@ -1171,39 +1478,39 @@ function CollectDiskPage({
     style: {
       marginTop: 10
     }
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "จำนวนรหัส",
     w: 150
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: window.fmt.money(result.rows, 0),
     num: true,
     mono: true
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "หุ้นรายเดือน",
     w: 170
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: moMoney(result.share),
     num: true,
     mono: true
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "หนี้เงินกู้",
     w: 170
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: moMoney(result.loan),
     num: true,
     mono: true
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "เรียกเก็บอื่นๆ",
     w: 160
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: moMoney(result.other),
     num: true,
     mono: true
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "รวมเรียกเก็บ",
     grow: true,
     w: 180
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: moMoney(result.total),
     num: true,
     mono: true
@@ -1249,6 +1556,20 @@ function CollectOtherPage({
     setRows(rs => [...rs, newRow()]);
   };
   const removeRow = i => setRows(rs => rs.filter((_, idx) => idx !== i));
+  // ข้อมูลสาธิต: เติมยอดเรียกเก็บตัวอย่าง 1 แถว (ต้องเลือกสมาชิกก่อน)
+  const fillDemo = () => {
+    if (!member) {
+      setError('กรุณาเลือกเลขสมาชิกก่อนเติมยอดสาธิต');
+      return;
+    }
+    setError('');
+    setRows([{
+      ...newRow(),
+      start: MO_DEMO_PERIOD,
+      detail: 'รายการสาธิต',
+      amount: 350
+    }]);
+  };
   const doSave = () => {
     if (!member) {
       setError('กรุณาระบุเลขสมาชิกก่อนบันทึก');
@@ -1301,7 +1622,11 @@ function CollectOtherPage({
       name: "refresh",
       size: 13
     }), " ล้างข้อมูล"))
-  }), error && /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement(MoDemoTag, null, /*#__PURE__*/React.createElement("span", null, "ลองเลขสมาชิก M-950101 / M-950102 / M-950103 แล้วกดปุ่มเติมยอดสาธิต"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "btn sm",
+    onClick: fillDemo
+  }, "เติมยอดสาธิต")), error && /*#__PURE__*/React.createElement("div", {
     className: "sr-error",
     style: {
       marginBottom: 12
@@ -1313,34 +1638,34 @@ function CollectOtherPage({
     title: "รายการเรียกเก็บอื่นๆ"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "เลขสมาชิก",
     w: 260,
     required: true
   }, /*#__PURE__*/React.createElement(MemberSearchField, {
     member: member,
     onPick: pickMember,
-    source: window.DN_MEMBERS,
+    source: moMembers(),
     title: "ค้นหาสมาชิก \u2014 รายการเรียกเก็บอื่นๆ"
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ชื่อสมาชิก",
     grow: true,
     w: 220
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: member ? member.name : '',
     placeholder: "(เลือกสมาชิก)"
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ประเภทสมาชิก",
     w: 160
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: member ? member.memberType : ''
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "หน่วยสมาชิก",
     grow: true,
     w: 220
-  }, /*#__PURE__*/React.createElement(MoRO, {
-    value: member ? `${member.departmentCode || ''} - ${member.department || ''}`.trim() : ''
-  }))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
+    value: member ? moUnit(member) : ''
+  }))),/*#__PURE__*/React.createElement("div", {
     className: "table-wrap",
     style: {
       marginTop: 12,
@@ -1483,6 +1808,9 @@ function CollectCutoffDiskPage({
   const [fileName, setFileName] = useState('');
   const [checked, setChecked] = useState(false);
   const [done, setDone] = useState(false);
+  const [, setMoTick] = useState(0);
+  // ข้อความแดงค้างเมื่อตรวจสอบ/ตัดยอดไม่ได้ — ค้างจนผู้ใช้เลือกไฟล์ใหม่หรือทำสำเร็จ
+  const [flowMsg, setFlowMsg] = useState('');
   const summary = checked ? [{
     label: 'หักได้เต็มจำนวน',
     rows: 1148,
@@ -1525,37 +1853,43 @@ function CollectCutoffDiskPage({
   });
   const detail = checked ? [{
     code: '046892',
-    name: 'นายศรัณย์พงษ์ อุปนันท์',
+    name: 'สมาชิกตัวอย่าง ก',
     db: 8420,
     disk: 8420,
     diff: 'ตรงกัน'
   }, {
     code: '049886',
-    name: 'นายอุทัย ตัดผ่อง',
+    name: 'สมาชิกตัวอย่าง ข',
     db: 6150,
     disk: 4200,
     diff: 'หักได้บางส่วน'
   }, {
     code: '051204',
-    name: 'นางสาวพรรณี ชูเกียรติ',
+    name: 'สมาชิกตัวอย่าง ค',
     db: 5230,
     disk: 0,
     diff: 'หักไม่ได้'
   }] : [];
   const doCheck = () => {
     if (!fileName) {
-      onToast && onToast('กรุณาเลือกไฟล์ .txt ที่ได้จากแผ่นจัดเก็บ');
+      const m = 'กรุณาเลือกไฟล์ .txt ที่ได้จากแผ่นจัดเก็บ';
+      setFlowMsg(m);
+      onToast && onToast(m);
       return;
     }
+    setFlowMsg('');
     setChecked(true);
     setDone(false);
     onToast && onToast(`ตรวจสอบไฟล์ ${fileName} เรียบร้อยแล้ว`);
   };
   const doCutoff = () => {
     if (!checked) {
-      onToast && onToast('กรุณาตรวจสอบข้อมูลก่อนตัดยอด');
+      const m = 'กรุณาตรวจสอบข้อมูลก่อนตัดยอด';
+      setFlowMsg(m);
+      onToast && onToast(m);
       return;
     }
+    setFlowMsg('');
     setDone(true);
     audit && audit.log && audit.log({
       action: 'process',
@@ -1563,6 +1897,8 @@ function CollectCutoffDiskPage({
       target: `งวด ${period}`,
       summary: `ตัดยอดเรียกเก็บจากแผ่น ${fileName} · ${totals.rows} รายการ · หักได้ ${moMoney(totals.deduct)} บาท`
     });
+    // เรื่อง 5: ตัดยอดจากแผ่นสำเร็จ → งวดนี้เป็น "ตัดยอดแล้ว" (ช่องงวดของหน้านี้รูป พ.ศ.+เดือน เช่น 256911)
+    moPeriodSet(period, 'cutoff');
     onToast && onToast('ตัดยอดเรียกเก็บจากแผ่นเรียบร้อยแล้ว');
   };
   return /*#__PURE__*/React.createElement("div", {
@@ -1584,7 +1920,36 @@ function CollectCutoffDiskPage({
       name: "check",
       size: 13
     }), " ตัดยอด"))
-  }), done && /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement(MoDemoTag, null, /*#__PURE__*/React.createElement("span", null, "ไม่มีไฟล์ในเครื่อง? กดใช้ไฟล์สาธิต แล้วกดตรวจสอบ → ตัดยอด"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "btn sm",
+    onClick: () => {
+      setPeriod(MO_DEMO_PERIOD);
+      setGroup('01 - ส่วนกลาง');
+      setFileName('CLT' + MO_DEMO_PERIOD + '_สอกสท.txt');
+      setFlowMsg('');
+      setChecked(false);
+      setDone(false);
+    }
+  }, "ใช้ไฟล์สาธิต"), /*#__PURE__*/React.createElement(MoResetDemoBtn, {
+    onToast: onToast,
+    onDone: () => {
+      setDone(false);
+      setFlowMsg('');
+      setMoTick(t => t + 1);
+    }
+  })), flowMsg && /*#__PURE__*/React.createElement("div", {
+    className: "sr-error",
+    role: "alert",
+    "data-testid": "mo-disk-flowmsg",
+    style: {
+      marginTop: 12,
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 14
+  }), " ", flowMsg), done && /*#__PURE__*/React.createElement("div", {
     className: "search-card",
     style: {
       marginBottom: 12,
@@ -1604,14 +1969,14 @@ function CollectCutoffDiskPage({
     title: "ข้อมูลที่จะตัดยอด"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ปี",
     w: 180
   }, /*#__PURE__*/React.createElement("input", {
     className: "cfg-input",
     value: period,
     onChange: e => setPeriod(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "กลุ่มข้อมูล",
     w: 240
   }, /*#__PURE__*/React.createElement("select", {
@@ -1626,7 +1991,7 @@ function CollectCutoffDiskPage({
     value: "02 - ภูมิภาค"
   }, "02 - ภูมิภาค"), /*#__PURE__*/React.createElement("option", {
     value: "03 - ลูกหนี้ตัวแทน"
-  }, "03 - ลูกหนี้ตัวแทน"))), /*#__PURE__*/React.createElement(MoFld, {
+  }, "03 - ลูกหนี้ตัวแทน"))), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "วันที่ผ่านรายการ",
     w: 180
   }, /*#__PURE__*/React.createElement("input", {
@@ -1634,7 +1999,7 @@ function CollectCutoffDiskPage({
     type: "date",
     value: postDate,
     onChange: e => setPostDate(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "เลือกไฟล์ .txt",
     grow: true,
     w: 240
@@ -1643,11 +2008,21 @@ function CollectCutoffDiskPage({
     type: "file",
     accept: ".txt",
     onChange: e => {
-      setFileName(e.target.files && e.target.files[0] ? e.target.files[0].name : '');
+      const picked = !!(e.target.files && e.target.files[0]);
+      setFileName(picked ? e.target.files[0].name : '');
+      if (picked) setFlowMsg(''); // ยกเลิกหน้าต่างเลือกไฟล์ (ไม่มีไฟล์) ไม่ล้างข้อความแดง
       setChecked(false);
       setDone(false);
     }
-  }))), /*#__PURE__*/React.createElement("div", {
+  }))), fileName && /*#__PURE__*/React.createElement("div", {
+    className: "muted",
+    style: {
+      fontSize: 12,
+      marginTop: 8
+    }
+  }, "ไฟล์ที่เลือก: ", /*#__PURE__*/React.createElement("b", {
+    className: "mono"
+  }, fileName)), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       gap: 24,
@@ -1669,17 +2044,17 @@ function CollectCutoffDiskPage({
     }
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "จำนวนรายการ",
     w: 220
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: checked ? window.fmt.money(totals.rows, 0) : '0',
     num: true,
     mono: true
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "จำนวนเงินส่งหัก",
     w: 240
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: moMoney(checked ? totals.collect : 0),
     num: true,
     mono: true
@@ -1959,7 +2334,7 @@ function ReceiptReturnPage({
       name: "print",
       size: 13
     }), " พิมพ์รายงานรายละเอียดสมาชิก"))
-  }), error && /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement(MoDemoTag, null, /*#__PURE__*/React.createElement("span", null, "ลองเลขสมาชิก M-950101 / M-950102 / M-950103 แล้วติ๊กคืนทั้งใบ หรือกรอกยอดคืนเอง")), error &&/*#__PURE__*/React.createElement("div", {
     className: "sr-error",
     style: {
       marginBottom: 12
@@ -1971,15 +2346,15 @@ function ReceiptReturnPage({
     title: "ข้อมูลใบปรับปรุง"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "เลขที่ใบปรับปรุง",
     w: 150
-  }, (savedNo ? /*#__PURE__*/React.createElement(MoRO, {
+  }, (savedNo ? /*#__PURE__*/React.createElement(PcMoRO, {
     value: savedNo,
     mono: true
   }) : /*#__PURE__*/React.createElement("div", {
     className: "icr-ro icr-auto"
-  }, "AUTO"))), /*#__PURE__*/React.createElement(MoFld, {
+  }, "AUTO"))), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "วันที่ใบปรับปรุง",
     w: 150
   }, /*#__PURE__*/React.createElement("input", {
@@ -1987,7 +2362,7 @@ function ReceiptReturnPage({
     type: "date",
     value: docDate,
     onChange: e => setDocDate(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "วันที่รายการ",
     w: 150
   }, /*#__PURE__*/React.createElement("input", {
@@ -1995,7 +2370,7 @@ function ReceiptReturnPage({
     type: "date",
     value: txnDate,
     onChange: e => setTxnDate(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ประเภทปรับปรุง",
     w: 140
   }, /*#__PURE__*/React.createElement("select", {
@@ -2013,33 +2388,33 @@ function ReceiptReturnPage({
     style: {
       marginTop: 10
     }
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ทะเบียนสมาชิก",
     w: 260,
     required: true
   }, /*#__PURE__*/React.createElement(MemberSearchField, {
     member: member,
     onPick: pickMember,
-    source: window.DN_MEMBERS,
+    source: moMembers(),
     title: "ค้นหาสมาชิก \u2014 คืนใบเสร็จ"
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ชื่อ-ชื่อสกุล",
     grow: true,
     w: 220
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: member ? member.name : '',
     placeholder: "(เลือกสมาชิก)"
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ประจำเดือน",
     w: 200
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: month
   }))), /*#__PURE__*/React.createElement("div", {
     className: "icr-strip",
     style: {
       marginTop: 10
     }
-  }, /*#__PURE__*/React.createElement(MoFld, {
+  }, /*#__PURE__*/React.createElement(PcMoFld, {
     label: "เหตุผลที่ปรับปรุง",
     w: 200
   }, /*#__PURE__*/React.createElement("select", {
@@ -2049,7 +2424,7 @@ function ReceiptReturnPage({
   }, MO_RETURN_REASONS.map(r => /*#__PURE__*/React.createElement("option", {
     key: r,
     value: r
-  }, r)))), /*#__PURE__*/React.createElement(MoFld, {
+  }, r)))), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "รายละเอียดเพิ่มเติม",
     grow: true,
     w: 260
@@ -2058,7 +2433,7 @@ function ReceiptReturnPage({
     value: reasonNote,
     disabled: !member,
     onChange: e => setReasonNote(e.target.value)
-  })), /*#__PURE__*/React.createElement(MoFld, {
+  })), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "คืนทั้งใบ",
     w: 120
   }, /*#__PURE__*/React.createElement("div", {
@@ -2072,10 +2447,10 @@ function ReceiptReturnPage({
     checked: wholeReceipt,
     disabled: !member,
     onChange: e => fillAll(e.target.checked)
-  }))), /*#__PURE__*/React.createElement(MoFld, {
+  }))), /*#__PURE__*/React.createElement(PcMoFld, {
     label: "ยอดคืนใบเสร็จ",
     w: 200
-  }, /*#__PURE__*/React.createElement(MoRO, {
+  }, /*#__PURE__*/React.createElement(PcMoRO, {
     value: moMoney(total),
     num: true,
     mono: true

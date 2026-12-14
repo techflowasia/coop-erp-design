@@ -48,7 +48,7 @@ const cmMoney = (n) => (window.fmt ? window.fmt.money(Number(n) || 0, 0) : Numbe
 const cmDate = (iso) => {
   if (!iso) return '—';
   const d = new Date(iso + 'T00:00:00');
-  return isNaN(d) ? iso : d.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' });
+  return isNaN(d) ? iso : (String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + (d.getFullYear() + 543));
 };
 const CM_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const cmPeriod = (ym) => { const [y, m] = String(ym).split('-'); return `${CM_MON[+m - 1]} ${+y + 543}`; };
@@ -164,13 +164,18 @@ function CremationMembersPage({ onToast }) {
   const [assocF, setAssocF] = useStateCM('all');
   const [statusF, setStatusF] = useStateCM('all');
   const [payF, setPayF] = useStateCM('all');
+  // ตัวกรองที่กำลังเลือก — กด "ค้นหา" ถึงจะนำไปใช้ · "รีเซ็ต" ล้างทั้งหมด
+  const [draft, setDraft] = useStateCM({ q: '', assocF: 'all', statusF: 'all', payF: 'all' });
+  const setDr = (k) => (e) => { const v = e.target.value; setDraft(d => ({ ...d, [k]: v })); };
+  const doSearch = () => { setQ(draft.q); setAssocF(draft.assocF); setStatusF(draft.statusF); setPayF(draft.payF); };
+  const doReset = () => { const z = { q: '', assocF: 'all', statusF: 'all', payF: 'all' }; setDraft(z); setQ(''); setAssocF('all'); setStatusF('all'); setPayF('all'); };
   const [openId, setOpenId] = useStateCM(null);
   const [modal, setModal] = useStateCM(null); // 'new' | 'bill' | 'export' | 'cfg' | {end: rec} | {approve: rec}
   const [okMsg, setOkMsg] = useStateCM(null);
 
   const assocOf = (id) => assocs.find(a => a.id === id);
   const update = (id, fn) => setRecords(rs => rs.map(r => r.id === id ? fn(r) : r));
-  const addHist = (r, text) => [...r.history, { date: workDate, text, by: CM_USER }];
+  const addHist = (r, text, changes) => [...r.history, { date: workDate, text, by: CM_USER, ...(changes ? { changes } : {}) }];
 
   const yr = workDate.slice(0, 4);
   const stats = useMemoCM(() => ({
@@ -274,13 +279,22 @@ function CremationMembersPage({ onToast }) {
   };
 
   const open = records.find(r => r.id === openId);
+  // Breadcrumb มาตรฐานเดียวกับระบบสินเชื่อ: หน้าหลัก › ชื่อเมนู › รายละเอียด
+  window.useBreadcrumb && window.useBreadcrumb(
+    window.crumb3 ? window.crumb3('สมาชิก สสอร. / สส.ชสอ.', open ? 'view' : 'list', () => setOpenId(null))
+                  : [{ label: 'สมาชิก สสอร. / สส.ชสอ.', current: true }],
+    [!!open, openId]);
 
   return (
     <div data-screen-label="สมาชิก สสอร. / สส.ชสอ.">
       {open ? (
         <CmDetail rec={open} assoc={assocOf(open.assoc)} workDate={workDate} onBack={() => setOpenId(null)} onToast={onToast}
           onApprove={() => setModal({ approve: open })} onEnd={() => setModal({ end: open })}
-          onSaveBens={(bens) => { update(open.id, r => ({ ...r, bens, history: addHist(r, 'แก้ไขผู้รับเงินสงเคราะห์') }));
+          onSaveBens={(bens) => { update(open.id, r => {
+            const fmtB = (bs) => (bs || []).map(b => `${b.name} (${b.relation} ${b.pct}%)`).join(', ') || '—';
+            const before = fmtB(r.bens), after = fmtB(bens);
+            return { ...r, bens, history: addHist(r, 'แก้ไขผู้รับเงินสงเคราะห์', before !== after ? [{ field: 'ผู้รับเงินสงเคราะห์', before, after }] : null) };
+          });
             log({ action: 'update', target: `${open.code} · ${open.name}`, summary: 'แก้ไขผู้รับเงินสงเคราะห์' }); onToast && onToast('บันทึกผู้รับเงินสงเคราะห์แล้ว'); }}
           onPay={(ym) => { update(open.id, r => ({ ...r, periods: r.periods.map(p => p.ym === ym ? { ...p, paid: p.amount, payDate: workDate, status: 'paid' } : p),
             history: addHist(r, `รับชำระงวด ${cmPeriod(ym)}`) })); onToast && onToast(`รับชำระงวด ${cmPeriod(ym)} แล้ว`); }}
@@ -296,7 +310,7 @@ function CremationMembersPage({ onToast }) {
             </div>
             <button className="btn sm" onClick={() => setModal('cfg')}><Icon name="cog" size={13} /> ตั้งค่าสมาคม</button>
             <button className="btn sm" onClick={() => setModal('export')}><Icon name="download" size={13} /> ส่งออกไฟล์ให้สมาคม</button>
-            <button className="btn sm dashed" onClick={() => setModal('bill')}><Icon name="upload" size={13} /> นำเข้าประกาศรายศพ</button>
+            <button className="btn sm" onClick={() => setModal('bill')}><Icon name="upload" size={13} /> นำเข้าประกาศรายศพ</button>
             <button className="btn primary sm" onClick={() => setModal('new')}><Icon name="plus" /> สมัครสมาชิกใหม่</button>
           </div>
 
@@ -307,28 +321,29 @@ function CremationMembersPage({ onToast }) {
             <div className="dxc-stat"><span className="k">พ้นสภาพ / เสียชีวิต ปี {+yr + 543}</span><span className="v mono">{stats.ended}</span></div>
           </div>
 
-          <div className="search-card">
-            <div className="toolbar" style={{ flexWrap: 'wrap' }}>
-              <div className="search" style={{ flex: '1 1 280px' }}>
+          <div className="search-card gcc-listcard" style={{ padding: 0, overflow: 'hidden' }}>
+            <div className="gcc-searchbar-row" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '14px 16px 12px', borderBottom: '1px solid #f0f0f0' }}>
+              <div className="gcc-search-input" style={{ flex: '0 1 340px', minWidth: 300 }}>
                 <Icon name="search" size={14} />
-                <input value={q} onChange={e => setQ(e.target.value)} placeholder="ค้นหาเลขสมาชิก, ชื่อ-สกุล, เลขบัตร, เลขสมาชิกสมาคม..." />
+                <input className="cfg-input" value={draft.q} onChange={setDr('q')} onKeyDown={(e) => { if (e.key === 'Enter') doSearch(); }} placeholder="ค้นหาเลขสมาชิก / ชื่อ-สกุล / เลขบัตร / เลขสมาชิกสมาคม" />
               </div>
-              <select className="filter-select" value={assocF} onChange={e => setAssocF(e.target.value)}>
+              <select className="cfg-input" style={{ width: 150 }} value={draft.assocF} onChange={setDr('assocF')} aria-label="สมาคม">
                 <option value="all">ทุกสมาคม</option>
                 {assocs.map(a => <option key={a.id} value={a.id}>{a.short}</option>)}
               </select>
-              <select className="filter-select" value={statusF} onChange={e => setStatusF(e.target.value)}>
+              <select className="cfg-input" style={{ width: 150 }} value={draft.statusF} onChange={setDr('statusF')} aria-label="สถานะ">
                 <option value="all">ทุกสถานะ</option>
                 {Object.entries(CM_STATUS).map(([k, s]) => <option key={k} value={k}>{s.l}</option>)}
                 <option value="arrears">ค้างชำระ</option>
               </select>
-              <select className="filter-select" value={payF} onChange={e => setPayF(e.target.value)}>
+              <select className="cfg-input" style={{ width: 190 }} value={draft.payF} onChange={setDr('payF')} aria-label="ช่องทางชำระ">
                 <option value="all">ทุกช่องทางชำระ</option>
                 {CM_PAY.map(p => <option key={p.v} value={p.v}>{p.l}</option>)}
               </select>
-              <span className="spacer" />
-              <span className="muted" style={{ fontSize: 12 }}>พบ <b style={{ color: 'var(--text)' }}>{rows.length}</b> รายการ</span>
+              <button type="button" className="btn primary" onClick={doSearch}>ค้นหา</button>
+              <button type="button" className="btn" onClick={doReset}>รีเซ็ต</button>
             </div>
+            <div style={{ padding: '16px 16px 0' }}>
             <div className="table-wrap"><div className="table-scroll">
               <table className="tbl" style={{ minWidth: 1080 }}>
                 <thead><tr>
@@ -368,6 +383,7 @@ function CremationMembersPage({ onToast }) {
                 </tbody>
               </table>
             </div></div>
+            </div>
           </div>
         </>
       )}
@@ -392,13 +408,14 @@ const CM_TABS = [
   { id: 'ben', label: 'ผู้รับเงินสงเคราะห์' },
   { id: 'pay', label: 'การชำระเงิน' },
   { id: 'doc', label: 'เอกสาร' },
-  { id: 'hist', label: 'ประวัติ' },
 ];
 
 function CmDetail({ rec, assoc, workDate, onBack, onApprove, onEnd, onSaveBens, onPay, onFiles, onToast }) {
   const [tab, setTab] = useStateCM('info');
   const [editBen, setEditBen] = useStateCM(null);
   const [dragOver, setDragOver] = useStateCM(false);
+  const [histOpen, setHistOpen] = useStateCM(false);
+  const [filePrev, setFilePrev] = useStateCM(null);
   const fileRef = useRefCM(null);
   const st = CM_STATUS[rec.status];
   const ended = ['lapsed', 'deceased'].includes(rec.status);
@@ -407,29 +424,65 @@ function CmDetail({ rec, assoc, workDate, onBack, onApprove, onEnd, onSaveBens, 
   const loanOk = rec.status === 'active';
   const benSum = (editBen || []).reduce((s, b) => s + (Number(b.pct) || 0), 0);
 
+  const lastH = rec.history[rec.history.length - 1];
+  const savedLabel = lastH && lastH.date
+    ? ((window.savedBadgeLabel && window.savedBadgeLabel(String(lastH.date))) || ('บันทึกล่าสุด: ' + cmDate(lastH.date))) : null;
   const addFiles = (list) => onFiles([...rec.files, ...Array.from(list).map(f => ({ name: f.name, size: Math.max(1, Math.round(f.size / 1024)) + ' KB' }))]);
 
   return (
-    <>
-      <div className="page-actions" style={{ flexWrap: 'wrap' }}>
-        <button className="btn sm" onClick={onBack}><Icon name="chevLeft" size={13} /> กลับ</button>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{rec.name}</h1>
-          <div className="muted" style={{ fontSize: 12, marginTop: 2 }}><span className="mono">{rec.code}</span> · {assoc.name}</div>
-        </div>
+    <div data-screen-label="หน้ารายละเอียดสมาชิก สสอร. / สส.ชสอ.">
+      {/* แถบบน — แบบเดียวกับหน้ารายละเอียดคำขอสินไหม (ปุ่มอยู่มุมขวาบน ไม่ลงแถบล่าง — ดู 412-MATCH.js NO_BAR) */}
+      <div className="page-actions">
+        <button className="btn sm" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
         <span className="spacer" />
-        {rec.status === 'approve' && <button className="btn primary sm" onClick={onApprove}><Icon name="check" /> บันทึกผลอนุมัติ</button>}
-        {!ended && <button className="btn danger sm" onClick={onEnd}>แจ้งพ้นสภาพ / เสียชีวิต</button>}
+        {editBen ? (
+          <>
+            <button className="btn sm" data-discard="1" onClick={() => setEditBen(null)}>ยกเลิก</button>
+            <button className="btn primary sm" disabled={benSum !== 100 || editBen.some(b => !b.name.trim())}
+              title={benSum !== 100 ? 'สัดส่วนผู้รับเงินต้องรวมเท่ากับ 100%' : ''}
+              onClick={() => { onSaveBens(editBen.map(b => ({ ...b, pct: Number(b.pct) }))); setEditBen(null); }}><Icon name="check" /> บันทึกข้อมูล</button>
+          </>
+        ) : (
+          <>
+            {savedLabel && <span className="saved-badge">{savedLabel}</span>}
+            <button className="btn sm" onClick={() => setHistOpen(true)}><Icon name="history" /> ประวัติ</button>
+            {!ended && <button className="btn danger sm" onClick={onEnd}>แจ้งพ้นสภาพ / เสียชีวิต</button>}
+            {rec.status === 'approve' && <button className="btn primary sm" onClick={onApprove}><Icon name="check" /> บันทึกผลอนุมัติ</button>}
+            {!ended && <button className="btn primary sm" onClick={() => setEditBen(rec.bens.map(b => ({ ...b })))}><Icon name="edit" /> แก้ไขข้อมูล</button>}
+          </>
+        )}
       </div>
 
-      <div className={"cr-sum-strip tone-" + (ended || arr > 0 ? 'bad' : rec.status === 'active' ? 'ok' : 'info')}>
-        <div className="cr-sum-cell"><span className="k">เลขสมาชิกสมาคม</span><span className="v mono">{rec.assocNo || '—'}</span></div>
-        <div className="cr-sum-cell"><span className="k">เริ่มคุ้มครอง</span><span className="v">{cmDate(rec.coverStart)}</span></div>
-        <div className="cr-sum-cell"><span className="k">เงินสงเคราะห์ล่วงหน้า</span><span className="v mono">฿{cmMoney(assoc.advance)}</span></div>
-        <div className="cr-sum-cell hl"><span className="k">ยอดค้างชำระ</span><span className="v mono">฿{cmMoney(arr)}</span></div>
-        <span className="spacer" />
-        {hit && <span className="pill bad">เข้าเกณฑ์พ้นสภาพ</span>}
-        <span className={"pill " + st.pill}>{st.l}</span>
+      {histOpen && (typeof LrqReqHistoryModal === 'function') && (
+        <LrqReqHistoryModal
+          title="ประวัติการทำรายการ — สมาชิก สสอร. / สส.ชสอ."
+          subtitle={rec.code + ' · ' + rec.name + ' — บันทึกทุกการเปลี่ยนแปลงเพื่อการตรวจสอบ'}
+          emptyText="ยังไม่มีประวัติการทำรายการ"
+          hist={cmHistRows(rec.history)}
+          onClose={() => setHistOpen(false)} />
+      )}
+      {filePrev && window.LaFilePreview && <window.LaFilePreview file={filePrev} onClose={() => setFilePrev(null)} />}
+
+      {/* หัวเรื่อง */}
+      <div className="search-card lt-head-card">
+        <div className="lt-head-main">
+          <div className="lt-head-ico"><Icon name="user" size={20} /></div>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h1 className="lt-head-title">{rec.name}</h1>
+            <div className="lt-head-meta">
+              <span className="mono">{rec.code}</span><span className="dot" />
+              <span>{assoc.name}</span>
+            </div>
+          </div>
+          {hit && <span className="pill bad" style={{ height: 24 }}>เข้าเกณฑ์พ้นสภาพ</span>}
+          <span className={"pill " + st.pill} style={{ height: 24 }}>{st.l}</span>
+        </div>
+        <div className="lt-head-dates">
+          <div className="lt-date"><span className="lt-date-k">เลขสมาชิกสมาคม</span><span className="lt-date-v mono">{rec.assocNo || '—'}</span></div>
+          <div className="lt-date"><span className="lt-date-k">เริ่มคุ้มครอง</span><span className="lt-date-v">{cmDate(rec.coverStart)}</span></div>
+          <div className="lt-date"><span className="lt-date-k">เงินสงเคราะห์ล่วงหน้า</span><span className="lt-date-v">฿ {cmMoney(assoc.advance)}</span></div>
+          <div className="lt-date"><span className="lt-date-k">ยอดค้างชำระ</span><span className="lt-date-v" style={{ color: arr > 0 ? 'var(--danger)' : undefined, fontWeight: arr > 0 ? 700 : undefined }}>{arr > 0 ? '฿ ' + cmMoney(arr) : '—'}</span></div>
+        </div>
       </div>
 
       <div className="search-card" style={{ padding: 0, overflow: 'hidden', marginTop: 12 }}>
@@ -448,7 +501,7 @@ function CmDetail({ rec, assoc, workDate, onBack, onApprove, onEnd, onSaveBens, 
                 <Row label="สังกัด" value={rec.dept} />
                 <Row label="สิทธิกู้ประเภทสามัญฌาปนกิจ" value={loanOk ? 'มีสิทธิ' : 'ไม่มีสิทธิ (ต้องอยู่ในสถานะคุ้มครอง)'} tone={loanOk ? 'ok' : 'bad'} />
               </div>
-              <div className="dxc-subhead" style={{ marginTop: 18 }}>การสมัคร</div>
+              <div className="section-head" style={{ marginTop: 22, marginBottom: 14 }}><span className="head-bar" /><h3>การสมัคร</h3></div>
               <div className="form-grid">
                 <Row label="สมาคม" value={assoc.short} />
                 <Row label="วันที่สมัคร" value={cmDate(rec.applyDate)} />
@@ -468,8 +521,8 @@ function CmDetail({ rec, assoc, workDate, onBack, onApprove, onEnd, onSaveBens, 
           {tab === 'ben' && (
             <>
               <div className="section-head" style={{ marginBottom: 12 }}><span className="head-bar" /><h3>ผู้รับเงินสงเคราะห์</h3>
-                <span className="spacer" />
-                {!editBen && !ended && <button className="btn sm" onClick={() => setEditBen(rec.bens.map(b => ({ ...b })))}><Icon name="edit" size={12} /> แก้ไข</button>}
+                <span className="spacer" style={{ flex: 1 }} />
+                {editBen && <button className="btn primary sm" onClick={() => setEditBen(bs => [...bs, { name: '', relation: 'บุตร', pct: '', citizenId: '' }])}><Icon name="plus" size={12} /> เพิ่มผู้รับเงิน</button>}
               </div>
               <div className="table-wrap"><table className="tbl">
                 <thead><tr><th style={{ width: 50 }}>ลำดับ</th><th>ชื่อ – นามสกุล</th><th>ความสัมพันธ์</th><th>เลขบัตรประชาชน</th><th className="num" style={{ width: 110 }}>สัดส่วน (%)</th>{editBen && <th style={{ width: 50 }}></th>}</tr></thead>
@@ -482,7 +535,7 @@ function CmDetail({ rec, assoc, workDate, onBack, onApprove, onEnd, onSaveBens, 
                         {['คู่สมรส', 'บุตร', 'บิดา', 'มารดา', 'พี่น้อง', 'อื่น ๆ'].map(o => <option key={o}>{o}</option>)}</select></td>
                       <td><input className="cfg-input mono" value={b.citizenId} onChange={e => setEditBen(bs => bs.map((x, j) => j === i ? { ...x, citizenId: e.target.value } : x))} /></td>
                       <td><input className="cfg-input mono" type="number" value={b.pct} onChange={e => setEditBen(bs => bs.map((x, j) => j === i ? { ...x, pct: e.target.value } : x))} style={{ textAlign: 'right' }} /></td>
-                      <td>{editBen.length > 1 && <button className="btn sm" style={cmBtnTrash} title="ลบรายการ" onClick={() => setEditBen(bs => bs.filter((_, j) => j !== i))}><Icon name="trash" size={13} /></button>}</td>
+                      <td>{editBen.length > 1 && <button className="btn act-del" title="ลบรายการ" onClick={() => setEditBen(bs => bs.filter((_, j) => j !== i))}><Icon name="trash" size={13} /></button>}</td>
                     </tr>
                   ) : (
                     <tr key={i}><td className="center">{i + 1}</td><td>{b.name}</td><td>{b.relation}</td><td className="mono">{b.citizenId || '—'}</td><td className="num mono">{b.pct}</td></tr>
@@ -490,12 +543,8 @@ function CmDetail({ rec, assoc, workDate, onBack, onApprove, onEnd, onSaveBens, 
                 </tbody>
               </table></div>
               {editBen && (
-                <div className="ct-actionbar" style={{ marginTop: 12 }}>
-                  <button className="btn sm dashed" onClick={() => setEditBen(bs => [...bs, { name: '', relation: 'บุตร', pct: '', citizenId: '' }])}><Icon name="plus" size={12} /> เพิ่มผู้รับเงิน</button>
-                  <span className="muted" style={{ fontSize: 'var(--font-xs)', flex: 1, color: benSum === 100 ? undefined : 'var(--danger)' }}>รวมสัดส่วน {benSum}% {benSum !== 100 && '— ต้องรวมเท่ากับ 100%'}</span>
-                  <button className="btn" onClick={() => setEditBen(null)}>ยกเลิก</button>
-                  <button className="btn primary" disabled={benSum !== 100 || editBen.some(b => !b.name.trim())}
-                    onClick={() => { onSaveBens(editBen.map(b => ({ ...b, pct: Number(b.pct) }))); setEditBen(null); }}><Icon name="check" /> บันทึก</button>
+                <div className="muted" style={{ fontSize: 'var(--font-xs)', marginTop: 10, color: benSum === 100 ? undefined : 'var(--danger)' }}>
+                  รวมสัดส่วน {benSum}% {benSum !== 100 && '— ต้องรวมเท่ากับ 100%'}
                 </div>
               )}
             </>
@@ -530,41 +579,44 @@ function CmDetail({ rec, assoc, workDate, onBack, onApprove, onEnd, onSaveBens, 
             <>
               <div className="section-head" style={{ marginBottom: 12 }}><span className="head-bar" /><h3>เอกสารประกอบการสมัคร</h3>
                 <span className="muted" style={{ fontSize: 11.5, marginLeft: 'auto' }}>{rec.files.length} ไฟล์</span></div>
-              <div className="lrq-dropzone" style={{ cursor: 'pointer', ...(dragOver ? { borderColor: 'var(--primary)', background: 'var(--brand-100, #EAFEF2)' } : null) }}
-                onClick={() => fileRef.current && fileRef.current.click()}
+              {/* ชุดเดียวกับหน้าบันทึกหลักทรัพย์ — กล่องอัปโหลด svr-drop + แถวไฟล์ LcFileRow */}
+              <label className="lrq-lbl">อัปโหลดเอกสาร</label>
+              <div className="svr-drop" onClick={() => fileRef.current && fileRef.current.click()}
                 onDragOver={(e) => { e.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)}
-                onDrop={(e) => { e.preventDefault(); setDragOver(false); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); }}>
-                <Icon name="upload" size={16} /><span>คลิก หรือ ลากไฟล์มาที่นี่ เพื่ออัปโหลด</span>
+                onDrop={(e) => { e.preventDefault(); setDragOver(false); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); }}
+                style={dragOver ? { borderColor: 'var(--primary)', background: 'var(--brand-soft, #eafef2)', color: 'var(--primary)' } : undefined}>
+                <Icon name="upload" size={18} /> คลิก หรือ ลากไฟล์มาที่นี่ เพื่ออัปโหลด
                 <input ref={fileRef} type="file" multiple hidden onChange={(e) => { if (e.target.files.length) addFiles(e.target.files); e.target.value = ''; }} />
               </div>
               {rec.files.length > 0 && (
                 <div className="lrq-filelist">
                   {rec.files.map((fl, i) => (
-                    <div key={i} className="lrq-file">
-                      <span className="lrq-file-ico"><Icon name="attach" size={14} /></span>
-                      <span className="lrq-file-name">{fl.name}</span><span className="lrq-file-size muted">{fl.size}</span>
-                      <button className="lrq-eyebtn lrq-eyebtn-g" style={cmBtnEye} title="ดูข้อมูล" onClick={() => onToast && onToast('เปิดไฟล์ ' + fl.name)}><Icon name="eye" size={14} /></button>
-                      <button className="btn sm" style={cmBtnTrash} title="ลบรายการ" onClick={() => onFiles(rec.files.filter((_, j) => j !== i))}><Icon name="trash" size={13} /></button>
-                    </div>
+                    <window.LcFileRow key={i} file={fl}
+                      onView={() => { if (fl.url) window.open(fl.url, '_blank'); else if (window.LaFilePreview) setFilePrev(fl); else onToast && onToast('เปิดไฟล์ ' + fl.name); }}
+                      onDel={() => onFiles(rec.files.filter((_, j) => j !== i))} />
                   ))}
                 </div>
               )}
             </>
           )}
 
-          {tab === 'hist' && (
-            <>
-              <div className="section-head" style={{ marginBottom: 12 }}><span className="head-bar" /><h3>ประวัติการเปลี่ยนแปลง</h3></div>
-              <div className="table-wrap"><table className="tbl">
-                <thead><tr><th style={{ width: 140 }}>วันที่</th><th>รายการ</th><th style={{ width: 180 }}>ผู้ดำเนินการ</th></tr></thead>
-                <tbody>{rec.history.slice().reverse().map((h, i) => <tr key={i}><td>{cmDate(h.date)}</td><td>{h.text}</td><td>{h.by}</td></tr>)}</tbody>
-              </table></div>
-            </>
-          )}
         </div>
       </div>
-    </>
+    </div>
   );
+}
+
+// ── ประวัติของสมาชิก → รูปแบบเดียวกับประวัติระบบสินเชื่อ (LrqReqHistoryModal) · ล่าสุดอยู่บน ──
+function cmHistRows(history) {
+  return (history || []).map((h, i) => {
+    const t = h.text || '';
+    const kind = i === 0 ? { action: 'create', label: 'สร้างข้อมูล' }
+      : /สมาคมอนุมัติ/.test(t) ? { action: 'approve', label: 'บันทึกผลอนุมัติ' }
+      : /พ้นสภาพ|เสียชีวิต/.test(t) ? { action: 'reject', label: 'แจ้งพ้นสภาพ / เสียชีวิต' }
+      : /รับชำระ/.test(t) ? { action: 'save', label: 'รับชำระเงิน' }
+      : { action: 'edit', label: 'แก้ไขข้อมูล' };
+    return { ...kind, ts: h.date, summary: t, user: h.by, changes: h.changes };
+  }).reverse();
 }
 
 // ─── Modal shell ────────────────────────────────────────────────────
@@ -638,7 +690,11 @@ function CmNewModal({ assocs, records, workDate, onClose, onSave }) {
         <CmField label="เงินสงเคราะห์ล่วงหน้า (บาท)" hint="(ตามสมาคม)"><input className="cfg-input mono sr-auto" value={cmMoney(a.advance)} readOnly /></CmField>
       </div>
 
-      <div className="dxc-subhead" style={{ marginTop: 18 }}>ผู้รับเงินสงเคราะห์</div>
+      <div className="dxc-subhead" style={{ marginTop: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span>ผู้รับเงินสงเคราะห์</span>
+        <span style={{ flex: 1 }} />
+        <button className="btn primary sm" onClick={() => setBens(bs => [...bs, { name: '', relation: 'บุตร', pct: '', citizenId: '' }])}><Icon name="plus" size={12} /> เพิ่มผู้รับเงิน</button>
+      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {bens.map((b, i) => (
           <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) 90px 28px', gap: 8, alignItems: 'center' }}>
@@ -648,13 +704,10 @@ function CmNewModal({ assocs, records, workDate, onClose, onSave }) {
             </select>
             <input className="cfg-input mono" placeholder="เลขบัตรประชาชน" value={b.citizenId} onChange={e => setBen(i, 'citizenId', e.target.value)} />
             <input className="cfg-input mono" type="number" placeholder="%" value={b.pct} onChange={e => setBen(i, 'pct', e.target.value)} style={{ textAlign: 'right' }} />
-            {bens.length > 1 ? <button className="btn sm" style={cmBtnTrash} title="ลบรายการ" onClick={() => setBens(bs => bs.filter((_, j) => j !== i))}><Icon name="trash" size={13} /></button> : <span />}
+            {bens.length > 1 ? <button className="btn act-del" title="ลบรายการ" onClick={() => setBens(bs => bs.filter((_, j) => j !== i))}><Icon name="trash" size={13} /></button> : <span />}
           </div>
         ))}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button className="btn sm dashed" onClick={() => setBens(bs => [...bs, { name: '', relation: 'บุตร', pct: '', citizenId: '' }])}><Icon name="plus" size={12} /> เพิ่มผู้รับเงิน</button>
-          <span className="muted" style={{ fontSize: 'var(--font-xs)' }}>รวมสัดส่วน {pctSum}%</span>
-        </div>
+        <div className="muted" style={{ fontSize: 'var(--font-xs)' }}>รวมสัดส่วน {pctSum}%</div>
         {err('bens') && <div className="mf-err"><Icon name="info" size={11} /> {errs.bens}</div>}
       </div>
 

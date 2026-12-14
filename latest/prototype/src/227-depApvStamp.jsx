@@ -318,6 +318,9 @@ function DepApprovePage({ onToast }) {
             </h2>
             <div className="muted" style={{ fontSize: 12 }}><span className="mono">{r.id}</span> · ขอโดย {r.reqBy} ({r.reqTerm}) · {r.reqDate} น.</div>
           </div>
+          {window.EbDocHistBtn && <window.EbDocHistBtn t="ประวัติคำขออนุมัติ" doc={r.id} label={r.id + ' · ' + r.accNo}
+            m={['อนุมัติทำรายการ', 'ธุรกรรมเคาน์เตอร์', 'ขออนุมัติถอนเงินเกินวงเงิน', 'ขอปลดล็อกบัญชีไม่เคลื่อนไหว', 'เปิดบัญชี', 'อายัดบัญชี', 'ขออนุมัติถอนหลายยอดเกินวงเงิน']}
+            ds={[[0, '09:30', 'submit', '@', 'ส่งคำขออนุมัติ' + (r.kind || '')]]} />}
           <button className="close-btn" onClick={() => { setViewRow(null); setRejecting(false); }} aria-label="ปิด"><Icon name="close" /></button>
         </div>
         <div className="modal-body apv-detail" style={{ overflowY: 'auto', minHeight: 0 }}>
@@ -354,6 +357,16 @@ function DepApprovePage({ onToast }) {
               <div className="dpc-kv" style={{ gridColumn: '1 / -1' }}><span>เงื่อนไขการถอน</span><b style={{ whiteSpace: 'pre-line' }}>{acc.withdrawCond}</b></div>
             )}
           </div>
+
+          {r._frz && (() => {
+            const seen = {}, fl = [];
+            r.frz.forEach(({ e }) => ((r._frz === 'release' ? (e.releasePending || {}).files : e.files) || []).forEach(f => {
+              const id = f.id || f.name; if (!seen[id]) { seen[id] = 1; fl.push(f); } }));
+            return <>
+              <div className="apv-sec-t">เอกสารแนบ{fl.length ? ' (' + fl.length + ')' : ''}</div>
+              <window.ErpAttach files={fl} readOnly onToast={onToast} emptyText="ไม่มีเอกสารแนบ" />
+            </>;
+          })()}
 
           <div className="apv-sec-t">รายการเคลื่อนไหวล่าสุด</div>
           <div className="table-wrap"><table className="tbl">
@@ -416,18 +429,27 @@ function DepApprovePage({ onToast }) {
         </button>
       </div>
 
-      <div className="search-card" style={{ marginBottom: 12, display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr) auto auto', gap: 8, alignItems: 'center' }}>
-        <div className="dep-input" style={{ height: 32, minHeight: 32, boxSizing: 'border-box', background: '#fff', minWidth: 0, margin: 0, padding: '0 10px', borderRadius: 2 }}>
-          <Icon name="search" size={14} />
-          <input value={qD} onChange={(e) => setQD(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { setQ(qD); setK(kD); } }}
-                 placeholder="ค้นหารหัสรายการ / เลขที่บัญชี / ชื่อบัญชี / ผู้ขออนุมัติ" />
+      <div className="search-card" style={{ marginBottom: 12 }}>
+        <div className="toolbar" style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', padding: 0, border: 0, background: 'transparent', margin: 0, minHeight: 0 }}>
+        <div>
+          <label className="lt-modal-label">ค้นหา</label>
+          <div className="search" style={{ width: 340, maxWidth: '100%', height: 32, boxSizing: 'border-box' }}>
+            <Icon name="search" size={14} />
+            <input value={qD} onChange={(e) => setQD(e.target.value)} style={{ height: 30, width: '100%', minWidth: 0 }}
+                   onKeyDown={(e) => { if (e.key === 'Enter') { setQ(qD); setK(kD); } }}
+                   placeholder="รหัสรายการ / เลขที่บัญชี / ชื่อบัญชี / ผู้ขอ" />
+          </div>
         </div>
-        <select className="cfg-input" style={{ height: 32, minHeight: 32, boxSizing: 'border-box', margin: 0 }} value={kD} onChange={(e) => setKD(e.target.value)}>
-          <option value="">ทุกประเภทรายการ</option>
-          {kinds.map(x => <option key={x} value={x}>{x}</option>)}
-        </select>
-        <button className="btn primary" style={{ height: 32 }} onClick={() => { setQ(qD); setK(kD); }}>ค้นหา</button>
-        <button className="btn" style={{ height: 32 }} onClick={() => { setQD(''); setKD(''); setQ(''); setK(''); }}>รีเซ็ต</button>
+        <div>
+          <label className="lt-modal-label">ประเภทรายการ</label>
+          <select className="cfg-input" style={{ width: 200, height: 32, minHeight: 32, boxSizing: 'border-box', margin: 0 }} value={kD} onChange={(e) => setKD(e.target.value)}>
+            <option value="">ทุกประเภทรายการ</option>
+            {kinds.map(x => <option key={x} value={x}>{x}</option>)}
+          </select>
+        </div>
+        <button className="btn primary" onClick={() => { setQ(qD); setK(kD); }}>ค้นหา</button>
+        <button className="btn" onClick={() => { setQD(''); setKD(''); setQ(''); setK(''); }}>รีเซ็ต</button>
+        </div>
       </div>
 
       <div className="search-card dat-section" style={{ marginTop: 0 }}>

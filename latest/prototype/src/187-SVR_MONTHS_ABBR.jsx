@@ -4,8 +4,25 @@
 //  ใช้ฟอร์มหลักทรัพย์ร่วมกับเมนูบันทึกหลักทรัพย์ (window.LcForm)
 // ════════════════════════════════════════════════════════════════════
 
+// ── ข้อมูลตัวอย่าง: ประวัติการบันทึกผลสำรวจ (เฉพาะงานในหน้าสำรวจหลักทรัพย์) ──
+window.SVR_HIST_SEED = {
+  'M-058241': [
+    { action: 'draft', ts: '2026-04-24T16:40', user: 'ประเสริฐ วงศ์ดี · หัวหน้าฝ่ายสินเชื่อ',
+      summary: 'บันทึกแบบร่างผลสำรวจ — โฉนดเลขที่ 1180 (ยังไม่ประเมินราคาสหกรณ์)' },
+    { action: 'save', ts: '2026-04-16T15:20', user: 'มาลี สุขใจ · เจ้าหน้าที่สินเชื่อ',
+      summary: 'บันทึกผลสำรวจ — ห้องชุด 18/305',
+      changes: [{ field: 'สรุปราคาประเมิน (บาท)', before: '—', after: '2,425,000.00' }] },
+    { action: 'update', label: 'แก้ไขผลสำรวจ', ts: '2026-04-11T11:05', user: 'วินัย ตรงเวลา · เจ้าหน้าที่สินเชื่อ',
+      summary: 'แก้ไขผลสำรวจ — โฉนดเลขที่ 12345',
+      changes: [{ field: 'ราคาประเมินสหกรณ์', before: '2,100,000.00', after: '2,187,000.00' },
+                { field: 'สรุปราคาประเมิน', before: '2,100,000.00', after: '2,187,000.00' }] },
+    { action: 'save', ts: '2026-04-10T16:30', user: 'วินัย ตรงเวลา · เจ้าหน้าที่สินเชื่อ',
+      summary: 'บันทึกผลสำรวจ 3 รายการ — โฉนดเลขที่ 12345 · โฉนดเลขที่ 12346 · สิ่งปลูกสร้าง BD-67-00204',
+      changes: [{ field: 'สรุปราคาประเมิน (รวม)', before: '—', after: '5,811,000.00' }] },
+  ],
+};
 const SVR_MONTHS_ABBR = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-const svrDate = (iso) => { if (!iso) return '—'; const [y, m, d] = iso.split('-').map(Number); return `${d} ${SVR_MONTHS_ABBR[m - 1]}${String(y + 543).slice(-2)}`; };
+const svrDate = (iso) => { if (!iso) return '—'; const [y, m, d] = iso.split('-').map(Number); const p = (n) => String(n).padStart(2, '0'); return `${p(d)}/${p(m)}/${y + 543}`; };   // dd/mm/yyyy (พ.ศ.)
 
 // ── ส่วน "สรุปข้อมูลออกสำรวจ" (เอกสาร/ภาพ/บันทึก) ต่อท้ายฟอร์มหลักทรัพย์ ──
 function SvrSurveySection({ rec, set, index }) {
@@ -13,7 +30,7 @@ function SvrSurveySection({ rec, set, index }) {
   const images = rec.svImages || [];
   const fileRef = React.useRef(null);
   const imgRef = React.useRef(null);
-  const addDocs = (files) => set('svDocs', [...docs, ...Array.from(files).map(f => f.name)]);
+  const addDocs = (files) => set('svDocs', [...docs, ...Array.from(files).map(f => ({ name: f.name, size: window.lcFileSize ? window.lcFileSize(f.size) : '' }))]);
   const addImages = (files) => set('svImages', [...images, ...Array.from(files).map(f => ({ name: f.name, cap: '' }))]);
   const setCap = (i, v) => set('svImages', images.map((im, j) => j === i ? { ...im, cap: v } : im));
   const delImage = (i) => set('svImages', images.filter((_, j) => j !== i));
@@ -33,15 +50,8 @@ function SvrSurveySection({ rec, set, index }) {
         <input ref={fileRef} type="file" multiple hidden onChange={e => e.target.files.length && addDocs(e.target.files)} />
       </div>
       {docs.length > 0 && (
-        <div className="svr-doclist">
-          {docs.map((d, i) => (
-            <div key={i} className="svr-docrow">
-              <span className="svr-docname"><Icon name="attach" size={13} /> {d}</span>
-              <span className="spacer" />
-              <button className="lrq-eyebtn act-view" title="ดูเอกสาร"><Icon name="eye" size={14} /></button>
-              <button className="lrq-delbtn act-del" title="ลบเอกสาร" onClick={() => delDoc(i)}><Icon name="trash" size={13} /></button>
-            </div>
-          ))}
+        <div className="lrq-filelist">
+          {docs.map((d, i) => <window.LcFileRow key={i} file={d} onDel={() => delDoc(i)} />)}
         </div>
       )}
 
@@ -197,22 +207,13 @@ function SurveyResultPage({ onToast }) {
     const entries = (audit && audit.entries) || window.AUDIT_SEED || [];
     const logged = entries
       .filter(e => e.module === 'สินเชื่อ — สำรวจหลักทรัพย์' && (!member || String(e.target || '').indexOf(member.code) >= 0));
-    // ไทม์ไลน์จากนัดหมาย/ผลสำรวจของสมาชิก (เมื่อยังไม่มีรายการใน Audit Trail)
-    const derived = (member ? targets : []).map((t) => {
-      const ap = t.appt || {};
-      const res = t.result || {};
-      const done = !!(res.svSurveyDate || res.svOfficer || t.result);
-      return {
-        action: done ? 'update' : 'create',
-        ts: (res.svSurveyDate || ap.date || '') + 'T' + (res.svTime || ap.time || '09:00'),
-        user: res.svOfficer || ap.officer || 'เจ้าหน้าที่สินเชื่อ',
-        summary: (done ? 'บันทึกผลออกสำรวจ — ' : 'นัดหมายออกสำรวจ — ') + (ap.assetTitle || ''),
-        changes: done && res.summaryPrice
-          ? [{ field: 'สรุปราคาประเมิน (บาท)', before: '—', after: res.summaryPrice }]
-          : null,
-      };
-    });
-    return (logged.length ? logged : derived)
+    // ประวัติเฉพาะการทำงานในหน้าสำรวจหลักทรัพย์ (ไม่ดึงรายการนัดหมายมาปน — นัดหมายมีประวัติของเมนูนัดหมายแล้ว)
+    const fromLog = logged.map(e => ({
+      ...e,
+      action: /แบบร่าง/.test(e.summary || '') ? 'draft' : (e.action === 'update' && /บันทึกผลสำรวจ/.test(e.summary || '') ? 'save' : e.action),
+    }));
+    const demo = (member && window.SVR_HIST_SEED && window.SVR_HIST_SEED[member.code]) || [];
+    return [...fromLog, ...demo]
       .slice().sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
   }, [audit, member, targets]);
 
@@ -326,7 +327,7 @@ function SurveyResultPage({ onToast }) {
         </div>
       ) : editing ? (
         <>
-          <LcForm rec={editing.rec} onChange={updateRec} memberCollaterals={window.lcOf(member.code)} onToast={onToast} />
+          <LcForm rec={editing.rec} onChange={updateRec} memberCollaterals={window.lcOf(member.code)} onToast={onToast} readOnlyDocs />
           <SvrSurveySection rec={editing.rec} set={(k, v) => updateRec({ ...editing.rec, [k]: v })} index={editing.index} />
         </>
       ) : (
@@ -360,6 +361,8 @@ function SurveyResultPage({ onToast }) {
       {histOpen && member && (
         <LrqReqHistoryModal hist={svrHistory} reqNo={member.code} memberName={member.name}
                             title="ประวัติการทำรายการ — สำรวจหลักทรัพย์"
+                            emptyText="ยังไม่มีประวัติการบันทึกผลสำรวจ"
+                            footNote="ดูประวัตินัดหมายได้ที่เมนูนัดหมายออกสำรวจหลักทรัพย์"
                             onClose={() => setHistOpen(false)} />
       )}
     </div>

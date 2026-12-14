@@ -27,9 +27,10 @@ const epMemberByCid = (d) => {
   return (window.DEP_TXN_MEMBERS || []).find(m => m.citizenId && dig(m.citizenId) === d)
       || (window.MEMBERS_LIST || []).find(m => m.citizenId && dig(m.citizenId) === d) || null;
 };
-// บัญชีเงินฝากที่ผูกกับบุคคลนี้ (เจ้าของบัญชี / ผู้ฝากร่วม)
+// บัญชีเงินฝากที่ผูกกับบุคคลนี้ (เจ้าของบัญชี / ผู้ฝากร่วม) — รวมบัญชีที่ปิดแล้ว
+//  เคยมีบัญชีแม้ปิดไปแล้ว = ลบไม่ได้ (ประวัติบัญชี/หนังสือรับรองภาษียังอ้างชื่อนี้) → แก้ไขข้อมูลแทน
 const epLinkedAccounts = (p) => (window.depTxnLoadAccounts ? window.depTxnLoadAccounts() : [])
-  .filter(a => a.status !== 'closed' && (a.member === p.code || a.extId === p.code || (a.joints || []).some(j => j && (j.ref === p.code || j.code === p.code))));
+  .filter(a => (a.member === p.code || a.extId === p.code || (a.joints || []).some(j => j && (j.ref === p.code || j.code === p.code))));
 const epActive = (p) => !p.status || p.status === 'ใช้งาน';
 // เพิ่มบุคคลภายนอก — ใช้ร่วมกันทั้งเมนูนี้และหน้าเปิดบัญชี (ออกรหัส · สถานะ · ผู้สร้าง · ที่มา · Audit Log เหมือนกัน)
 const EP_SOURCE = { menu: 'เมนูเพิ่มแก้ไขบุคคลภายนอก', open: 'หน้าเปิดบัญชีเงินฝาก' };
@@ -57,6 +58,24 @@ function EpField({ label, required, span, children }) {
     </div>
   );
 }
+
+// ── ส่วนประกอบฟอร์มบุคคลภายนอก (ประกาศนอก component เพื่อไม่ให้ช่องกรอกหลุดโฟกัสตอนพิมพ์) ──
+// แถวฟอร์ม (กำหนดจำนวนคอลัมน์เอง) · ช่อง (ข้อความแจ้งใต้ช่อง) · หัวข้อส่วน (แถบเขียวด้านซ้าย)
+const EpRow = ({ cols, children }) => <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '12px 14px', marginBottom: 12 }}>{children}</div>;
+const EpF = ({ k, label, required, err, hint, children }) => (
+  <div className="bud-fld" data-ep={k} style={{ minWidth: 0 }}>
+    <label className="lt-modal-label">{label}{required && <span className="cfg-required"> *</span>}</label>
+    {children}
+    {err ? <div className="cfg-error">{err}</div> : hint ? <div className="cfg-hint">{hint}</div> : null}
+  </div>
+);
+const EpSec = ({ title, sub, first }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: first ? '0 0 12px' : '6px 0 12px' }}>
+    <span style={{ display: 'inline-block', width: 3, height: 14, borderRadius: 2, background: 'var(--primary)', flexShrink: 0 }} />
+    <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{title}</span>
+    {sub && <span className="muted" style={{ fontSize: 11, fontWeight: 400 }}>{sub}</span>}
+  </div>
+);
 
 // ════════════════════════════════════════════════════════════════════
 //  Add / edit modal
@@ -122,23 +141,41 @@ function ExtPersonModal({ mode, draft0, existing, onClose, onSubmit, lockKind = 
   // เลือกตำบล → เติมรหัสไปรษณีย์ (ตำบลที่มีหลายรหัส เติมรหัสแรก แก้เองได้)
   const onTambon = (v) => { setTambon(v); const hit = tbRows.find(r => r[0] === v); if (hit) setZip(hit[1]); };
 
+  // ── ตรวจข้อมูล: แจ้งใต้ช่องที่ผิด + เลื่อนไปช่องแรกที่ผิด ──
+  const [errs, setErrs] = useState({});
+  const clr = (k) => { if (errs[k]) setErrs(o => { const n = { ...o }; delete n[k]; return n; }); setError(''); };
+  const bodyRef = React.useRef(null);
   const submit = (e) => {
     e.preventDefault();
+    const er = {};
     if (kind === 'person') {
-      if (!firstName.trim()) { setError('กรุณาระบุชื่อ'); return; }
-      if (!lastName.trim())  { setError('กรุณาระบุนามสกุล'); return; }
+      if (!firstName.trim()) er.firstName = 'กรุณาระบุชื่อ';
+      if (!lastName.trim()) er.lastName = 'กรุณาระบุนามสกุล';
+      if (!citizenId.trim()) er.citizenId = 'กรุณาระบุเลขที่บัตรประชาชน';
     } else {
-      if (!orgName.trim())   { setError('กรุณาระบุชื่อนิติบุคคล'); return; }
+      if (!orgName.trim()) er.orgName = 'กรุณาระบุชื่อนิติบุคคล';
+      if (!citizenId.trim() && !taxId.trim()) er.citizenId = 'ระบุเลขทะเบียนนิติบุคคล หรือเลขที่ผู้เสียภาษี อย่างน้อย 1 ช่อง';
     }
-    // ข้อมูลยืนยันตัวตน (KYC) — บุคคล: เลขบัตรประชาชน · นิติบุคคล: เลขทะเบียนหรือเลขผู้เสียภาษี (อย่างน้อย 1)
-    if (kind === 'person' && !citizenId.trim()) { setError('กรุณาระบุเลขที่บัตรประชาชน'); return; }
-    if (kind === 'juristic' && !citizenId.trim() && !taxId.trim()) { setError('กรุณาระบุเลขทะเบียนนิติบุคคล หรือเลขที่ผู้เสียภาษี'); return; }
-    if (cidErr) { setError(cidErr); return; }
-    if (taxErr) { setError(taxErr); return; }
-    if (!addr.trim()) { setError('กรุณาระบุที่อยู่ (เลขที่)'); return; }
-    if (!province || !amphoe || !tambon) { setError('กรุณาเลือกจังหวัด อำเภอ/เขต และตำบล/แขวง'); return; }
-    if (!/^\d{5}$/.test(zipcode.trim())) { setError('กรุณาระบุรหัสไปรษณีย์ 5 หลัก'); return; }
-    if (!phone.trim() && !mobile.trim()) { setError('กรุณาระบุเบอร์ติดต่ออย่างน้อย 1 ช่องทาง (โทรศัพท์ หรือ มือถือ)'); return; }
+    if (cidErr) er.citizenId = cidErr;
+    if (taxErr) er.taxId = taxErr;
+    if (!addr.trim()) er.addr = 'กรุณาระบุบ้านเลขที่';
+    if (!province) er.province = 'กรุณาเลือกจังหวัด';
+    if (!amphoe) er.amphoe = 'กรุณาเลือกอำเภอ/เขต';
+    if (!tambon) er.tambon = 'กรุณาเลือกตำบล/แขวง';
+    if (!/^\d{5}$/.test(zipcode.trim())) er.zipcode = 'รหัสไปรษณีย์ 5 หลัก';
+    if (!phone.trim() && !mobile.trim()) er.phone = 'ระบุโทรศัพท์ หรือมือถือ อย่างน้อย 1 ช่องทาง';
+    const keys = Object.keys(er);
+    if (keys.length) {
+      setErrs(er);
+      setError('กรุณาตรวจสอบข้อมูลที่มีกรอบสีแดง (' + keys.length + ' ช่อง)');
+      const order = ['firstName', 'lastName', 'orgName', 'citizenId', 'taxId', 'addr', 'province', 'amphoe', 'tambon', 'zipcode', 'phone'];
+      const first = order.find(k => er[k]);
+      setTimeout(() => {
+        const el = bodyRef.current && bodyRef.current.querySelector('[data-ep="' + first + '"]');
+        if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); const inp = el.querySelector('input,select'); if (inp && !inp.disabled) inp.focus({ preventScroll: true }); }
+      }, 0);
+      return;
+    }
     onSubmit({
       kind, title: kind === 'person' ? title : '',
       firstName: kind === 'person' ? firstName.trim() : '',
@@ -152,144 +189,145 @@ function ExtPersonModal({ mode, draft0, existing, onClose, onSubmit, lockKind = 
     });
   };
 
+  const ic = (k, extra) => 'cfg-input' + (extra ? ' ' + extra : '') + (errs[k] ? ' error' : '');
+  const kindLabel = kind === 'juristic' ? 'นิติบุคคล' : 'บุคคลธรรมดา';
+
   return (
     <>
       <div className="modal-backdrop" onClick={onClose} />
       <div className="modal-card" role="dialog" aria-modal="true"
-           style={{ width: 780, maxWidth: '94vw', top: 'calc(50% + 32px)', maxHeight: 'calc(100vh - 112px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+           style={{ width: 860, maxWidth: '94vw', top: 'calc(50% + 32px)', maxHeight: 'calc(100vh - 112px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name={isEdit ? 'edit' : 'plus'} /></div>
           <div style={{ minWidth: 0 }}>
             <h2>{isEdit ? 'แก้ไขบุคคลภายนอก' : lockKind ? (kind === 'juristic' ? 'เพิ่มนิติบุคคลภายนอก' : 'เพิ่มบุคคลภายนอก') : 'เพิ่มบุคคลภายนอก'}</h2>
             <div className="muted" style={{ fontSize: 11 }}>
-              ข้อมูลบุคคล/นิติบุคคลที่ไม่ใช่สมาชิก สำหรับใช้อ้างอิงเมื่อเปิดบัญชีเงินฝาก
+              {isEdit
+                ? <><span className="mono">{d0.code || '—'}</span> · {kindLabel} <span style={{ opacity: .8 }}>(เปลี่ยนประเภทไม่ได้)</span></>
+                : 'ข้อมูลบุคคล/นิติบุคคลที่ไม่ใช่สมาชิก สำหรับใช้อ้างอิงเมื่อเปิดบัญชีเงินฝาก'}
             </div>
           </div>
           <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
         </div>
 
-        <form className="modal-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }} onSubmit={submit}>
-          {/* ประเภทบุคคล */}
-          {!lockKind && <div className="dep-opener-seg" style={{ padding: 0, marginBottom: 14 }}>
+        <form onSubmit={submit} noValidate style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <div className="modal-body" ref={bodyRef} style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
+          {/* ประเภทบุคคล — เลือกได้เฉพาะตอนเพิ่มใหม่ */}
+          {!lockKind && !isEdit && <div className="dep-opener-seg" style={{ padding: 0, marginBottom: 14 }}>
             <span className="dep-opener-lab">ประเภท</span>
             <span className="seg dep-opener-tabs">
-              <button type="button" className={"seg-btn " + (kind === 'person' ? 'active' : '')} onClick={() => setKind('person')}>
+              <button type="button" className={"seg-btn " + (kind === 'person' ? 'active' : '')} onClick={() => { setKind('person'); setErrs({}); setError(''); }}>
                 <Icon name="user" size={14} /> บุคคลธรรมดา
               </button>
-              <button type="button" className={"seg-btn " + (kind === 'juristic' ? 'active' : '')} onClick={() => setKind('juristic')}>
+              <button type="button" className={"seg-btn " + (kind === 'juristic' ? 'active' : '')} onClick={() => { setKind('juristic'); setErrs({}); setError(''); }}>
                 <Icon name="report" size={14} /> นิติบุคคล
               </button>
             </span>
           </div>}
 
-          <div className="ep-sub">{kind === 'juristic' ? 'ข้อมูลนิติบุคคล' : 'ข้อมูลบุคคล'}</div>
-          <div className="bud-form-grid">
-            {kind === 'person' ? (
-              <>
-                <EpField label="คำนำหน้า">
+          <EpSec first title={kind === 'juristic' ? 'ข้อมูลนิติบุคคล' : 'ข้อมูลบุคคล'} />
+          {kind === 'person' ? (
+            <>
+              <EpRow cols="140px minmax(0,1fr) minmax(0,1fr)">
+                <EpF k="title" label="คำนำหน้า">
                   <select className="cfg-input" value={title} onChange={(e) => setTitle(e.target.value)}>
                     {titles.map(t => <option key={t} value={t}>{t}</option>)}
                   </select>
-                </EpField>
-                <div className="bud-fld" />
-                <EpField label="ชื่อ" required>
-                  <input className="cfg-input" value={firstName} autoFocus placeholder="ชื่อ"
-                         onChange={(e) => { setFirst(e.target.value); setError(''); }} />
-                </EpField>
-                <EpField label="นามสกุล" required>
-                  <input className="cfg-input" value={lastName} placeholder="นามสกุล"
-                         onChange={(e) => { setLast(e.target.value); setError(''); }} />
-                </EpField>
-                <EpField label="เลขที่บัตรประชาชน" required>
-                  <input className={'cfg-input mono' + (cidErr ? ' error' : '')} value={citizenId} placeholder="เลขบัตรประชาชน 13 หลัก" inputMode="numeric" maxLength={17}
-                         onChange={(e) => { setCid(e.target.value); setError(''); }} />
-                  {cidErr && <div className="cfg-error">{cidErr}</div>}
-                </EpField>
-                <EpField label="เลขที่ผู้เสียภาษี">
-                  <input className={'cfg-input mono' + (taxErr ? ' error' : '')} value={taxId} placeholder="เลขประจำตัวผู้เสียภาษี 13 หลัก" inputMode="numeric" maxLength={17}
-                         onChange={(e) => { setTaxId(e.target.value); setError(''); }} />
-                  {taxErr && <div className="cfg-error">{taxErr}</div>}
-                </EpField>
-              </>
-            ) : (
-              <>
-                <EpField label="ชื่อนิติบุคคล" required span={2}>
-                  <input className="cfg-input" value={orgName} autoFocus placeholder="เช่น บริษัท ... จำกัด / ห้างหุ้นส่วน ..."
-                         onChange={(e) => { setOrgName(e.target.value); setError(''); }} />
-                </EpField>
-                <EpField label="เลขทะเบียนนิติบุคคล">
-                  <input className={'cfg-input mono' + (cidErr ? ' error' : '')} value={citizenId} placeholder="เลขทะเบียน 13 หลัก" inputMode="numeric" maxLength={17}
-                         onChange={(e) => { setCid(e.target.value); setError(''); }} />
-                  {cidErr && <div className="cfg-error">{cidErr}</div>}
-                  {!cidErr && <div className="cfg-hint">ระบุเลขทะเบียนนิติบุคคล หรือเลขที่ผู้เสียภาษี อย่างน้อย 1 ช่อง</div>}
-                </EpField>
-                <EpField label="เลขที่ผู้เสียภาษี">
-                  <input className={'cfg-input mono' + (taxErr ? ' error' : '')} value={taxId} placeholder="เลขประจำตัวผู้เสียภาษี 13 หลัก" inputMode="numeric" maxLength={17}
-                         onChange={(e) => { setTaxId(e.target.value); setError(''); }} />
-                  {taxErr && <div className="cfg-error">{taxErr}</div>}
-                </EpField>
-                <EpField label="ลายเซ็นผู้มีอำนาจลงนาม" span={2}>
-                  <div className="ep-sig">
-                    {signatureUrl
-                      ? <img src={signatureUrl} alt="ลายเซ็น" />
-                      : <span className="muted" style={{ fontSize: 12 }}>ยังไม่ได้แนบลายเซ็น</span>}
-                    <span style={{ flex: 1 }} />
-                    <label className="btn sm" style={{ cursor: 'pointer' }}>
-                      <Icon name="upload" size={13} /> {signatureUrl ? 'เปลี่ยนไฟล์' : 'แนบลายเซ็น'}
-                      <input type="file" accept="image/*" hidden onChange={(e) => pickSig(e.target.files && e.target.files[0])} />
-                    </label>
-                    {signatureUrl && <button type="button" className="btn sm tt-del-btn" onClick={() => setSig('')}><Icon name="trash" size={13} /></button>}
-                  </div>
-                  <div className="cfg-hint">รองรับ PNG / JPG — ใช้เทียบลายเซ็นตอนถอนเงิน</div>
-                </EpField>
-              </>
-            )}
-          </div>
+                </EpF>
+                <EpF k="firstName" label="ชื่อ" required err={errs.firstName}>
+                  <input className={ic('firstName')} value={firstName} autoFocus placeholder="ชื่อ"
+                         onChange={(e) => { setFirst(e.target.value); clr('firstName'); }} />
+                </EpF>
+                <EpF k="lastName" label="นามสกุล" required err={errs.lastName}>
+                  <input className={ic('lastName')} value={lastName} placeholder="นามสกุล"
+                         onChange={(e) => { setLast(e.target.value); clr('lastName'); }} />
+                </EpF>
+              </EpRow>
+              <EpRow cols="minmax(0,1fr) minmax(0,1fr)">
+                <EpF k="citizenId" label="เลขที่บัตรประชาชน" required err={errs.citizenId || cidErr}>
+                  <input className={ic('citizenId', 'mono') + (cidErr ? ' error' : '')} value={citizenId} placeholder="เลขบัตรประชาชน 13 หลัก" inputMode="numeric" maxLength={17}
+                         onChange={(e) => { setCid(e.target.value); clr('citizenId'); }} />
+                </EpF>
+                <EpF k="taxId" label="เลขที่ผู้เสียภาษี" err={errs.taxId || taxErr}>
+                  <input className={ic('taxId', 'mono') + (taxErr ? ' error' : '')} value={taxId} placeholder="เลขประจำตัวผู้เสียภาษี 13 หลัก" inputMode="numeric" maxLength={17}
+                         onChange={(e) => { setTaxId(e.target.value); clr('taxId'); }} />
+                </EpF>
+              </EpRow>
+            </>
+          ) : (
+            <>
+              <EpRow cols="minmax(0,1fr)">
+                <EpF k="orgName" label="ชื่อนิติบุคคล" required err={errs.orgName}>
+                  <input className={ic('orgName')} value={orgName} autoFocus placeholder="เช่น บริษัท ... จำกัด / ห้างหุ้นส่วน ..."
+                         onChange={(e) => { setOrgName(e.target.value); clr('orgName'); }} />
+                </EpF>
+              </EpRow>
+              <EpRow cols="minmax(0,1fr) minmax(0,1fr)">
+                <EpF k="citizenId" label="เลขทะเบียนนิติบุคคล" err={errs.citizenId || cidErr} hint="ระบุเลขทะเบียนนิติบุคคล หรือเลขที่ผู้เสียภาษี อย่างน้อย 1 ช่อง">
+                  <input className={ic('citizenId', 'mono') + (cidErr ? ' error' : '')} value={citizenId} placeholder="เลขทะเบียน 13 หลัก" inputMode="numeric" maxLength={17}
+                         onChange={(e) => { setCid(e.target.value); clr('citizenId'); }} />
+                </EpF>
+                <EpF k="taxId" label="เลขที่ผู้เสียภาษี" err={errs.taxId || taxErr}>
+                  <input className={ic('taxId', 'mono') + (taxErr ? ' error' : '')} value={taxId} placeholder="เลขประจำตัวผู้เสียภาษี 13 หลัก" inputMode="numeric" maxLength={17}
+                         onChange={(e) => { setTaxId(e.target.value); clr('taxId'); }} />
+                </EpF>
+              </EpRow>
+            </>
+          )}
 
-          <div className="ep-sub" style={{ marginTop: 16 }}>ที่อยู่</div>
-          <div className="bud-form-grid">
-            <EpField label="ที่อยู่ (เลขที่)" required><input className="cfg-input" value={addr} placeholder="บ้านเลขที่" onChange={(e) => setAddr(e.target.value)} /></EpField>
-            <EpField label="หมู่ที่"><input className="cfg-input" value={moo} placeholder="หมู่ที่" onChange={(e) => setMoo(e.target.value)} /></EpField>
-            <EpField label="หมู่บ้าน / อาคาร"><input className="cfg-input" value={village} placeholder="ชื่อหมู่บ้าน/อาคาร" onChange={(e) => setVillage(e.target.value)} /></EpField>
-            <EpField label="ตรอก / ซอย"><input className="cfg-input" value={soi} placeholder="ตรอก/ซอย" onChange={(e) => setSoi(e.target.value)} /></EpField>
-            <EpField label="ถนน"><input className="cfg-input" value={road} placeholder="ถนน" onChange={(e) => setRoad(e.target.value)} /></EpField>
-            <EpField label="จังหวัด" required>
-              <select className="cfg-input" value={province} onChange={(e) => onProvince(e.target.value)}>
+          <EpSec title="ที่อยู่" />
+          <EpRow cols="minmax(0,1fr) 120px minmax(0,1.6fr)">
+            <EpF k="addr" label="บ้านเลขที่" required err={errs.addr}><input className={ic('addr')} value={addr} placeholder="บ้านเลขที่" onChange={(e) => { setAddr(e.target.value); clr('addr'); }} /></EpF>
+            <EpF k="moo" label="หมู่ที่"><input className="cfg-input" value={moo} placeholder="หมู่ที่" onChange={(e) => setMoo(e.target.value)} /></EpF>
+            <EpF k="village" label="หมู่บ้าน / อาคาร"><input className="cfg-input" value={village} placeholder="ชื่อหมู่บ้าน/อาคาร" onChange={(e) => setVillage(e.target.value)} /></EpF>
+          </EpRow>
+          <EpRow cols="minmax(0,1fr) minmax(0,1fr)">
+            <EpF k="soi" label="ตรอก / ซอย"><input className="cfg-input" value={soi} placeholder="ตรอก/ซอย" onChange={(e) => setSoi(e.target.value)} /></EpF>
+            <EpF k="road" label="ถนน"><input className="cfg-input" value={road} placeholder="ถนน" onChange={(e) => setRoad(e.target.value)} /></EpF>
+          </EpRow>
+          <EpRow cols="minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 120px">
+            <EpF k="province" label="จังหวัด" required err={errs.province}>
+              <select className={ic('province')} value={province} onChange={(e) => { onProvince(e.target.value); clr('province'); }}>
                 <option value="">— เลือกจังหวัด —</option>
                 {provinces.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
-            </EpField>
-            <EpField label="อำเภอ / เขต" required>
-              <select className="cfg-input" value={amphoe} disabled={!province} onChange={(e) => onAmphoe(e.target.value)}>
+            </EpF>
+            <EpF k="amphoe" label="อำเภอ / เขต" required err={errs.amphoe}>
+              <select className={ic('amphoe')} value={amphoe} disabled={!province} onChange={(e) => { onAmphoe(e.target.value); clr('amphoe'); }}>
                 <option value="">{province ? '— เลือกอำเภอ/เขต —' : 'เลือกจังหวัดก่อน'}</option>
                 {amphoes.map(a => <option key={a} value={a}>{a}</option>)}
               </select>
-            </EpField>
-            <EpField label="ตำบล / แขวง" required>
-              <select className="cfg-input" value={tambon} disabled={!amphoe} onChange={(e) => onTambon(e.target.value)}>
+            </EpF>
+            <EpF k="tambon" label="ตำบล / แขวง" required err={errs.tambon}>
+              <select className={ic('tambon')} value={tambon} disabled={!amphoe} onChange={(e) => { onTambon(e.target.value); clr('tambon'); clr('zipcode'); }}>
                 <option value="">{amphoe ? '— เลือกตำบล/แขวง —' : 'เลือกอำเภอ/เขตก่อน'}</option>
                 {tambons.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
-            </EpField>
-            <EpField label="รหัสไปรษณีย์" required><input className="cfg-input mono" value={zipcode} maxLength={5} placeholder="รหัสไปรษณีย์" onChange={(e) => setZip(e.target.value.replace(/\D/g, ''))} /></EpField>
-          </div>
+            </EpF>
+            <EpF k="zipcode" label="รหัสไปรษณีย์" required err={errs.zipcode}><input className={ic('zipcode', 'mono')} value={zipcode} maxLength={5} placeholder="รหัสไปรษณีย์" onChange={(e) => { setZip(e.target.value.replace(/\D/g, '')); clr('zipcode'); }} /></EpF>
+          </EpRow>
 
-          <div className="ep-sub" style={{ marginTop: 16 }}>ช่องทางติดต่อ <span className="muted" style={{ fontWeight: 400, fontSize: 11 }}>(ระบุโทรศัพท์หรือมือถืออย่างน้อย 1 ช่องทาง)</span></div>
-          <div className="bud-form-grid">
-            <EpField label="โทรศัพท์"><input className="cfg-input mono" value={phone} placeholder="เบอร์โทรศัพท์บ้าน/สำนักงาน" onChange={(e) => setPhone(e.target.value)} /></EpField>
-            <EpField label="มือถือ"><input className="cfg-input mono" value={mobile} placeholder="เบอร์มือถือ" onChange={(e) => setMobile(e.target.value)} /></EpField>
-            <EpField label="E-mail" span={2}><input className="cfg-input" type="email" value={email} placeholder="อีเมล" onChange={(e) => setEmail(e.target.value)} /></EpField>
-            <EpField label="หมายเหตุ" span={2}><input className="cfg-input" value={note} placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)" onChange={(e) => setNote(e.target.value)} /></EpField>
-          </div>
+          <EpSec title="ช่องทางติดต่อ" sub="(ระบุโทรศัพท์หรือมือถืออย่างน้อย 1 ช่องทาง)" />
+          <EpRow cols="minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr)">
+            <EpF k="phone" label="โทรศัพท์" err={errs.phone}><input className={ic('phone', 'mono')} value={phone} placeholder="เบอร์โทรศัพท์บ้าน/สำนักงาน" onChange={(e) => { setPhone(e.target.value); clr('phone'); }} /></EpF>
+            <EpF k="mobile" label="มือถือ"><input className={'cfg-input mono' + (errs.phone ? ' error' : '')} value={mobile} placeholder="เบอร์มือถือ" onChange={(e) => { setMobile(e.target.value); clr('phone'); }} /></EpF>
+            <EpF k="email" label="อีเมล"><input className="cfg-input mono" type="email" value={email} placeholder="อีเมล" onChange={(e) => setEmail(e.target.value)} /></EpF>
+          </EpRow>
+          <EpRow cols="minmax(0,1fr)">
+            <EpF k="note" label="หมายเหตุ"><input className="cfg-input" value={note} placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)" onChange={(e) => setNote(e.target.value)} /></EpF>
+          </EpRow>
+        </div>
 
-          {error && <div className="dep-error" style={{ marginTop: 12 }}><Icon name="info" size={13} /> {error}</div>}
-
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
+        {/* ปุ่ม — ติดล่าง popup ตลอด */}
+        <div style={{ flex: '0 0 auto', borderTop: '1px solid var(--border, #f0f0f0)', padding: '12px 20px 16px', background: '#fff' }}>
+          {error && <div className="dep-error" style={{ marginBottom: 10 }}><Icon name="info" size={13} /> {error}</div>}
+          <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
             <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
               <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'บันทึกบุคคลภายนอก'}
             </button>
           </div>
+        </div>
         </form>
       </div>
     </>
@@ -378,21 +416,23 @@ function DepExternalPersonPage({ onToast }) {
       </div>
 
       <div className="search-card" style={{ marginBottom: 12 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto auto', gap: 8, alignItems: 'center' }}>
-          <label className="gc-member-trigger lb-trigger" style={{ width: '100%', minWidth: 0, cursor: 'text', background: '#fff' }}>
-            <Icon name="search" size={14} />
-            <input value={qDraft} onChange={(ev) => setQDraft(ev.target.value)}
-                   onKeyDown={(ev) => { if (ev.key === 'Enter') setQ(qDraft); }}
-                   style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', font: 'inherit', color: 'inherit', padding: 0 }}
-                   placeholder="พิมพ์รหัสทะเบียน / ชื่อ / เลขบัตร / เบอร์โทร…" />
-          </label>
-          <button className="btn primary" style={{ height: 32 }} onClick={() => setQ(qDraft)}>ค้นหา</button>
-          <button className="btn" style={{ height: 32 }} onClick={() => { setQDraft(''); setQ(''); setKindFilter('all'); }}>รีเซ็ต</button>
+        <div className="toolbar" style={{ display: 'flex', padding: 0, border: 0, background: 'transparent', margin: 0, minHeight: 0, gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          <div>
+            <label className="lt-modal-label">ค้นหา</label>
+            <div className="search" style={{ width: 340, maxWidth: '100%', height: 32, boxSizing: 'border-box' }}>
+              <Icon name="search" size={14} />
+              <input value={qDraft} onChange={(ev) => setQDraft(ev.target.value)} style={{ height: 30, width: '100%', minWidth: 0 }}
+                     onKeyDown={(ev) => { if (ev.key === 'Enter') setQ(qDraft); }}
+                     placeholder="รหัสทะเบียน / ชื่อ / เลขบัตร / เบอร์โทร" />
+            </div>
+          </div>
+          <button className="btn primary" onClick={() => setQ(qDraft)}>ค้นหา</button>
+          <button className="btn" onClick={() => { setQDraft(''); setQ(''); setKindFilter('all'); }}>รีเซ็ต</button>
         </div>
       </div>
 
       <div className="tabs-container" style={{ marginTop: 0, borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
-        <div className="tabs-bar">
+        <div className="tabs-bar" style={{ paddingTop: 8 }}>
           {[['all', 'ทั้งหมด'], ['person', 'บุคคลธรรมดา'], ['juristic', 'นิติบุคคล']].map(([v, l]) => (
             <button key={v} type="button" className={"tab" + (kindFilter === v ? ' active' : '')} onClick={() => setKindFilter(v)}>
               {l} <span className="tab-count">{cnt[v]}</span>
@@ -409,12 +449,13 @@ function DepExternalPersonPage({ onToast }) {
                 <th className="center" style={{ width: 110 }}>ประเภท</th>
                 <th style={{ width: 160 }}>เลขบัตร / ผู้เสียภาษี</th>
                 <th style={{ minWidth: 300 }}>ที่อยู่ / ติดต่อ</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th>
                 <th className="center" style={{ width: 160 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 && (
-                <tr><td colSpan={6} className="center muted" style={{ padding: '34px 12px' }}>
+                <tr><td colSpan={7} className="center muted" style={{ padding: '34px 12px' }}>
                   {list.length === 0 ? 'ยังไม่มีบุคคลภายนอก — กดปุ่ม “เพิ่มบุคคลภายนอก” เพื่อเริ่มบันทึกข้อมูล' : 'ไม่พบรายการที่ตรงกับเงื่อนไขค้นหา'}
                 </td></tr>
               )}
@@ -446,6 +487,7 @@ function DepExternalPersonPage({ onToast }) {
                       </div>
                     )}
                   </td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติการแก้ไขบุคคลภายนอก" module="ข้อมูลบุคคลภายนอก" code={p.code} name={window.depExtPersonName ? window.depExtPersonName(p) : ''} smp={'เพิ่มบุคคลภายนอก ' + p.code} />}</td>
                   <td className="center">
                     <div className="col-gap" style={{ justifyContent: 'center', gap: 6 }}>
                       <button className="btn sm ex-row-btn" onClick={() => setModal({ mode: 'edit', rec: p })}>
@@ -486,15 +528,15 @@ function DepExternalPersonPage({ onToast }) {
               <div className="gc-modal-ico" style={{ background: 'var(--danger-soft, #fde8e8)', color: 'var(--danger, #c0392b)' }}><Icon name="trash" /></div>
               <div style={{ minWidth: 0 }}>
                 <h2>{epLinkedAccounts(confirmDel).length ? 'ลบบุคคลภายนอกไม่ได้' : 'ลบบุคคลภายนอก'}</h2>
-                <div className="muted" style={{ fontSize: 11 }}>{epLinkedAccounts(confirmDel).length ? 'มีบัญชีเงินฝากผูกอยู่ — ปิดใช้งานแทนได้' : 'การลบไม่สามารถย้อนกลับได้'}</div>
+                <div className="muted" style={{ fontSize: 11 }}>{epLinkedAccounts(confirmDel).length ? 'เคยใช้เปิดบัญชีเงินฝากแล้ว — แก้ไขข้อมูลแทนการลบ' : 'การลบไม่สามารถย้อนกลับได้'}</div>
               </div>
               <button className="close-btn" onClick={() => setConfirmDel(null)} aria-label="ปิด"><Icon name="close" /></button>
             </div>
             <div className="modal-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
               {(() => { const linked = epLinkedAccounts(confirmDel); return linked.length ? (<>
                 <div style={{ fontSize: 13 }}>
-                  <b>{window.depExtPersonName(confirmDel)}</b> <span className="muted mono">({confirmDel.code})</span> ผูกกับบัญชีเงินฝาก {linked.length} บัญชี จึงลบออกจากทะเบียนไม่ได้
-                  <div className="muted mono" style={{ fontSize: 12, marginTop: 6, whiteSpace: 'pre-line' }}>{linked.slice(0, 5).map(a => a.accNo + ' · ' + (a.type || '')).join('\n')}{linked.length > 5 ? '\n…' : ''}</div>
+                  <b>{window.depExtPersonName(confirmDel)}</b> <span className="muted mono">({confirmDel.code})</span> ผูกกับบัญชีเงินฝาก {linked.length} บัญชี (รวมบัญชีที่ปิดแล้ว) จึงลบออกจากทะเบียนไม่ได้ — ถ้าบันทึกข้อมูลผิด ให้กด “แก้ไข” แทน
+                  <div className="muted mono" style={{ fontSize: 12, marginTop: 6, whiteSpace: 'pre-line' }}>{linked.slice(0, 5).map(a => a.accNo + ' · ' + (a.type || '') + (a.status === 'closed' ? ' (ปิดบัญชีแล้ว)' : '')).join('\n')}{linked.length > 5 ? '\n…' : ''}</div>
                   <div style={{ marginTop: 8 }}>ปิดใช้งานแทนได้ — จะเลือกเป็นเจ้าของบัญชี/ผู้ฝากร่วมตอนเปิดบัญชีใหม่ไม่ได้ ส่วนบัญชีเดิมใช้งานได้ตามปกติ</div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>

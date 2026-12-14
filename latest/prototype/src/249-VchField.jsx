@@ -86,7 +86,10 @@ function vchApprovedMap() {
 //  Popup — ค้นหาผู้รับเงิน (ตามประเภท)
 // ════════════════════════════════════════════════════════════════════
 function VchPayeeSearchModal({ payeeType, onPick, onClose }) {
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState('');      // คำค้นที่ใช้กรองจริง (กดค้นหา / Enter)
+  const [qD, setQD] = useState('');    // คำที่กำลังพิมพ์
+  const applySearch = () => setQ(qD);
+  const resetSearch = () => { setQD(''); setQ(''); };
   const all = (window.VCH_PAYEES || []).filter(p => p.type === payeeType);
   const typeLabel = (window.VCH_PAYEE_TYPES.find(t => t.v === payeeType) || {}).l || '';
   const results = q.trim()
@@ -98,16 +101,21 @@ function VchPayeeSearchModal({ payeeType, onPick, onClose }) {
   return (
     <>
       <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card gc-modal">
+      <div className="modal-card list-modal gc-modal">
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="search" /></div>
           <h2>ค้นหาผู้รับเงิน — {typeLabel}</h2>
           <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
         </div>
         <div className="modal-body">
-          <div className="search" style={{ marginBottom: 12 }}>
-            <Icon name="search" size={14} />
-            <input value={q} autoFocus onChange={(e) => setQ(e.target.value)} placeholder="ค้นหารหัส, ชื่อ, หน่วยงาน…" />
+          <div className="rcv-list-toolbar" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto auto' }}>
+            <div className="dep-input" style={{ width: '100%', minWidth: 0, height: 32, boxSizing: 'border-box', background: '#fff', marginTop: 0 }}>
+              <Icon name="search" size={14} />
+              <input value={qD} autoFocus onChange={(e) => setQD(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
+                     placeholder="รหัส / ชื่อ / หน่วยงาน" />
+            </div>
+            <button className="btn primary rcv-tb-btn" onClick={applySearch}>ค้นหา</button>
+            <button className="btn rcv-tb-btn" onClick={resetSearch}>รีเซ็ต</button>
           </div>
           <div className="table-wrap"><div className="table-scroll" style={{ maxHeight: 340 }}>
             <table className="tbl">
@@ -151,7 +159,7 @@ function VchGroupPickModal({ groups, onPick, onClose }) {
   return (
     <>
       <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card gc-modal" style={{ width: 640 }}>
+      <div className="modal-card gc-modal" style={{ width: 880 }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="members" /></div>
           <div style={{ minWidth: 0 }}>
@@ -280,10 +288,8 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
   const balanced = Math.abs(balanceDiff) < 0.005;
 
   // ── ไฟล์แนบ ──
-  const onFiles = (e) => {
-    const names = Array.from(e.target.files || []).map(f => f.name);
-    if (names.length) setD(p => ({ ...p, files: [...(p.files || []), ...names] }));
-    e.target.value = '';
+  const onFiles = (list) => {
+    window.erpAttachRead(list).then(metas => setD(p => ({ ...p, files: [...(p.files || []), ...metas.map(m => ({ ...m, by: p.createdBy || m.by }))] })));
   };
   const removeFile = (i) => setD(p => ({ ...p, files: p.files.filter((_, idx) => idx !== i) }));
 
@@ -333,8 +339,8 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
   return (
     <div data-screen-label="หน้าสร้าง/แก้ไขใบสำคัญจ่าย">
       <div className="page-actions">
-        <button className="btn ghost sm" onClick={onCancel}><Icon name="chevLeft" /> กลับสู่รายการ</button>
-        <span className="mono" style={{ fontWeight: 600, marginLeft: 4 }}>{d.id}</span>
+        <button className="btn sm lrq-back" data-keep-top="" style={{ marginTop: 0 }} title="กลับสู่รายการ" aria-label="กลับสู่รายการ" onClick={onCancel}><Icon name="chevLeft" /></button>
+        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ใบสำคัญจ่าย <span className="mono">{d.id}</span></h1>
         <span className={"pill " + st.pill}>{st.l}</span>
         <span className="spacer" />
         {approvalActions}
@@ -815,20 +821,7 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
       <VchSection title="หลักฐานและสายการอนุมัติ">
         <div className="vch-grid g2">
           <VchField label="ไฟล์แนบ" hint="(ใบแจ้งหนี้ / ใบเสร็จ / บันทึกขออนุมัติ)" full>
-            <label className="sr-file-btn">
-              <Icon name="attach" size={14} /> เลือกไฟล์เพื่อแนบ…
-              <input type="file" multiple accept="image/*,.pdf" style={{ display: 'none' }} onChange={onFiles} />
-            </label>
-            {(d.files || []).length > 0 && (
-              <div className="sr-file-list">
-                {d.files.map((nm, i) => (
-                  <span className="sr-file-chip" key={i}>
-                    <Icon name="attach" size={11} /><span className="nm">{nm}</span>
-                    <button type="button" onClick={() => removeFile(i)} title="ลบไฟล์"><Icon name="close" size={10} /></button>
-                  </span>
-                ))}
-              </div>
-            )}
+            <window.ErpAttach files={d.files} onAdd={onFiles} onRemove={removeFile} onToast={onToast} accept="image/*,.pdf" hint="รองรับ PDF, JPG, PNG" />
           </VchField>
           <VchField label="หมายเหตุ" full>
             <input className="cfg-input" value={d.note} placeholder="หมายเหตุประกอบ (ไม่บังคับ)" onChange={(e) => set('note', e.target.value)} />

@@ -44,14 +44,14 @@ window.LD_SEED = [
     guarantors: [{ code: 'M-058241', name: 'นายสมชาย ใจดี รักษ์ออม' }, { code: 'M-058246', name: 'นางสาวพรพิมล ทองคำ' }],
     salaryRemain: 19240, pctRemain: 49.08,
     submittedBy: 'สุภาพร ทองใบ', submittedAt: '2026-05-30 09:41', priority: 'normal',
-    payMethod: 'transfer', payBank: 'ธ.กรุงไทย', payAccount: '983-1-04821-6', payLot: 'LOT-2569-06-01',
+    payMethod: 'transfer', payBank: '', payAccount: '001-2-58251-4', depositAcc: '001-2-58251-4', payLot: 'LOT-2569-06-01', // โอนเข้าเงินฝากสหกรณ์
     loanApprovedBy: 'ผู้จัดการสหกรณ์ · วิโรจน์ ธำรงค์', loanApprovedDate: '2026-05-31',
     note: 'ผ่านอนุมัติสินเชื่อแล้ว — ผู้ค้ำมีสิทธิ์ค้ำเพียงพอ พร้อมจ่ายเข้าบัญชี',
     checks: [
       { label: 'คุณสมบัติสมาชิก', ok: true, detail: 'สมาชิกปกติ' },
       { label: 'สิทธิ์วงเงิน', ok: true, detail: 'ขอ ฿350,000 ไม่เกินสิทธิ์' },
       { label: 'หลักประกัน', ok: true, detail: 'คนค้ำประกัน 2 ราย' },
-      { label: 'เอกสารจ่ายเงิน', ok: true, detail: 'เลขบัญชีรับเงินถูกต้อง · อยู่ใน Lot จ่าย' },
+      { label: 'เอกสารจ่ายเงิน', ok: true, detail: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 001-2-58251-4 · อยู่ใน Lot จ่าย' },
     ],
     status: 'pending',
   },
@@ -86,14 +86,14 @@ window.LD_SEED = [
     guarantors: [],
     salaryRemain: 14210, pctRemain: 50.04,
     submittedBy: 'สุภาพร ทองใบ', submittedAt: '2026-05-28 15:52', priority: 'normal',
-    payMethod: 'transfer', payBank: 'ธ.กรุงไทย', payAccount: '983-1-05517-2', payLot: 'LOT-2569-06-01',
+    payMethod: 'transfer', payBank: '', payAccount: '', payLot: 'LOT-2569-06-01', // โอนเข้าเงินฝากสหกรณ์ — ยังไม่ระบุบัญชี
     loanApprovedBy: 'ผู้จัดการสหกรณ์ · วิโรจน์ ธำรงค์', loanApprovedDate: '2026-05-29',
     note: 'หักกลบหนี้เดิม ฿80,000 — จ่ายสุทธิเข้าบัญชี ฿168,500',
     checks: [
       { label: 'คุณสมบัติสมาชิก', ok: true, detail: 'สมาชิกปกติ' },
       { label: 'สิทธิ์วงเงิน', ok: true, detail: 'ขอ ฿250,000 ไม่เกินสิทธิ์ ฿500,000' },
       { label: 'หลักประกัน', ok: true, detail: 'หุ้นค้ำประกัน ฿640,000' },
-      { label: 'เอกสารจ่ายเงิน', ok: false, detail: 'เลขบัญชีรับเงินยังไม่ได้ยืนยันกับธนาคาร' },
+      { label: 'เอกสารจ่ายเงิน', ok: false, detail: 'ยังไม่ระบุเลขบัญชีเงินฝากสหกรณ์ที่รับเงิน' },
     ],
     status: 'pending',
   },
@@ -107,7 +107,8 @@ window.LD_SEED = [
     guarantors: [],
     salaryRemain: 30110, pctRemain: 61.77,
     submittedBy: 'มนตรี ศรีสุข', submittedAt: '2026-05-27 10:08', priority: 'normal',
-    payMethod: 'transfer', payBank: 'ธ.กรุงไทย', payAccount: '983-1-04120-9', payLot: 'LOT-2569-05-04',
+    status: 'approved', payMethod: 'transfer', depositAcc: '001-2-58241-0', decidedBy: 'นายประสิทธิ์ คงทอง', decidedDate: '2026-10-20',
+    payBank: 'ธ.กรุงไทย', payAccount: '983-1-04120-9', payLot: 'LOT-2569-05-04',
     loanApprovedBy: 'ผู้จัดการสหกรณ์ · วิโรจน์ ธำรงค์', loanApprovedDate: '2026-05-28',
     note: 'ฉุกเฉินหักโอน — พร้อมจ่ายทันทีที่อนุมัติ',
     checks: [
@@ -116,7 +117,6 @@ window.LD_SEED = [
       { label: 'หลักประกัน', ok: true, detail: 'เงินกู้ฉุกเฉินไม่บังคับหลักประกัน' },
       { label: 'เอกสารจ่ายเงิน', ok: true, detail: 'เลขบัญชีรับเงินถูกต้อง · อยู่ใน Lot จ่าย' },
     ],
-    status: 'pending',
   },
   {
     id: 'LR-2569-04780', crmRef: 'CRM-2569-100340',
@@ -162,7 +162,185 @@ window.LD_SEED = [
     status: 'returned', decidedBy: 'เจ้าหน้าที่การเงิน · สุนิสา พงษ์ภักดี', decidedDate: '2026-05-25',
     remark: 'เลขบัญชีรับเงินไม่ตรงกับชื่อสมาชิก — ส่งกลับให้ผู้ทำรายการแก้ไขเลขบัญชี แล้วเข้ากระบวนการอนุมัติใหม่',
   },
+  // ── ตัวอย่างเพิ่ม: อนุมัติจ่ายแล้ว · โอนเข้าเงินฝากสหกรณ์ (ระบุบัญชีเงินฝาก) — ใช้ทดลองเมนูเงินฝาก › ฝาก-เงินกู้ ──
+  {
+    id: 'LR-2569-04765', crmRef: 'CRM-2569-100318',
+    memberCode: 'M-060112', memberName: 'นางวิภาวดี รังสิต', dept: 'กองการเงิน', salary: 36500,
+    productId: 'LP-20', productCode: 'สม.01', productName: 'เงินกู้สามัญปกติ', group: 'เงินกู้สามัญ',
+    purposeLabel: 'ค่าใช้จ่ายการศึกษาบุตร', amount: 122000, netReceive: 120000, fees: 2000,
+    collateralType: 'คนค้ำประกัน', collateralOk: true, guarantors: [],
+    submittedBy: 'สุภาพร ทองใบ', submittedAt: '2026-05-22 10:15', priority: 'normal',
+    payMethod: 'transfer', payBank: '', payAccount: '002-5-60112-3', depositAcc: '002-5-60112-3', payLot: 'LOT-2569-06-02',
+    loanApprovedBy: 'ผู้จัดการสหกรณ์ · วิโรจน์ ธำรงค์', loanApprovedDate: '2026-05-22',
+    note: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 002-5-60112-3',
+    checks: [
+      { label: 'คุณสมบัติสมาชิก', ok: true, detail: 'สมาชิกปกติ' },
+      { label: 'สิทธิ์วงเงิน', ok: true, detail: 'ไม่เกินสิทธิ์' },
+      { label: 'เอกสารจ่ายเงิน', ok: true, detail: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 002-5-60112-3 · อยู่ใน Lot จ่าย' },
+    ],
+    status: 'approved', decidedBy: 'เจ้าหน้าที่การเงิน · สุนิสา พงษ์ภักดี', decidedDate: '2026-05-22',
+    remark: 'อนุมัติจ่าย — โอนเข้าบัญชีเงินฝากสหกรณ์',
+  },
+  {
+    id: 'LR-2569-04760', crmRef: 'CRM-2569-100311',
+    memberCode: 'M-057003', memberName: 'นายธีรพงษ์ มากมี', dept: 'กองช่าง', salary: 27800,
+    productId: 'LP-10', productCode: 'ฉฉ.01', productName: 'เงินกู้เพื่อเหตุฉุกเฉิน', group: 'เงินกู้ฉุกเฉิน',
+    purposeLabel: 'ค่ารักษาพยาบาล', amount: 45000, netReceive: 45000, fees: 0,
+    collateralType: 'ไม่ใช้หลักประกัน', collateralOk: true, guarantors: [],
+    submittedBy: 'สุภาพร ทองใบ', submittedAt: '2026-05-21 10:15', priority: 'normal',
+    payMethod: 'transfer', payBank: '', payAccount: '001-2-57003-9', depositAcc: '001-2-57003-9', payLot: 'LOT-2569-06-02',
+    loanApprovedBy: 'ผู้จัดการสหกรณ์ · วิโรจน์ ธำรงค์', loanApprovedDate: '2026-05-21',
+    note: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 001-2-57003-9',
+    checks: [
+      { label: 'คุณสมบัติสมาชิก', ok: true, detail: 'สมาชิกปกติ' },
+      { label: 'สิทธิ์วงเงิน', ok: true, detail: 'ไม่เกินสิทธิ์' },
+      { label: 'เอกสารจ่ายเงิน', ok: true, detail: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 001-2-57003-9 · อยู่ใน Lot จ่าย' },
+    ],
+    status: 'approved', decidedBy: 'เจ้าหน้าที่การเงิน · สุนิสา พงษ์ภักดี', decidedDate: '2026-05-21',
+    remark: 'อนุมัติจ่าย — โอนเข้าบัญชีเงินฝากสหกรณ์',
+  },
+  {
+    id: 'LR-2569-04752', crmRef: 'CRM-2569-100302',
+    memberCode: 'M-070011', memberName: 'นางประภาพร ศรีสวัสดิ์', dept: 'กองบริหารทั่วไป', salary: 41200,
+    productId: 'LP-20', productCode: 'สม.01', productName: 'เงินกู้สามัญปกติ', group: 'เงินกู้สามัญ',
+    purposeLabel: 'ซ่อมแซมที่อยู่อาศัย', amount: 200000, netReceive: 198000, fees: 2000,
+    collateralType: 'คนค้ำประกัน', collateralOk: true, guarantors: [],
+    submittedBy: 'สุภาพร ทองใบ', submittedAt: '2026-05-20 10:15', priority: 'normal',
+    payMethod: 'transfer', payBank: '', payAccount: '001-2-70011-3', depositAcc: '001-2-70011-3', payLot: 'LOT-2569-06-02',
+    loanApprovedBy: 'ผู้จัดการสหกรณ์ · วิโรจน์ ธำรงค์', loanApprovedDate: '2026-05-20',
+    note: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 001-2-70011-3',
+    checks: [
+      { label: 'คุณสมบัติสมาชิก', ok: true, detail: 'สมาชิกปกติ' },
+      { label: 'สิทธิ์วงเงิน', ok: true, detail: 'ไม่เกินสิทธิ์' },
+      { label: 'เอกสารจ่ายเงิน', ok: true, detail: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 001-2-70011-3 · อยู่ใน Lot จ่าย' },
+    ],
+    status: 'approved', decidedBy: 'เจ้าหน้าที่การเงิน · สุนิสา พงษ์ภักดี', decidedDate: '2026-05-20',
+    remark: 'อนุมัติจ่าย — โอนเข้าบัญชีเงินฝากสหกรณ์',
+  },
+  {
+    id: 'LR-2569-04748', crmRef: 'CRM-2569-100296',
+    memberCode: 'M-070013', memberName: 'นางอรวรรณ แก้วมณี', dept: 'กองสาธารณสุข', salary: 33900,
+    productId: 'LP-10', productCode: 'ฉฉ.01', productName: 'เงินกู้เพื่อเหตุฉุกเฉิน', group: 'เงินกู้ฉุกเฉิน',
+    purposeLabel: 'ค่าใช้จ่ายครอบครัว', amount: 60000, netReceive: 60000, fees: 0,
+    collateralType: 'ไม่ใช้หลักประกัน', collateralOk: true, guarantors: [],
+    submittedBy: 'สุภาพร ทองใบ', submittedAt: '2026-05-19 10:15', priority: 'normal',
+    payMethod: 'transfer', payBank: '', payAccount: '001-2-70013-8', depositAcc: '001-2-70013-8', payLot: 'LOT-2569-05-04',
+    loanApprovedBy: 'ผู้จัดการสหกรณ์ · วิโรจน์ ธำรงค์', loanApprovedDate: '2026-05-19',
+    note: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 001-2-70013-8',
+    checks: [
+      { label: 'คุณสมบัติสมาชิก', ok: true, detail: 'สมาชิกปกติ' },
+      { label: 'สิทธิ์วงเงิน', ok: true, detail: 'ไม่เกินสิทธิ์' },
+      { label: 'เอกสารจ่ายเงิน', ok: true, detail: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 001-2-70013-8 · อยู่ใน Lot จ่าย' },
+    ],
+    status: 'approved', decidedBy: 'เจ้าหน้าที่การเงิน · สุนิสา พงษ์ภักดี', decidedDate: '2026-05-19',
+    remark: 'อนุมัติจ่าย — โอนเข้าบัญชีเงินฝากสหกรณ์',
+  },
+  {
+    id: 'LR-2569-04744', crmRef: 'CRM-2569-100289',
+    memberCode: 'M-061580', memberName: 'นางสาวปาริชาติ สุขสวัสดิ์', dept: 'กองการศึกษา', salary: 22400,
+    productId: 'LP-10', productCode: 'ฉฉ.01', productName: 'เงินกู้เพื่อเหตุฉุกเฉิน', group: 'เงินกู้ฉุกเฉิน',
+    purposeLabel: 'ค่าใช้จ่ายส่วนตัว', amount: 30000, netReceive: 30000, fees: 0,
+    collateralType: 'ไม่ใช้หลักประกัน', collateralOk: true, guarantors: [],
+    submittedBy: 'สุภาพร ทองใบ', submittedAt: '2026-05-18 10:15', priority: 'normal',
+    payMethod: 'transfer', payBank: '', payAccount: '004-9-61580-1', depositAcc: '004-9-61580-1', payLot: 'LOT-2569-05-04',
+    loanApprovedBy: 'ผู้จัดการสหกรณ์ · วิโรจน์ ธำรงค์', loanApprovedDate: '2026-05-18',
+    note: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 004-9-61580-1',
+    checks: [
+      { label: 'คุณสมบัติสมาชิก', ok: true, detail: 'สมาชิกปกติ' },
+      { label: 'สิทธิ์วงเงิน', ok: true, detail: 'ไม่เกินสิทธิ์' },
+      { label: 'เอกสารจ่ายเงิน', ok: true, detail: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 004-9-61580-1 · อยู่ใน Lot จ่าย' },
+    ],
+    status: 'approved', decidedBy: 'เจ้าหน้าที่การเงิน · สุนิสา พงษ์ภักดี', decidedDate: '2026-05-18',
+    remark: 'อนุมัติจ่าย — โอนเข้าบัญชีเงินฝากสหกรณ์',
+  }
 ];
+
+// ═════════════════════════════════════════════════════════════════
+//  โครงการเงินกู้ — อ้างอิง "ระบบสินเชื่อ › ค่าคงที่ › โครงการเงินกู้" ของระบบรวม (loan_projects)
+//  • มี window.lpjLoad (ระบบรวม) → ใช้ค่าคงที่ตัวจริง · ไม่มี → ใช้ชุดตัวอย่างชื่อ/รหัสเดียวกัน
+//  • ใบคำขอเก็บ lpjProjectId / lpjRoundId (เหมือนใบคำขอกู้ของระบบรวม)
+//  • หน้าอนุมัติจ่ายแยกตามประเภท (ฉุกเฉิน · สามัญ · พิเศษ) แล้วแยกต่อตามโครงการ — อ่านอย่างเดียว ไม่แก้ค่าคงที่
+// ═════════════════════════════════════════════════════════════════
+window.LD_GROUPS = [
+  { v: 'emergency', l: 'ฉุกเฉิน' },
+  { v: 'normal',    l: 'สามัญ' },
+  { v: 'special',   l: 'พิเศษ' },
+];
+(function ldProjectSeed() {
+  const mk = (code, name, type) => ({ id: 'PJ-' + code, code: 'PJ-' + code, name, loanTypeIds: [type], enabled: true,
+    rounds: [{ id: 'PJR-' + code + '-69', name: name + ' ปี 2569', year: 2569 }] });
+  window.LD_PROJECT_SEED = [
+    ...[['NRM', 'สามัญปกติ'], ['NSHR', 'สามัญหุ้น'], ['NCONS', 'สามัญเพื่อการรวมหนี้'], ['NLIFE', 'สามัญเพื่อการปรับปรุงคุณภาพชีวิต'],
+        ['NMULTI', 'สามัญเพื่อสินเชื่อเอนกประสงค์'], ['NNEED', 'สามัญเพื่อเหตุจำเป็น'], ['NGUAR', 'สามัญช่วยเหลือผู้ค้ำประกัน'],
+        ['NLEGAL', 'สามัญเพื่อชำระหนี้บังคับคดีและสถาบันการเงิน'], ['NEMDB', 'สามัญเพื่อชำระหนี้ฉุกเฉิน'], ['NECON', 'สามัญเพื่อแก้ไขปัญหาเศรษฐกิจ']]
+      .map(([c, n]) => mk(c, n, 'LP-20')),
+    mk('EMCASH', 'ฉุกเฉินเงินสด', 'LP-10'),
+    ...[['SPWELF', 'พิเศษเคหะสงเคราะห์'], ['SPCAR', 'พิเศษยานพาหนะ'], ['SPJOB', 'พิเศษเพื่อประกอบอาชีพ'],
+        ['SPWELFR', 'พิเศษเคหะสงเคราะห์ (อัตราดอกเบี้ยพิเศษ)']].map(([c, n]) => mk(c, n, 'LP-30')),
+  ];
+})();
+window.ldProjects = () => {
+  try { if (window.lpjLoad) { const l = window.lpjLoad(); if (Array.isArray(l) && l.length) return l; } } catch (e) {}
+  return window.LD_PROJECT_SEED;
+};
+const LD_TYPE_GROUP = { 'LP-10': 'emergency', 'LP-20': 'normal', 'LP-30': 'special', 'LP-50': 'normal' };
+window.ldGroupOf = (rec) => {
+  const p = window.lrFindProduct ? window.lrFindProduct(rec.productId) : null;
+  const g = (p && p.group) || '';
+  if (['emergency', 'normal', 'special'].includes(g)) return g;
+  if (LD_TYPE_GROUP[rec.productId]) return LD_TYPE_GROUP[rec.productId];
+  const t = String(rec.group || rec.productName || '');
+  return /ฉุกเฉิน/.test(t) ? 'emergency' : /พิเศษ/.test(t) ? 'special' : 'normal';
+};
+window.ldGroupLabel = (g) => (window.LD_GROUPS.find(x => x.v === g) || { l: g }).l;
+// โครงการ / รอบ ของใบคำขอ → { id, name, roundName }
+window.ldProjectOf = (rec) => {
+  const ps = window.ldProjects();
+  let p = rec.lpjProjectId ? ps.find(x => x.id === rec.lpjProjectId) : null;
+  if (!p) p = ps.find(x => (x.loanTypeIds || []).includes(rec.productId));
+  if (!p) { const g = window.ldGroupOf(rec); const t = Object.keys(LD_TYPE_GROUP).find(k => LD_TYPE_GROUP[k] === g); p = ps.find(x => (x.loanTypeIds || []).includes(t)); }
+  if (!p) return { id: '', name: rec.productName || '—', roundName: '' };
+  const rounds = p.rounds || [];
+  const r = (rec.lpjRoundId && rounds.find(x => x.id === rec.lpjRoundId)) || rounds[rounds.length - 1] || null;
+  return { id: p.id, name: p.name, roundName: r ? (r.year ? 'รอบปี ' + r.year : r.name) : '' };
+};
+// โครงการของใบคำขอตั้งต้น (ตามที่บันทึกในใบคำขอกู้)
+(function ldSeedProjects() {
+  const map = { 'LR-2569-04812': 'PJ-NRM', 'LR-2569-04801': 'PJ-SPWELF', 'LR-2569-04798': 'PJ-NCONS', 'LR-2569-04780': 'PJ-NRM',
+    'LR-2569-04765': 'PJ-NLIFE', 'LR-2569-04752': 'PJ-NRM' };
+  window.LD_SEED.forEach(r => {
+    if (!r.lpjProjectId) r.lpjProjectId = map[r.id] || (window.ldGroupOf(r) === 'emergency' ? 'PJ-EMCASH' : '');
+    if (r.lpjProjectId && !r.lpjRoundId) r.lpjRoundId = r.lpjProjectId.replace(/^PJ-/, 'PJR-') + '-69';
+  });
+  // ใบคำขอรออนุมัติจ่ายเพิ่ม — ให้เห็นการแยกตามประเภท/โครงการ
+  const base = (id) => window.LD_SEED.find(r => r.id === id);
+  const clone = (srcId, patch) => {
+    const b = base(srcId); if (!b || window.LD_SEED.some(r => r.id === patch.id)) return;
+    const { decidedBy, decidedDate, remark, ...rest } = b;
+    window.LD_SEED.push({ ...rest, status: 'pending', ...patch });
+  };
+  clone('LR-2569-04790', { id: 'LR-2569-04821', crmRef: 'CRM-2569-100436', memberCode: 'M-058243', memberName: 'นายอนุชา สุขสวัสดิ์', dept: 'กองช่าง',
+    amount: 60000, netReceive: 60000, submittedAt: '2026-06-01 08:55', priority: 'urgent', payAccount: '005-3-58243-1', depositAcc: '005-3-58243-1',
+    payBank: '', payLot: 'LOT-2569-06-01', lpjProjectId: 'PJ-EMCASH', lpjRoundId: 'PJR-EMCASH-69',
+    checks: [{ label: 'คุณสมบัติสมาชิก', ok: true, detail: 'สมาชิกปกติ' }, { label: 'สิทธิ์วงเงิน', ok: true, detail: 'ขอ ฿60,000 ไม่เกินสิทธิ์' },
+      { label: 'หลักประกัน', ok: true, detail: 'เงินกู้ฉุกเฉินไม่บังคับหลักประกัน' }, { label: 'เอกสารจ่ายเงิน', ok: true, detail: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 005-3-58243-1' }] });
+  clone('LR-2569-04790', { id: 'LR-2569-04824', crmRef: 'CRM-2569-100441', memberCode: 'M-058246', memberName: 'นางสาวพรพิมล ทองคำ', dept: 'กองสาธารณสุข',
+    amount: 25000, netReceive: 25000, submittedAt: '2026-06-01 10:12', priority: 'normal', payAccount: '008-7-58246-3', depositAcc: '008-7-58246-3',
+    payBank: '', payLot: 'LOT-2569-06-01', lpjProjectId: 'PJ-EMCASH', lpjRoundId: 'PJR-EMCASH-69',
+    checks: [{ label: 'คุณสมบัติสมาชิก', ok: true, detail: 'สมาชิกสมทบ' }, { label: 'สิทธิ์วงเงิน', ok: true, detail: 'ขอ ฿25,000 ไม่เกินสิทธิ์' },
+      { label: 'หลักประกัน', ok: true, detail: 'เงินกู้ฉุกเฉินไม่บังคับหลักประกัน' }, { label: 'เอกสารจ่ายเงิน', ok: true, detail: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 008-7-58246-3' }] });
+  clone('LR-2569-04812', { id: 'LR-2569-04818', crmRef: 'CRM-2569-100429', memberCode: 'M-058241', memberName: 'นายสมชาย ใจดี รักษ์ออม', dept: 'กองคลัง สำนักงานปลัด',
+    purposeLabel: 'ค่าใช้จ่ายครอบครัว', amount: 300000, netReceive: 298000, submittedAt: '2026-05-31 14:20', payAccount: '001-2-58241-0', depositAcc: '001-2-58241-0',
+    lpjProjectId: 'PJ-NSHR', lpjRoundId: 'PJR-NSHR-69', collateralType: 'หุ้นค้ำประกัน', guarantors: [],
+    checks: [{ label: 'คุณสมบัติสมาชิก', ok: true, detail: 'สมาชิกปกติ' }, { label: 'สิทธิ์วงเงิน', ok: true, detail: 'ไม่เกินทุนเรือนหุ้น' },
+      { label: 'หลักประกัน', ok: true, detail: 'ใช้หุ้นค้ำประกัน' }, { label: 'เอกสารจ่ายเงิน', ok: true, detail: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 001-2-58241-0 · อยู่ใน Lot จ่าย' }] });
+  clone('LR-2569-04812', { id: 'LR-2569-04815', crmRef: 'CRM-2569-100425', memberCode: 'M-058250', memberName: 'นางอรอนงค์ บุญมาก', dept: 'สำนักปลัด',
+    purposeLabel: 'ค่ารักษาพยาบาลบิดามารดา', amount: 150000, netReceive: 148000, submittedAt: '2026-05-31 11:05', payAccount: '001-2-58250-7', depositAcc: '001-2-58250-7',
+    lpjProjectId: 'PJ-NNEED', lpjRoundId: 'PJR-NNEED-69',
+    checks: [{ label: 'คุณสมบัติสมาชิก', ok: true, detail: 'สมาชิกปกติ' }, { label: 'สิทธิ์วงเงิน', ok: true, detail: 'ขอ ฿150,000 ไม่เกินสิทธิ์' },
+      { label: 'หลักประกัน', ok: true, detail: 'คนค้ำประกัน 2 ราย' }, { label: 'เอกสารจ่ายเงิน', ok: true, detail: 'โอนเข้าบัญชีเงินฝากสหกรณ์ 001-2-58250-7 · อยู่ใน Lot จ่าย' }] });
+})();
+
 
 // ── วิธีการจ่าย ─────────────────────────────────────────────────────
 window.LD_PAY_METHOD = {

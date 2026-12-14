@@ -37,7 +37,7 @@
 }
 .app-action-bar.show { display: flex; }
 body.has-action-bar .main { padding-bottom: 76px; }
-.app-action-bar { display: none !important; }
+@media print { .app-action-bar { display: none !important; } }
 /* ─── Search page ───────────────────────────────────────────────────── */
 
 .search-stats {

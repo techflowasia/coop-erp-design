@@ -206,7 +206,8 @@ function DatDetail({ record, onBack, onSave, onShowHistory, startEditing, onToas
   const [askCancel, setAskCancel] = useState(false);
   const isDirty   = JSON.stringify(draft) !== JSON.stringify(record);
   const cancel    = () => { setDraft(record); setEditing(false); setAskCancel(false); };
-  const askToCancel = () => { if (isDirty) setAskCancel(true); else cancel(); };
+  // เหมือนค่าคงที่สินเชื่อ (J79): กดยกเลิกระหว่างแก้ไข → ถาม “ทิ้งการแก้ไข?” ทุกครั้ง
+  const askToCancel = () => setAskCancel(true);
   const requestSave = () => {
     if (window.__datRateMiss) { onToast && onToast('มีประเภทสมาชิกในแท็บอัตรา Int./Div. ที่ยังไม่ได้เลือกตารางอัตรา — แก้ไขก่อนบันทึก'); return; }
     setAskSave(datDiff(record, draft));
@@ -241,7 +242,7 @@ function DatDetail({ record, onBack, onSave, onShowHistory, startEditing, onToas
         };
         sc.addEventListener('scroll', on, { passive: true }); on();
       }}>
-        <button className="btn ghost sm" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
+        <button className="btn sm" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
         <span className="spacer" />
         <span className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
           <Icon name="clock-circle" size={11} /> บันทึกล่าสุด: {savedAt ? savedAt.toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'ยังไม่มีการบันทึก'}
@@ -342,7 +343,7 @@ function DatDetail({ record, onBack, onSave, onShowHistory, startEditing, onToas
       {askTab && (
         <window.DepStatusDialog tone="confirm" title="บันทึกการแก้ไข?"
           desc="บันทึกการเปลี่ยนแปลงก่อน จึงจะเปลี่ยนไปแท็บอื่นได้"
-          cancelLabel="ละทิ้ง" okLabel={<><Icon name="check" size={14} /> บันทึก</>}
+          cancelLabel="ยกเลิก" okLabel={<><Icon name="check" size={14} /> บันทึก</>}
           onCancel={discardTab} onOk={saveTabAndGo} onClose={stayOnTab} />
       )}
 
@@ -363,6 +364,7 @@ const datNextTypeCode = (list) => {
   return String(Math.max(9, ...nums) + 1);
 };
 function DatAddModal({ list, onClose, onCreate }) {
+  const __g = window.useAcctCloseGuard(onClose); const closeG = __g.requestClose;
   const [code, setCode] = useState(() => datNextTypeCode(list));
   const [name, setName] = useState('');
   const [group, setGroup] = useState(() => (window.DAT_OPTS.depGroup[0] || {}).v || '');
@@ -407,15 +409,15 @@ function DatAddModal({ list, onClose, onCreate }) {
   };
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 520 }}>
+      <div className="modal-backdrop" onClick={closeG} />
+      <div className="modal-card" {...__g.props} role="dialog" aria-modal="true" style={{ width: 520 }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="plus" /></div>
           <div style={{ minWidth: 0 }}>
             <h2>เพิ่มประเภทบัญชีเงินฝาก</h2>
             <div className="muted" style={{ fontSize: 11 }}>สร้างประเภทบัญชีใหม่ — ปิดใช้งานไว้จนกว่าจะตั้งค่าครบ</div>
           </div>
-          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+          <button className="close-btn" onClick={closeG} aria-label="ปิด"><Icon name="close" /></button>
         </div>
         <form className="modal-body" onSubmit={submit}>
           <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: 10 }}>
@@ -445,7 +447,7 @@ function DatAddModal({ list, onClose, onCreate }) {
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
           <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
+            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={closeG}>ยกเลิก</button>
             <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}><Icon name="check" /> สร้างประเภทบัญชี</button>
           </div>
         </form>
@@ -601,6 +603,7 @@ function DepAccTypeConfigPage({ onToast }) {
           <table className="tbl" style={{ minWidth: 960 }}>
             <thead>
               <tr>
+                <th className="center" style={{ width: 60 }}>ลำดับ</th>
                 <th style={{ width: 80 }}>รหัส</th>
                 <th style={{ minWidth: 230 }}>ชื่อประเภทบัญชี</th>
                 <th style={{ width: 130 }}>กลุ่มเงินฝาก</th>
@@ -613,11 +616,12 @@ function DepAccTypeConfigPage({ onToast }) {
               </tr>
             </thead>
             <tbody>
-              {shown.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
-              {shown.map(r => {
+              {shown.length === 0 && <tr><td colSpan={10} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
+              {shown.map((r, i) => {
                 const rate = datCurrentRate(r);
                 return (
                   <tr key={r.id} className={r.enabled ? undefined : 'dat-off'}>
+                    <td className="center mono">{i + 1}</td>
                     <td className="mono">{r.code}</td>
                     <td>
                       <div className="lt-row-name">{r.name}</div>
@@ -635,7 +639,7 @@ function DepAccTypeConfigPage({ onToast }) {
                       </span>;
                     })()}</td>
                     <td className="center" onClick={(e) => e.stopPropagation()}>
-                      <button className="btn ghost sm" title="ดูประวัติการแก้ไข" onClick={() => setHistRec(r)}><Icon name="history" size={13} /> {(r.history || []).length}</button>
+                      <button className="btn text sm eb-rec-hist" title="ดูประวัติการแก้ไข" aria-label="ดูประวัติการแก้ไข" onClick={() => setHistRec(r)}><Icon name="history" size={15} /></button>
                     </td>
                     <td className="center" onClick={(e) => e.stopPropagation()}>
                       <window.ConstSwitch on={r.enabled}

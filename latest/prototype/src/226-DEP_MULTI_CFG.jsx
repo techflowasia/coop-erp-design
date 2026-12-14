@@ -38,7 +38,7 @@ const DEP_MULTI_CFG = {
   },
   welfare: {
     title: 'ฝาก-เงินสวัสดิการ', channel: 'ฝากเงินสวัสดิการ', icon: 'wallet',
-    desc: 'ดึงรายการอนุมัติจ่ายเงินสวัสดิการ มาทำรายการฝากเข้าบัญชีเงินฝากของสมาชิก',
+    desc: 'ดึงรายการอนุมัติจ่ายเงินสวัสดิการที่เลือกรับเงินแบบโอนเข้าเงินฝากสหกรณ์ มาทำรายการฝากเข้าบัญชีเงินฝากของสมาชิก',
     srcLabel: 'รายการอนุมัติจ่ายเงินสวัสดิการ',
     cols: [
       { key: 'reqNo', label: 'เลขที่คำขอ', mono: true },
@@ -58,7 +58,7 @@ const DEP_MULTI_CFG = {
   },
   loan: {
     title: 'ฝาก-เงินกู้', channel: 'ฝากจากเงินกู้', icon: 'wallet',
-    desc: 'ดึงรายการโอนจากระบบเงินกู้ (ตาม LOT) มาทำรายการฝากเข้าบัญชีเงินฝากของสมาชิก',
+    desc: 'ดึงรายการอนุมัติจ่ายสินเชื่อที่จ่ายแบบโอนเข้าเงินฝากสหกรณ์ (ตาม LOT) มาทำรายการฝากเข้าบัญชีเงินฝากของสมาชิก',
     srcLabel: 'รายการโอนจากระบบเงินกู้',
     cols: [
       { key: 'member', label: 'เลขสมาชิก', mono: true },
@@ -81,61 +81,94 @@ function DepMultiDepositPage({ source, onToast }) {
 
   // ── ค่าตัวกรอง (แต่ละแหล่งข้อมูลใช้ฟิลด์ต่างกัน) ──
   const thaiToday = window.depMultiThaiToday();
-  const [filters, setFilters] = useState(() => {
+  // ค่าตั้งต้นตัวกรองตามเมนูย่อย — เปลี่ยนเมนูแล้วตั้งค่าใหม่ (หน้าเดียวกันใช้ร่วมทุกเมนูฝากหลายประเภท)
+  const initFilters = (src) => {
+    const data = window.DEP_MULTI_DATA[src] || {};
+    const source = src;
     if (source === 'dividend')    return { year: data.years[0], txnDate: thaiToday };
     if (source === 'salary')      return { txnDate: thaiToday, year: data.years[0], month: data.months[6] };
     if (source === 'scholarship') return { year: data.years[0], type: data.types[0], level: data.levels[0] };
-    if (source === 'welfare')     return { type: data.types[0], payDate: thaiToday };
+    if (source === 'welfare')     return { type: 'all', payDate: thaiToday };
     if (source === 'meeting')     return { year: data.years[0], postDate: thaiToday, type: data.types[0], pair: data.pairs[0], cutDate: thaiToday, cutTime: data.cutTime };
-    if (source === 'loan')        return { txnDate: thaiToday, lot: data.lots[0], accType: data.accTypes[0] };
+    if (source === 'loan')        return { txnDate: thaiToday, lot: 'all', accType: 'all' };
     return {};
-  });
+  };
+  const [filters, setFilters] = useState(() => initFilters(source));
   const setF = (k, v) => { setFilters(f => ({ ...f, [k]: v })); setRows(null); setPosted(false); };
 
   const periodLabel = () => {
     if (source === 'dividend')    return `ปันผลปี ${filters.year}`;
     if (source === 'salary')      return `${filters.month} ${filters.year}`;
     if (source === 'scholarship') return `ปีงบ ${filters.year} · ${filters.type.split(' - ')[1] || filters.type}`;
-    if (source === 'welfare')     return filters.type.split(' - ')[1] || filters.type;
+    if (source === 'welfare')     return filters.type === 'all' ? 'สวัสดิการทุกประเภท' : ((window.waType ? window.waType(filters.type).l : filters.type));
     if (source === 'meeting')     return 'ประชุมใหญ่ ' + filters.year + ' · ' + (filters.type.split(' - ')[1] || filters.type);
-    if (source === 'loan')        return filters.lot;
+    if (source === 'loan')        return filters.lot === 'all' ? 'ทุก LOT' : filters.lot;
     return '';
   };
 
-  // เงินกู้ที่อนุมัติจ่ายแล้ว (โอนเข้าบัญชีเงินฝาก) — ยังไม่ได้ฝาก
+  // เงินกู้ที่อนุมัติจ่ายแล้ว (เมนูการเงิน › อนุมัติจ่ายสินเชื่อ) และจ่ายแบบ “โอนเข้าเงินฝากสหกรณ์” — ยังไม่ได้ฝาก
+  //  โอนเข้าเงินฝากสหกรณ์ = วิธีจ่ายโอนเข้าบัญชี และ (ระบุบัญชีเงินฝากสหกรณ์ depositAcc หรือไม่ได้ระบุธนาคาร)
+  //  ระบุธนาคารโดยไม่มีบัญชีเงินฝากสหกรณ์ = ฝ่ายการเงินโอนเข้าธนาคาร ไม่ดึงมาฝาก
+  //  บัญชีปลายทาง: ใช้บัญชีเงินฝากที่ระบุในคำขอกู้เท่านั้น (ไม่เดาบัญชีให้) — ไม่ระบุ = “ไม่ระบุบัญชี” ไม่ฝาก
+  //  ประเภทบัญชีเงินฝาก = ตัวกรองรายการที่แสดง (ตามประเภทของบัญชีปลายทาง)
+  const loanToCoop = (r) => r.status === 'approved' && r.payMethod === 'transfer' && (!!String(r.depositAcc || '').trim() || !String(r.payBank || '').trim());
+  const loanPostedMap = () => { try { return JSON.parse(localStorage.getItem('dep_loan_posted') || '{}'); } catch (e) { return {}; } };
+  const loanLots = () => (source !== 'loan' || !window.ldLoad) ? [] : [...new Set(window.ldLoad().filter(loanToCoop).map(r => r.payLot).filter(Boolean))].sort().reverse();
+  const loanAccTypes = () => { try { return (window.datLoad ? window.datLoad() : []).filter(d => d.enabled !== false && !(window.depIsFixedType && window.depIsFixedType(d.code))); } catch (e) { return []; } };
   const loanApproved = () => {
     if (source !== 'loan' || !window.ldLoad) return [];
-    let posted = {}; try { posted = JSON.parse(localStorage.getItem('dep_loan_posted') || '{}'); } catch (e) {}
-    const norm = (x) => String(x || '').replace(/\s+/g, '');
+    const posted = loanPostedMap();
+    const dig = (x) => String(x || '').replace(/\D/g, '').replace(/^0+/, '');
+    const accNoOf = (r) => String(r.depositAcc || (!String(r.payBank || '').trim() ? r.payAccount : '') || '').trim();
+    return window.ldLoad().filter(r => loanToCoop(r) && !posted[r.id] && (filters.lot === 'all' || r.payLot === filters.lot)).map(r => {
+      const no = accNoOf(r);
+      const acc = no ? accounts.find(a => a.accNo === no && a.status !== 'closed') : null;
+      return { member: (acc && acc.member) || dig(r.memberCode) || '—', contract: r.contractNo || r.id, accNo: no || '—',
+               name: r.memberName || (acc && acc.name) || '—', amount: Number(r.netReceive || r.amount) || 0, _loanId: r.id,
+               _noAcc: !no, _typeCode: acc ? String(acc.typeCode) : '' };
+    }).filter(x => filters.accType === 'all' || x._typeCode === String(filters.accType));
+  };
+  // สวัสดิการที่อนุมัติจ่ายแล้ว (เมนูอนุมัติจ่ายสวัสดิการ) และเลือกรับเงิน “โอนเข้าเงินฝากสหกรณ์” — ยังไม่ได้ฝาก
+  //  กันฝากซ้ำ: เก็บเลขที่รายการที่ฝากแล้วใน dep_welfare_posted
+  const welfareApproved = () => {
+    if (source !== 'welfare' || !window.waLoad) return [];
+    let done = {}; try { done = JSON.parse(localStorage.getItem('dep_welfare_posted') || '{}'); } catch (e) {}
     const dig = (x) => String(x || '').replace(/\D/g, '').replace(/^0+/, '');
     const pick = (r) => {
-      if (r.depositAcc) { const a = accounts.find(x => x.accNo === r.depositAcc); if (a) return a; }
-      const m = accounts.filter(a => a.status !== 'closed' && ((r.memberCode && dig(a.member) === dig(r.memberCode)) || norm(a.name) === norm(r.memberName)));
+      const byNo = r.payAccount && accounts.find(a => a.accNo === r.payAccount && a.status !== 'closed');
+      if (byNo) return byNo;
+      const m = accounts.filter(a => a.status !== 'closed' && r.memberCode && dig(a.member) === dig(r.memberCode));
       return m.find(a => /ออมทรัพย์/.test(a.type || '')) || m[0];
     };
-    return window.ldLoad().filter(r => r.status === 'approved' && r.payMethod === 'transfer' && !posted[r.id]).map(r => {
-      const acc = pick(r);
-      return { member: r.memberCode || (acc && acc.member) || '—', contract: r.contractNo || r.id, accNo: (acc && acc.accNo) || r.depositAcc || '—',
-               name: r.memberName || (acc && acc.name) || '—', amount: Number(r.netReceive || r.amount) || 0, _loanId: r.id };
-    });
+    return window.waLoad()
+      .filter(r => ['approved', 'voucher'].includes(r.status) && ['coop', 'TRN'].includes(r.payBy) && !done[r.id]
+        && (filters.type === 'all' || r.type === filters.type))
+      .map(r => {
+        const acc = pick(r);
+        return { reqNo: r.srcDoc || r.id, member: (acc && acc.member) || dig(r.memberCode) || '—', name: r.payee || r.memberName || (acc && acc.name) || '—',
+                 accNo: (acc && acc.accNo) || r.payAccount || '—', amount: Number(r.amount) || 0, _waId: r.id };
+      });
   };
   const pull = () => {
-    const withMatch = [...loanApproved(), ...data.rows].map((r, i) => ({
+    const src = source === 'welfare' ? welfareApproved() : source === 'loan' ? loanApproved() : data.rows;
+    const withMatch = src.map((r, i) => ({
       ...r, _line: i + 1,
-      match: accounts.some(a => a.accNo === r.accNo) ? 'matched' : 'unmatched',
+      match: r._noAcc ? 'noacc' : accounts.some(a => a.accNo === r.accNo && a.status !== 'closed') ? 'matched' : 'unmatched',
     }));
     setRows(withMatch); setPosted(false);
-    onToast && onToast(`ดึงข้อมูล ${withMatch.length} รายการจาก${cfg.srcLabel}เรียบร้อย`);
+    onToast && onToast(withMatch.length ? `ดึงข้อมูล ${withMatch.length} รายการจาก${cfg.srcLabel}เรียบร้อย`
+      : (source === 'welfare' ? 'ไม่มีรายการสวัสดิการที่อนุมัติแล้วและรอฝากเข้าบัญชี'
+        : source === 'loan' ? 'ไม่มีรายการเงินกู้ที่อนุมัติจ่ายแบบโอนเข้าเงินฝากสหกรณ์และรอฝาก' : `ไม่พบข้อมูลจาก${cfg.srcLabel}`));
   };
 
   const matched = rows ? rows.filter(r => r.match === 'matched') : [];
-  const unmatched = rows ? rows.filter(r => r.match === 'unmatched') : [];
+  const unmatched = rows ? rows.filter(r => r.match !== 'matched') : [];
   const sum = (rs) => rs.reduce((s, r) => s + r.amount, 0);
   const total = rows ? sum(rows) : 0;
 
   const [askProc, setAskProc] = useState(false);
   // เปลี่ยนเมนูย่อย — ล้างรายการที่ดึงไว้ ไม่ให้ประมวลผลข้ามเมนู
-  React.useEffect(() => { setRows(null); setPosted(false); setAskProc(false); }, [source]);
+  React.useEffect(() => { setRows(null); setPosted(false); setAskProc(false); setFilters(initFilters(source)); }, [source]);
   const process = () => {
     setAskProc(false);
     let nextAcc = accounts.map(a => ({ ...a }));
@@ -156,6 +189,11 @@ function DepMultiDepositPage({ source, onToast }) {
       let posted = {}; try { posted = JSON.parse(localStorage.getItem('dep_loan_posted') || '{}'); } catch (e) {}
       matched.forEach(r => { if (r._loanId) posted[r._loanId] = window.DEP_OPS_TODAY; });
       try { localStorage.setItem('dep_loan_posted', JSON.stringify(posted)); } catch (e) {}
+    }
+    if (source === 'welfare') {
+      let done = {}; try { done = JSON.parse(localStorage.getItem('dep_welfare_posted') || '{}'); } catch (e) {}
+      matched.forEach(r => { if (r._waId) done[r._waId] = { date: window.DEP_OPS_TODAY, accNo: r.accNo, amount: r.amount }; });
+      try { localStorage.setItem('dep_welfare_posted', JSON.stringify(done)); } catch (e) {}
     }
     const nextL = [...newLedger, ...ledger]; setLedger(nextL); window.depTxnSaveLedger(nextL);
     audit.log({
@@ -231,7 +269,12 @@ function DepMultiDepositPage({ source, onToast }) {
               <DatFieldLite label="วันที่ลงบัญชี"><PostDate /></DatFieldLite>
             </>}
             {source === 'welfare' && <>
-              <DatFieldLite label="ประเภทสวัสดิการ" span={2}><Sel k="type" opts={data.types} /></DatFieldLite>
+              <DatFieldLite label="ประเภทสวัสดิการ" span={2}>
+                <select className="cfg-input" value={filters.type} onChange={(e) => setF('type', e.target.value)}>
+                  <option value="all">ทุกประเภท</option>
+                  {(window.WA_TYPES || []).map(t => <option key={t.v} value={t.v}>{t.l}</option>)}
+                </select>
+              </DatFieldLite>
               <DatFieldLite label="วันที่สั่งจ่าย"><DateF k="payDate" /></DatFieldLite>
               <DatFieldLite label="วันที่ลงบัญชี"><PostDate /></DatFieldLite>
             </>}
@@ -249,12 +292,22 @@ function DepMultiDepositPage({ source, onToast }) {
             </>}
             {source === 'loan' && <>
               <DatFieldLite label="วันที่โอนรายการ (ลงบัญชี)"><PostDate /></DatFieldLite>
-              <DatFieldLite label="LOT ทำรายการ"><Sel k="lot" opts={data.lots} /></DatFieldLite>
-              <DatFieldLite label="ประเภทบัญชีเงินฝาก" span={2}><Sel k="accType" opts={data.accTypes} /></DatFieldLite>
+              <DatFieldLite label="LOT ทำรายการ">
+                <select className="cfg-input" value={filters.lot} onChange={(e) => setF('lot', e.target.value)}>
+                  <option value="all">ทุก LOT</option>
+                  {loanLots().map(l => <option key={l} value={l}>{l}</option>)}
+                </select>
+              </DatFieldLite>
+              <DatFieldLite label="ประเภทบัญชีเงินฝาก" span={2}>
+                <select className="cfg-input" value={filters.accType} onChange={(e) => setF('accType', e.target.value)}>
+                  <option value="all">ทุกประเภท</option>
+                  {loanAccTypes().map(d => <option key={d.code} value={d.code}>{d.code} - {d.name}</option>)}
+                </select>
+              </DatFieldLite>
             </>}
           </div>
-          <div className="dmd-btns">
-            <button className="btn primary" onClick={pull}><Icon name="download" /> {source === 'meeting' ? 'ดึงรายการ' : 'ดึงข้อมูล'}</button>
+          <div className="dmd-btns" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-end' }}>
+            <button className="btn" style={{ width: 'auto', flex: '0 0 auto' }} onClick={pull}><Icon name="download" /> ดึงข้อมูล</button>
           </div>
         </div>
       </div>
@@ -279,7 +332,7 @@ function DepMultiDepositPage({ source, onToast }) {
                 </tr></thead>
                 <tbody>
                   {!rows ? (
-                    <tr><td colSpan={3} className="empty-state">กำหนดเงื่อนไขแล้วกด “ดึงรายการ”</td></tr>
+                    <tr><td colSpan={3} className="empty-state">กำหนดเงื่อนไขแล้วกด “ดึงข้อมูล”</td></tr>
                   ) : Object.entries(rows.reduce((g, r) => { const k = r.kind || 'อื่น ๆ'; (g[k] = g[k] || []).push(r); return g; }, {})).map(([k, rs]) => (
                     <tr key={k}>
                       <td>{k}</td>
@@ -311,7 +364,9 @@ function DepMultiDepositPage({ source, onToast }) {
                 </tr></thead>
                 <tbody>
                   {!rows ? (
-                    <tr><td colSpan={cfg.cols.length + 3} className="empty-state">กำหนดเงื่อนไขแล้วกด “{source === 'meeting' ? 'ดึงรายการ' : 'ดึงข้อมูล'}” เพื่อแสดงรายการจาก{cfg.srcLabel}</td></tr>
+                    <tr><td colSpan={cfg.cols.length + 3} className="empty-state">กำหนดเงื่อนไขแล้วกด “ดึงข้อมูล” เพื่อแสดงรายการจาก{cfg.srcLabel}</td></tr>
+                  ) : rows.length === 0 ? (
+                    <tr><td colSpan={cfg.cols.length + 3} className="empty-state">ไม่มีรายการรอฝากตามเงื่อนไขที่เลือก{source === 'loan' ? ' — ดึงเฉพาะเงินกู้ที่อนุมัติจ่ายแล้วและจ่ายแบบโอนเข้าเงินฝากสหกรณ์ (ไม่ระบุธนาคาร)' : source === 'welfare' ? ' — ดึงเฉพาะสวัสดิการที่อนุมัติแล้วและเลือกรับเงินแบบโอนเข้าเงินฝากสหกรณ์' : ''}</td></tr>
                   ) : rows.map(r => (
                     <tr key={r._line} className={r.match === 'unmatched' ? 'iv-void-row' : ''}>
                       <td className="center mono">{r._line}</td>
@@ -321,7 +376,7 @@ function DepMultiDepositPage({ source, onToast }) {
                       <td className="num mono">{fmt.money(r.amount, 2)}</td>
                       <td className="center">{r.match === 'matched'
                         ? <span className="pill ok">พบบัญชี</span>
-                        : <span className="pill bad">ไม่พบบัญชี</span>}</td>
+                        : <span className="pill bad">{r.match === 'noacc' ? 'ไม่ระบุบัญชี' : 'ไม่พบบัญชี'}</span>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -337,7 +392,7 @@ function DepMultiDepositPage({ source, onToast }) {
           {rows && unmatched.length > 0 && !posted && (
             <div className="dat-warn" style={{ marginTop: 12 }}>
               <Icon name="info" size={14} />
-              <span>มี {unmatched.length} รายการที่<b>ไม่พบบัญชีเงินฝาก</b> — ระบบจะข้ามรายการเหล่านี้ ตรวจสอบเลขที่บัญชีปลายทางก่อนประมวลผล</span>
+              <span>มี {unmatched.length} รายการที่<b>{unmatched.some(r => r.match === 'noacc') ? 'ไม่พบ / ไม่ระบุบัญชีเงินฝาก' : 'ไม่พบบัญชีเงินฝาก'}</b> — ระบบจะข้ามรายการเหล่านี้ ตรวจสอบเลขที่บัญชีปลายทาง{source === 'loan' ? 'ในคำขอกู้' : ''}ก่อนประมวลผล</span>
             </div>
           )}
 

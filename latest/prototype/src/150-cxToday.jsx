@@ -91,6 +91,7 @@ function CxConfirmModal({ title, member, lines, reason, confirmLabel, onClose, o
 // ════════════════════════════════════════════════════════════════════
 function CancelResignScreen({ onToast, audit }) {
   const [member, setMember] = useState(null);
+  const [histOpen, setHistOpen] = useState(false);
   const [reasonType, setReasonType] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
@@ -139,6 +140,8 @@ function CancelResignScreen({ onToast, audit }) {
 
   return (
     <div data-screen-label="ยกเลิกลาออก">
+      {histOpen && member && <CxCancelHistoryModal module="สินเชื่อ — ยกเลิกลาออก" match={(e) => String(e.target || '').startsWith(member.code)}
+        title="ประวัติการยกเลิกลาออก" subtitle={member.code + ' · ' + member.name} actionLabel="ยกเลิกการลาออก" onClose={() => setHistOpen(false)} />}
       <div className="icr-form-head">
         <div className="icr-form-title">
           <div>
@@ -147,8 +150,9 @@ function CancelResignScreen({ onToast, audit }) {
           </div>
         </div>
         <div className="icr-form-actions">
-          <button className="btn danger sm" onClick={openConfirm} disabled={done}><Icon name="check" size={13} /> ยืนยันการยกเลิกลาออก</button>
-          <button className="btn sm" onClick={clearScreen}><Icon name="refresh" size={13} /> ล้างหน้าจอ</button>
+          <button className="btn sm" onClick={() => setHistOpen(true)} disabled={!member}><Icon name="history" size={13} /> ประวัติ</button>
+          <button className="btn sm" onClick={clearScreen} disabled={!member}><Icon name="refresh" size={13} /> ล้างหน้าจอ</button>
+          <button className="btn danger sm" onClick={openConfirm} disabled={!member || done}><Icon name="check" size={13} /> ยืนยันการยกเลิกลาออก</button>
         </div>
       </div>
 
@@ -192,7 +196,6 @@ function CancelResignScreen({ onToast, audit }) {
           <textarea className="cfg-input src-reason" rows={4} maxLength={500} disabled={!resignInfo}
             placeholder="ระบุเหตุผลการยกเลิกลาออกโดยละเอียด (อย่างน้อย 10 ตัวอักษร)"
             value={reason} onChange={(e) => { setReason(e.target.value); setError(''); }} />
-          <div className="src-reason-count">{reason.length} / 500</div>
         </div>
       </div>
 

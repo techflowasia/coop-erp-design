@@ -1,4 +1,12 @@
 // Main App — routes between search page and member detail
+// .list-modal = ป๊อปอัปค้นหา/เลือกรายการ: พื้นที่ตารางสูงคงที่ ~10 แถว ไม่หดตามผลค้นหา · หัวตารางค้าง · "ไม่พบข้อมูล" อยู่กลางกรอบ
+// ช่องค้นหา + dropdown หน้าค่าคงที่ (เงินฝาก / การเงิน) — ตามมาตรฐานค่าคงที่ระบบสินเชื่อ: สูง 32 · ค้นหากว้าง 300–340px · dropdown 200px · มุม 2px
+(function () {
+  if (typeof document === 'undefined' || document.getElementById('cfg-srch-std-css')) return;
+  const st = document.createElement('style'); st.id = 'cfg-srch-std-css';
+  st.textContent = '.cfg-srch-std .toolbar:not(.modal-card .toolbar)>.dep-input,.cfg-srch-std .toolbar:not(.modal-card .toolbar)>.search,.cfg-srch-std .toolbar:not(.modal-card .toolbar)>div:has(>.search){flex:0 1 340px!important;min-width:300px!important;width:auto!important}.cfg-srch-std .toolbar:not(.modal-card .toolbar)>.dep-input{border-radius:2px!important}.cfg-srch-std .toolbar:not(.modal-card .toolbar) .search{height:32px!important;width:100%!important}.cfg-srch-std .toolbar:not(.modal-card .toolbar) .search input{height:32px!important;font-size:13px!important;border-radius:2px!important;border-color:#d9d9d9!important}.cfg-srch-std .toolbar:not(.modal-card .toolbar) select{flex:0 0 200px!important;width:200px!important;min-width:0!important;max-width:200px!important;height:32px!important;border-radius:2px!important;font-size:13px!important}.cfg-srch-std .toolbar:not(.modal-card .toolbar)>div:has(select):not(:has(.search)){flex:0 0 200px!important;width:200px!important}.list-modal{display:flex!important;flex-direction:column!important;height:min(720px,92vh)!important;max-height:92vh!important}.list-modal>.modal-body{flex:1 1 auto!important;min-height:0!important;overflow:auto!important}.list-modal .table-scroll{height:min(440px,52vh)!important;max-height:none!important}.list-modal .table-scroll thead th{position:sticky;top:0;z-index:2}.list-modal tbody tr:only-child>td[colspan]{height:min(380px,44vh);vertical-align:middle;text-align:center}'+'.fin-srch-std :is(.rcv-list-toolbar,div:has(>.dep-input):has(>button)):not(.modal-card *){display:flex!important;flex-wrap:wrap!important;align-items:flex-end!important;gap:8px!important;grid-template-columns:none!important}'+'.fin-srch-std :is(.rcv-list-toolbar,div:has(>.dep-input):has(>button)):not(.modal-card *)>.dep-input,.fin-srch-std :is(.rcv-list-toolbar,div:has(>.dep-input):has(>button)):not(.modal-card *)>div:has(>.dep-input){flex:0 1 340px!important;width:auto!important;min-width:300px!important;max-width:340px!important}'+'.fin-srch-std :is(.rcv-list-toolbar,div:has(>.dep-input):has(>button)):not(.modal-card *) .dep-input{height:32px!important;border-radius:2px!important}'+'.fin-srch-std :is(.rcv-list-toolbar,div:has(>.dep-input):has(>button)):not(.modal-card *)>select,.fin-srch-std :is(.rcv-list-toolbar,div:has(>.dep-input):has(>button)):not(.modal-card *)>div:has(select):not(:has(.dep-input)){flex:0 0 200px!important;width:200px!important;min-width:0!important;max-width:200px!important}'+'.fin-srch-std :is(.rcv-list-toolbar,div:has(>.dep-input):has(>button)):not(.modal-card *) select{width:100%!important;height:32px!important;border-radius:2px!important;font-size:13px!important}'+'.fin-srch-std :is(.rcv-list-toolbar,div:has(>.dep-input):has(>button)):not(.modal-card *)>button{flex:0 0 auto!important;height:32px!important}';
+  document.head.appendChild(st);
+})();
 
 const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "dark": false,
@@ -77,7 +85,17 @@ function App() {
   const [sub, setSub]   = useState("details");
   const [data, setData] = useState(window.MEMBER_DATA);
   const [members, setMembers] = useState(window.MEMBERS_LIST);
-  const [audit, setAudit] = useState(window.AUDIT_SEED);
+  // Audit Log — เก็บถาวรในเครื่อง (ให้ปุ่ม "ประวัติ" ของแต่ละหน้าดึงไปแสดงได้หลังรีเฟรช)
+  const [audit, setAudit] = useState(() => {
+    try { const s = localStorage.getItem('eb_audit_v1'); if (s) { const a = JSON.parse(s); if (Array.isArray(a)) return a; } } catch (e) {}
+    return window.AUDIT_SEED || [];
+  });
+  window.__ebAudit = audit;
+  React.useEffect(() => {
+    window.__ebAudit = audit;
+    try { localStorage.setItem('eb_audit_v1', JSON.stringify(audit.slice(0, 3000))); } catch (e) {}
+    try { window.dispatchEvent(new Event('eb-audit')); } catch (e) {}
+  }, [audit]);
   const [toast, setToast] = useState(null);
 
   // ─── Breadcrumb trail (Design System) ──────────────────────────────
@@ -110,7 +128,8 @@ function App() {
     });
   }, []);
 
-  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3200); };
+  // เพิ่ม/บันทึก/แก้ไข/สร้าง/ลบ/เปิด-ปิดใช้งาน → popup สำเร็จ (window.ebToastToPopup ใน 220) เฉพาะเงินฝาก/การเงิน/บัญชี/ลงทุน/ลูกหนี้ตัวแทน · อื่น ๆ → toast
+  const showToast = (msg) => { const __dep = ['deposit', 'finance', 'account', 'invest', 'agent'].includes(route.view); const __ae = __dep && window.ebAutoAudit && window.ebAutoAudit(msg); if (__ae) logAudit(__ae); if (__dep && window.ebToastToPopup && window.ebToastToPopup(msg)) return; setToast(msg); setTimeout(() => setToast(null), 3200); };
 
   // บันทึกสมาชิกใหม่: เพิ่มเข้า list + log + แจ้งเตือน + กลับหน้าค้นหา
   const handleSaveNewMember = (rec) => {
@@ -354,6 +373,10 @@ function App() {
           <SellInvestmentPage onToast={showToast} />
         ) : route.view === 'invest' && route.page === 'cashflow' ? (
           <CashflowPage onToast={showToast} />
+        ) : route.view === 'invest' && window.IV_EXTRA_ROUTES && window.IV_EXTRA_ROUTES[route.page] && window[window.IV_EXTRA_ROUTES[route.page]] ? (
+          React.createElement(window[window.IV_EXTRA_ROUTES[route.page]], { onToast: showToast, onNavigate: (pg) => { window.location.hash = '#invest/' + pg; } })
+        ) : route.view === 'invest' && route.page === 'rpt-return' && window.InvestReturnReportPage ? (
+          <window.InvestReturnReportPage onToast={showToast} />
         ) : route.view === 'invest' && route.page === 'limit-check' ? (
           <InvestLimitCheckPage onToast={showToast} />
         ) : route.view === 'invest' && route.page === 'agent-remit' ? (
@@ -361,9 +384,9 @@ function App() {
         ) : route.view === 'invest' && route.page === 'cheque-book' ? (
           <ChequeBookPage onToast={showToast} />
         ) : route.view === 'invest' && route.page === 'cheque-pay' ? (
-          <ChequePayPage onToast={showToast} />
+          <ChequeIssuePrintPage key="cheque-pay" onToast={showToast} preset={{ src: 'deposit' }} />
         ) : route.view === 'invest' && route.page === 'bank-file' ? (
-          <BankFilePage onToast={showToast} />
+          <div className="fin-srch-std"><BankFilePage onToast={showToast} /></div>
         ) : route.view === 'debt' && route.page === 'notice' ? (
           <DebtNoticePage onToast={showToast} />
         ) : route.view === 'debt' && route.page === 'follow' ? (
@@ -475,15 +498,15 @@ function App() {
         ) : route.view === 'finance' && route.page === 'cancel-other-slip' ? (
           <FinanceCancelOtherSlipPage onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'scholarship-pay' ? (
-          <ScholarshipPayApprovalPage onToast={showToast} />
+          <div className="fin-srch-std"><ScholarshipPayApprovalPage onToast={showToast} /></div>
         ) : route.view === 'finance' && route.page === 'loan-disbursement' ? (
-          <LoanDisbursementApprovalPage onToast={showToast} />
+          <div className="fin-srch-std"><LoanDisbursementApprovalPage onToast={showToast} /></div>
         ) : route.view === 'finance' && route.page === 'share-refund' ? (
-          <FinanceShareRefundPage onToast={showToast} />
+          <div className="fin-srch-std"><FinanceShareRefundPage onToast={showToast} /></div>
         ) : route.view === 'finance' && route.page === 'share-halfwithdraw' ? (
-          <FinanceShareHalfWithdrawPage onToast={showToast} />
+          <div className="fin-srch-std"><FinanceShareHalfWithdrawPage onToast={showToast} /></div>
         ) : route.view === 'finance' && route.page === 'share-debt' ? (
-          <FinanceShareDebtPage onToast={showToast} />
+          <div className="fin-srch-std"><FinanceShareDebtPage onToast={showToast} /></div>
         ) : route.view === 'finance' && route.page === 'cash-check' ? (
           <CashCheckPage onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'cash-control' ? (
@@ -511,13 +534,13 @@ function App() {
         ) : route.view === 'finance' && route.page === 'bank-txn' ? (
           <BankTxnPage onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'external-party' ? (
-          <ExternalPartyPage onToast={showToast} />
+          <div className="cfg-srch-std"><ExternalPartyPage onToast={showToast} /></div>
         ) : route.view === 'finance' && route.page === 'bank-account' ? (
           <BankAccountPage onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'cheque-format' ? (
           <ChequeFormatPage onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'expense-category' ? (
-          <ExpenseCategoryConfigPage onToast={showToast} />
+          <div className="cfg-srch-std"><ExpenseCategoryConfigPage onToast={showToast} /></div>
         ) : route.view === 'account' && route.page === 'settings' ? (
           <AccountingSettingsPage onToast={showToast} />
         ) : route.view === 'account' && route.page === 'period' ? (
@@ -531,7 +554,7 @@ function App() {
         ) : route.view === 'account' && route.page === 'account-type' ? (
           <AcctTypeConfigPage onToast={showToast} />
         ) : route.view === 'account' && route.page === 'category-const' ? (
-          <CatConstConfigPage onToast={showToast} />
+          <AccountCategoryConfigPage onToast={showToast} />
         ) : route.view === 'account' && route.page === 'journal-book' ? (
           <JBookConfigPage onToast={showToast} />
         ) : route.view === 'account' && route.page === 'fiscal-year' ? (
@@ -555,7 +578,7 @@ function App() {
         ) : route.view === 'account' && route.page === 'voucher' ? (
           <VoucherWorkspace onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'voucher-approval' ? (
-          <VoucherApprovalWorkspace onToast={showToast} />
+          <div className="fin-srch-std"><VoucherApprovalWorkspace onToast={showToast} /></div>
         ) : route.view === 'finance' && route.page === 'day-open' ? (
           <DayOpenWorkspace onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'day-close' ? (
@@ -563,7 +586,9 @@ function App() {
         ) : route.view === 'finance' && route.page === 'counter-vault' ? (
           <DepCounterVaultPage mode="finance" onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'chq-unified' ? (
-          <ChequeUnifiedPage onToast={showToast} />
+          <ChequeIssuePrintPage onToast={showToast} />
+        ) : route.view === 'finance' && route.page === 'chq-issue-print' ? (
+          <ChequeIssuePrintPage onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'chq-multi-slip-cbt' ? (
           <ChequeMultiSlipCbtPage onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'chq-multi-slip' ? (
@@ -577,7 +602,7 @@ function App() {
         ) : route.view === 'finance' && route.page === 'chq-split' ? (
           <ChequeSplitPage onToast={showToast} variant="split" />
         ) : route.view === 'finance' && route.page === 'chq-print' ? (
-          <ChequePrintPage onToast={showToast} />
+          <ChequeIssuePrintPage onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'chq-cancel-remit' ? (
           <ChequeCancelRemitPage onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'chq-status' ? (
@@ -585,7 +610,7 @@ function App() {
         ) : route.view === 'account' && route.page === 'voucher-recv' ? (
           <PvrWorkspace onToast={showToast} />
         ) : route.view === 'account' && route.page === 'receipt' ? (
-          <ReceiptWorkspace onToast={showToast} />
+          <div className="fin-srch-std"><ReceiptWorkspace onToast={showToast} /></div>
         ) : route.view === 'account' && route.page === 'petty' ? (
           <PettyCashWorkspace onToast={showToast} />
         ) : route.view === 'account' && route.page === 'opening' ? (
@@ -638,6 +663,8 @@ function App() {
           <DepAtmOpenPage onToast={showToast} />
         ) : route.view === 'deposit' && route.page === 'atm-close' ? (
           <DepAtmClosePage onToast={showToast} />
+        ) : route.view === 'deposit' && route.page === 'book-cancel' ? (
+          <BookCancelPage onToast={showToast} />
         ) : route.view === 'deposit' && route.page === 'atm-freeze' ? (
           <DepAtmFreezePage onToast={showToast} />
         ) : route.view === 'deposit' && route.page === 'atm-unfreeze' ? (
@@ -687,7 +714,7 @@ function App() {
         ) : route.view === 'deposit' && route.page === 'passbook' ? (
           <DepPassbookWorkPage onToast={showToast} />
         ) : route.view === 'finance' && route.page === 'bytype-both' ? (
-          <FinBothPage onToast={showToast} />
+          <div className="fin-srch-std"><FinBothPage onToast={showToast} /></div>
         ) : route.view === 'deposit' && route.page === 'counter-vault' ? (
           <DepCounterVaultPage onToast={showToast} />
         ) : route.view === 'deposit' && route.page === 'counter-loan' ? (
@@ -699,9 +726,9 @@ function App() {
         ) : route.view === 'deposit' && route.page === 'proc-open' ? (
           <DepProcOpenPage onToast={showToast} />
         ) : route.view === 'deposit' && String(route.page || '').indexOf('const-') === 0 && window.DepTxnTypeConfigPage ? (
-          <DepTxnTypeConfigPage key={route.page} cat={String(route.page).slice(6)} onToast={showToast} />
+          <div className="cfg-srch-std"><DepTxnTypeConfigPage key={route.page} cat={String(route.page).slice(6)} onToast={showToast} /></div>
         ) : route.view === 'deposit' && route.page === 'dep-project' ? (
-          <DepProjectConfigPage onToast={showToast} />
+          <div className="cfg-srch-std"><DepProjectConfigPage onToast={showToast} /></div>
         ) : route.view === 'deposit' && route.page === 'interest-advance' ? (
           <DepInterestProjectionPage key="advance" onToast={showToast} mode="advance" />
         ) : route.view === 'deposit' && route.page === 'pnd2' ? (
@@ -709,7 +736,7 @@ function App() {
         ) : route.view === 'finance' && route.page === 'chq-cancel' ? (
           <ChequeCancelPage onToast={showToast} />
         ) : route.view === 'deposit' && route.page === 'int-table' && window.DepIntRateTablePage ? (
-          <window.DepIntRateTablePage onToast={showToast} />
+          <div className="cfg-srch-std"><window.DepIntRateTablePage onToast={showToast} /></div>
         ) : route.view === 'deposit' && route.page === 'book-register' ? (
           <BookRegisterPage onToast={showToast} />
         ) : route.view === 'deposit' && route.page === 'tax-cert' ? (
@@ -720,16 +747,16 @@ function App() {
           <DepBankFilePage onToast={showToast} />
         ) : route.view === 'deposit' && route.page === 'freeze' ? (
           <DepFreezePage onToast={showToast} />
-        ) : route.view === 'deposit' && route.page === 'rate-change' ? (
-          <DepRateChangePage onToast={showToast} />
+        ) : route.view === 'deposit' && route.page === 'rate-change' && window.DepIntRateTablePage ? (
+          <window.DepIntRateTablePage onToast={showToast} />
         ) : route.view === 'deposit' && route.page === 'close' ? (
           <DepCloseAccountPage onToast={showToast} />
         ) : route.view === 'deposit' && route.page === 'sys-config' ? (
           <DepSystemConfigPage onToast={showToast} />
         ) : route.view === 'deposit' && route.page === 'txn-type' ? (
-          <DepTxnTypeConfigPage key="txn-type" onToast={showToast} />
+          <div className="cfg-srch-std"><DepTxnTypeConfigPage key="txn-type" onToast={showToast} /></div>
         ) : route.view === 'deposit' && route.page === 'acc-type' ? (
-          <DepAccTypeConfigPage onToast={showToast} />
+          <div className="cfg-srch-std"><DepAccTypeConfigPage onToast={showToast} /></div>
         ) : route.view === 'deposit' && route.page === 'rate' ? (
           <DepAccTypeConfigPage onToast={showToast} />
         ) : route.view === 'deposit' && route.page === 'fee' ? (

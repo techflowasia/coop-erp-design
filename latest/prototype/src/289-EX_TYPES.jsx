@@ -131,6 +131,8 @@ function ExternalPartyPage({ onToast }) {
   const [type, setType] = exUseState('ทั้งหมด');
   const [status, setStatus] = exUseState('ทั้งหมด');
   const [edit, setEdit] = exUseState(null);
+  const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
+  const exLog = (action, p, summary, changes) => audit.log && audit.log({ action, module: 'การเงิน — บุคคลภายนอก', target: p.code + ' · ' + (exFull(p) || ''), summary, changes: changes || [] });
 
   const rows = exUseMemo(() => list.filter(p =>
     (type === 'ทั้งหมด' || p.type === type) &&
@@ -143,22 +145,28 @@ function ExternalPartyPage({ onToast }) {
     let next;
     if (f.id) {
       next = list.map(p => (p.id === f.id ? f : p));
+      const o = list.find(p => p.id === f.id) || {};
+      const F = { type: 'ประเภท', taxId: 'เลขผู้เสียภาษี', mobile: 'มือถือ', tel: 'โทรศัพท์', email: 'อีเมล' };
+      exLog('update', f, 'แก้ไขข้อมูลบุคคลภายนอก', [{ field: 'ชื่อ', before: exFull(o), after: exFull(f) }].filter(c => c.before !== c.after).concat(Object.keys(F).filter(k => String(o[k] || '') !== String(f[k] || '')).map(k => ({ field: F[k], before: String(o[k] || '—'), after: String(f[k] || '—') }))));
       onToast && onToast(`แก้ไขข้อมูล ${exFull(f)} เรียบร้อย`);
     } else {
       const n = list.reduce((m, p) => Math.max(m, +p.code.replace(/\D/g, '') || 0), 0) + 1;
       const code = 'X' + String(n).padStart(4, '0');
       next = [...list, { ...f, id: code, code }];
+      exLog('create', { ...f, code }, 'เพิ่มบุคคลภายนอก (' + (f.type || '') + ')');
       onToast && onToast(`เพิ่มบุคคลภายนอก ${code} — ${exFull(f)} เรียบร้อย`);
     }
     persist(next); setEdit(null);
   };
   const doDelete = (p) => {
     persist(list.filter(x => x.id !== p.id));
+    exLog('delete', p, 'ลบบุคคลภายนอก');
     onToast && onToast(`ลบ ${p.code} — ${exFull(p)} เรียบร้อย`);
     setConfirmDel(null);
   };
   const toggle = (p) => {
     persist(list.map(x => (x.id === p.id ? { ...x, status: x.status === 'ใช้งาน' ? 'ยกเลิก' : 'ใช้งาน' } : x)));
+    exLog('toggle', p, (p.status === 'ใช้งาน' ? 'ปิด' : 'เปิด') + 'การใช้งาน', [{ field: 'สถานะ', before: p.status === 'ใช้งาน' ? 'เปิดใช้งาน' : 'ปิดใช้งาน', after: p.status === 'ใช้งาน' ? 'ปิดใช้งาน' : 'เปิดใช้งาน' }]);
     onToast && onToast(`${p.status === 'ใช้งาน' ? 'ยกเลิก' : 'เปิด'}การใช้งาน ${p.code} แล้ว`);
   };
 
@@ -189,9 +197,8 @@ function ExternalPartyPage({ onToast }) {
       </div>
 
       <div className="search-card">
-        <div className="toolbar" style={{ marginBottom: 12, gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <div className="toolbar" style={{ marginBottom: 12, gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 280px', minWidth: 0 }}>
-            <span className="muted" style={{ fontSize: 11 }}>ค้นหา</span>
             <div className="search" style={{ flex: '1 1 auto', width: '100%', height: 32, boxSizing: 'border-box' }}>
               <Icon name="search" size={14} />
               <input value={qDraft} onChange={e => setQDraft(e.target.value)} style={{ height: 30, width: '100%', minWidth: 0 }}
@@ -200,14 +207,12 @@ function ExternalPartyPage({ onToast }) {
             </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 11 }}>ประเภท</span>
             <ExSelect className="filter-select" value={typeDraft} onChange={e => setTypeDraft(e.target.value)} style={{ width: 190 }}>
               <option value="ทั้งหมด">ทุกประเภท</option>
               {EX_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
             </ExSelect>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 11 }}>สถานะ</span>
             <ExSelect className="filter-select" value={status} onChange={e => setStatus(e.target.value)} style={{ width: 160 }}>
               <option value="ทั้งหมด">ทุกสถานะ</option>
               <option value="ใช้งาน">ใช้งาน</option>
@@ -219,13 +224,15 @@ function ExternalPartyPage({ onToast }) {
         </div>
 
         <div className="table-wrap"><div className="table-scroll">
-        <table className="tbl ex-tbl" style={{ minWidth: 980 }}>
+        <table className="tbl ex-tbl" style={{ minWidth: 1050 }}>
           <thead><tr>
             <th className="ex-c-code">เลขที่บุคคล</th>
             <th className="ex-c-type">ประเภท</th>
             <th>ชื่อ–สกุล / ชื่อนิติบุคคล</th>
             <th className="ex-c-tax">เลขผู้เสียภาษี</th>
             <th className="ex-c-tel">ติดต่อ</th>
+            <th className="center" style={{ width: 70 }}>ประวัติ</th>
+            <th className="center" style={{ width: 110 }}>สถานะ</th>
             <th className="ex-c-st center">ใช้งาน</th>
             <th className="ex-c-act center">จัดการ</th>
           </tr></thead>
@@ -243,6 +250,8 @@ function ExternalPartyPage({ onToast }) {
                   {p.mobile || p.tel || '—'}
                   {p.mobile && p.tel && <div className="muted">{p.tel}</div>}
                 </td>
+                <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติการแก้ไขบุคคลภายนอก" module="การเงิน — บุคคลภายนอก" code={p.code} name={exFull(p)} />}</td>
+                <td className="center">{window.ConstStatusPill ? <window.ConstStatusPill on={p.status === 'ใช้งาน'} /> : <span className={'pill ' + ((p.status === 'ใช้งาน') ? 'ok' : 'neutral')}>{(p.status === 'ใช้งาน') ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</span>}</td>
                 <td className="center">
                   <window.ConstSwitch on={p.status === 'ใช้งาน'}
                           onClick={() => window.depConfirmOff(p.status === 'ใช้งาน', (p.code || '—') + ' · ' + (exFull(p) || ''), () => toggle(p),
@@ -254,14 +263,11 @@ function ExternalPartyPage({ onToast }) {
                     <button className="btn sm ex-row-btn" onClick={() => setEdit(p)}>
                       <Icon name="edit" size={13} /> แก้ไข
                     </button>
-                    <button className="btn sm ex-row-btn del" disabled={p.status !== 'ใช้งาน'} onClick={() => setConfirmDel(p)} title={p.status === 'ใช้งาน' ? 'ลบบุคคลภายนอก' : 'ปิดใช้งาน — ลบไม่ได้'}>
-                      <Icon name="trash" size={13} /> ลบ
-                    </button>
                   </div>
                 </td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={7} className="empty-state" style={{ padding: 28 }}>ไม่พบบุคคลภายนอกตามเงื่อนไข</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={9} className="empty-state" style={{ padding: 28 }}>ไม่พบบุคคลภายนอกตามเงื่อนไข</td></tr>}
           </tbody>
         </table>
         </div></div>

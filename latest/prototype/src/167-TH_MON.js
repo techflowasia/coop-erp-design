@@ -35,7 +35,8 @@
     const m = String(ts || '').match(/(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
     if (!m) return null;
     const y = Number(m[1]);
-    return 'บันทึกล่าสุด: ' + Number(m[3]) + ' ' + (TH_MON[Number(m[2]) - 1] || '') + ' ' +
+    // dd/mm/yyyy (พ.ศ.)
+    return 'บันทึกล่าสุด: ' + m[3] + '/' + m[2] + '/' +
       (y < 2400 ? y + 543 : y) + (m[4] ? ' ' + m[4] + ':' + m[5] + ' น.' : '');
   };
 })();

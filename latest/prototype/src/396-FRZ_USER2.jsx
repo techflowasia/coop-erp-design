@@ -108,12 +108,22 @@ function FrzAccountField({ accounts, value, onPick }) {
   );
 }
 
+// บันทึกแผนที่อายัด — ถ้าพื้นที่ไม่พอ ตัดเนื้อไฟล์แนบออก (เก็บเฉพาะชื่อไฟล์)
+function frzSaveMapSafe(key, map) {
+  try { localStorage.setItem(key, JSON.stringify(map)); return map; } catch (e) {}
+  const strip = (x) => x && x.files ? { ...x, files: x.files.map(({ data, ...f }) => f) } : x;
+  const lite = {}; Object.keys(map).forEach(k => { const v = strip(map[k]); lite[k] = v && v.releasePending ? { ...v, releasePending: strip(v.releasePending) } : v; });
+  try { localStorage.setItem(key, JSON.stringify(lite)); } catch (e) {}
+  return lite;
+}
+
 function DepFreezePage({ onToast }) {
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
   const [accounts] = useState(window.depTxnLoadAccounts);
   const [depFrz, setDepFrz] = useState(() => frzLoadMap('dep_freezes'));
   const [atmFrz, setAtmFrz] = useState(() => frzLoadMap('dep_atm_freezes'));
   const [acc, setAcc] = useState(null);
+  window.useEbHist && window.useEbHist({ acct: acc && acc.accNo, label: acc ? acc.accNo + ' · ' + (acc.name || '') : '' });
 
   const [action, setAction] = useState('freeze');      // freeze | release
   const [scope, setScope] = useState('deposit');       // deposit | atm | both
@@ -128,6 +138,13 @@ function DepFreezePage({ onToast }) {
   const [approver, setApprover] = useState('');
   const [slip, setSlip] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [files, setFiles] = useState([]);   // เอกสารแนบ { name, size, mime, date, time, by, data? }
+
+  // ── เอกสารแนบ ──
+  const onFiles = (list) => {
+    window.erpAttachRead(list, { keepData: true }).then(metas => setFiles(prev => [...prev, ...metas.map(m => ({ ...m, by: frzUser() }))]));
+  };
+  const removeFile = (i) => setFiles(prev => prev.filter((_, j) => j !== i));
 
   const cur = acc ? accounts.find(a => a.accNo === acc.accNo) || acc : null;
   const curDep = cur ? depFrz[cur.accNo] : null;
@@ -154,7 +171,7 @@ function DepFreezePage({ onToast }) {
 
   const reset = () => {
     setAction('freeze'); setScope('deposit'); setDepType(''); setAtmType('');
-    setAmtMode('full'); setAmount(''); setReasonCode(''); setReasonOther(''); setApprover(''); setSlip(null);
+    setAmtMode('full'); setAmount(''); setReasonCode(''); setReasonOther(''); setApprover(''); setSlip(null); setFiles([]);
   };
 
   const reqBy = Number(String(txnDate).slice(0, 4)) + 543;
@@ -182,23 +199,23 @@ function DepFreezePage({ onToast }) {
     const reqTerm = frzTerm();
     frzSaveSeq(reqBy, reqSeq);
     if (action === 'release') {
-      const rel = { reqNo, reason: reason.trim(), date: txnDate, at: reqAt, by: frzUser(), term: reqTerm };
+      const rel = { reqNo, reason: reason.trim(), date: txnDate, at: reqAt, by: frzUser(), term: reqTerm, files };
       if (wantDep && nextDep[cur.accNo]) nextDep[cur.accNo] = { ...nextDep[cur.accNo], releasePending: rel };
       if (wantAtm && nextAtm[cur.accNo]) nextAtm[cur.accNo] = { ...nextAtm[cur.accNo], releasePending: rel };
     } else {
       if (wantDep) nextDep[cur.accNo] = {
         type: depType, label: dt.label, reason: reason.trim(), mode: amtMode,
         amount: frozenAmt, date: txnDate, at: reqAt, by: frzUser(), term: reqTerm,
-        approveStatus: 'pending', reqNo, prev: curDep || null,
+        approveStatus: 'pending', reqNo, prev: curDep || null, files,
       };
       if (wantAtm) nextAtm[cur.accNo] = {
         type: atmType, label: at.label, reason: reason.trim(), mode: amtMode,
         amount: frozenAmt, date: txnDate, at: reqAt, by: frzUser(), term: reqTerm, reqId: reqNo, reqNo,
-        approveStatus: 'pending', prev: curAtm || null,
+        approveStatus: 'pending', prev: curAtm || null, files,
       };
     }
-    setDepFrz(nextDep); frzSaveMap('dep_freezes', nextDep);
-    setAtmFrz(nextAtm); frzSaveMap('dep_atm_freezes', nextAtm);
+    setDepFrz(frzSaveMapSafe('dep_freezes', nextDep));
+    setAtmFrz(frzSaveMapSafe('dep_atm_freezes', nextAtm));
 
     const scopeLabel = FRZ_SCOPES.find(s => s.v === scope).label;
     const changes = [];
@@ -211,8 +228,8 @@ function DepFreezePage({ onToast }) {
       target: `${cur.member} · ${cur.name}`,
       summary: `${action === 'release' ? 'ยกเลิกอายัด' : 'อายัด'} ${scopeLabel} บัญชี ${cur.accNo}` +
         (action === 'freeze' && amtMode === 'partial' ? ` วงเงิน ${fmt.money(amtNum, 2)} บาท` : '') +
-        ` — เหตุผล: ${reason.trim()}`,
-      changes,
+        ` — เหตุผล: ${reason.trim()}` + (files.length ? ` · แนบไฟล์ ${files.length} ไฟล์` : ''),
+      changes: [...changes, ...(files.length ? [{ field: 'เอกสารแนบ', before: '—', after: files.map(f => f.name).join(', ') }] : [])],
     });
 
     setSlip({
@@ -233,6 +250,7 @@ function DepFreezePage({ onToast }) {
           { k: 'ยอดถอนได้คงเหลือ', v: fmt.money(Math.max(0, balance - minBal - amtNum), 2) + ' บาท', mono: true },
         ] : []),
         { k: 'เหตุผล', v: reason.trim() },
+        { k: 'เอกสารแนบ', v: files.length ? files.map(f => f.name).join(', ') : '—' },
         { k: 'สถานะอนุมัติ', v: 'รออนุมัติ' },
         { k: 'ผู้ทำรายการ', v: frzUser() + ' · เครื่อง ' + frzTerm() },
         { k: 'ผู้อนุมัติ', v: 'อนุมัติที่เมนูอนุมัติทำรายการ' },
@@ -412,6 +430,17 @@ function DepFreezePage({ onToast }) {
               </div>
             )}
           </div>
+
+          {/* ── เอกสารแนบ ── */}
+          <div className="search-card dat-section">
+            <DepSecHead icon="attach" title={'เอกสารแนบ' + (files.length ? ' (' + files.length + ')' : '')} sub="หนังสือขออายัด / คำสั่งศาล / เอกสารประกอบ"
+              right={<window.ErpAttachBtn onAdd={onFiles} accept="image/*,.pdf,.doc,.docx,.xlsx" disabled={!cur} />} />
+            <div style={{ padding: '4px 16px 16px' }}>
+              <window.ErpAttach files={files} onAdd={onFiles} onRemove={removeFile} onToast={onToast} button={false}
+                disabled={!cur} disabledText="เลือกบัญชีก่อน จึงจะแนบเอกสารได้"
+                accept="image/*,.pdf,.doc,.docx,.xlsx" hint="รองรับ PDF, JPG, PNG, DOCX, XLSX" />
+            </div>
+          </div>
         </div>
 
         {/* ── ขวา: สถานะ + ปุ่ม ── */}
@@ -470,6 +499,7 @@ function DepFreezePage({ onToast }) {
             ['ชื่อบัญชี', cur.name],
             ['ขอบเขต', (FRZ_SCOPES.find(s => s.v === scope) || {}).label || '—'],
             ['เหตุผล', reason || '—'],
+            ['เอกสารแนบ', files.length ? files.length + ' ไฟล์' : 'ไม่มี'],
             ...(action === 'freeze' && amount ? [['จำนวนเงินที่อายัด', fmt.money(Number(amount) || 0, 2) + ' บาท']] : []),
           ]}
           onClose={() => setConfirmOpen(false)}

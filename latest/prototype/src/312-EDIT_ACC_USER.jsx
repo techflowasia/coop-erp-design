@@ -128,6 +128,7 @@ function DepEditAccountPage({ onToast }) {
   const [slip, setSlip] = useState(null);
 
   const cur = picked ? accounts.find(a => a.accNo === picked.accNo) || picked : null;
+  window.useEbHist && window.useEbHist({ acct: cur && cur.accNo, label: cur ? cur.accNo + ' · ' + (cur.name || '') : '' });
   const ownerKind = depOwnerKind(cur);
   const rule = React.useMemo(() => depEditRule(cur), [cur && cur.accNo, cur && cur.typeCode, cur && cur.balance]);
   // ตรวจการเปลี่ยนประเภทบัญชี — เงื่อนไขของประเภทใหม่ (ยอดขั้นต่ำ / จำนวนบัญชีต่อสมาชิก / เงินฝากมีระยะเวลา)
@@ -356,7 +357,7 @@ function DepEditAccountPage({ onToast }) {
 
           {/* ── แท็บ ── */}
           <div className="tabs-container" style={{ marginTop: 12 }}>
-            <div className="tabs-bar dep-editacc-tabs">
+            <div className="tabs-bar dep-editacc-tabs" style={{ paddingTop: 8 }}>
               {DEP_EDIT_TABS.map(t => (
                 <button key={t.id} className={"tab" + (tab === t.id ? ' active' : '')} onClick={() => setTab(t.id)}>
                   <Icon name={t.icon} size={14} /> {t.label}

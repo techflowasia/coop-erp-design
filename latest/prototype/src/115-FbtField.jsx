@@ -19,9 +19,9 @@ function FbtField({ label, hint, required, children, style }) {
 
 const fbtBlankLine = () => ({ code: '', desc: '', acct: '', whtPct: 0, vat: false, amount: '' });
 const fbtBlankDoc = (type, list) => {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = window.finToday ? window.finToday() : new Date().toISOString().slice(0, 10);
   return {
-    id: window.fbtNextNo(list || [], type, new Date().toISOString()),
+    id: window.fbtNextNo(list || [], type, today),
     ts: new Date().toISOString(), type,
     receiptDate: today, txnDate: today,
     partyType: 'member', partyCode: '', partyName: '',
@@ -33,7 +33,7 @@ const fbtBlankDoc = (type, list) => {
   };
 };
 
-function FinByTypeWorkspace({ onToast, initialRecord }) {
+function FinByTypeWorkspace({ onToast, initialRecord, viewOnly, apiRef, onTypeChange, onSaved }) {
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
   const [list, setList] = fbtUseState(window.fbtLoad);
   const [d, setD] = fbtUseState(() => (initialRecord
@@ -51,6 +51,7 @@ function FinByTypeWorkspace({ onToast, initialRecord }) {
     const find = (re) => (list.find(a => re.test(a.name)) || {}).code;
     const code = method === 'cash' ? find(/เงินสดในมือ/) || find(/เงินสด/)
       : method === 'cheque' ? find(/กระแสรายวัน/) || find(/เงินฝากธนาคาร/) || find(/ธนาคาร/)
+      : method === 'money_order' ? find(/ธนาณัติ/) || find(/เงินสดในมือ/) || find(/เงินสด/)
       : find(/เงินฝากธนาคาร/) || find(/ธนาคาร/) || find(/ออมทรัพย์/);
     return code || window.fbtDefaultCashAccount();
   };
@@ -66,7 +67,7 @@ function FinByTypeWorkspace({ onToast, initialRecord }) {
 
   // เปลี่ยนประเภทรายการ → ออกเลขที่ใหม่ตามประเภท
   const changeType = (type) => {
-    setD(p => ({ ...p, type, id: window.fbtNextNo(list, type, new Date().toISOString()) }));
+    setD(p => ({ ...p, type, id: window.fbtNextNo(list, type, p.receiptDate || (window.finToday ? window.finToday() : new Date().toISOString())) }));
   };
 
   // ── รายการ (บรรทัด) ──
@@ -84,22 +85,40 @@ function FinByTypeWorkspace({ onToast, initialRecord }) {
     onToast && onToast('ล้างฟอร์มเรียบร้อย — พร้อมบันทึกรายการใหม่');
   };
 
-  const save = () => {
+  // บันทึก — มี popup ยืนยัน · opts.pay = บันทึกและจ่ายเงินทันที (เฉพาะรายการจ่าย)
+  const save = (opts) => {
+    const pay = !!(opts && opts.pay) && d.type === 'pay';
     if (!d.partyName.trim()) { onToast && onToast('กรุณาระบุชื่อผู้' + t.verb + 'เงิน'); return; }
     const hasLine = d.lines.some(l => (l.acct || l.desc) && Number(String(l.amount).replace(/,/g, '')) > 0);
     if (!hasLine) { onToast && onToast('กรุณาเพิ่มรายการอย่างน้อย 1 บรรทัด พร้อมจำนวนเงิน'); return; }
-    const clean = { ...d, ts: new Date().toISOString() };
-    const exists = list.some(v => v.id === clean.id);
-    const next = exists ? list.map(v => v.id === clean.id ? clean : v) : [clean, ...list];
-    persist(next);
-    audit.log && audit.log({
-      action: exists ? 'update' : 'create', module: 'การเงิน — รับ/จ่าย ตามประเภท',
-      target: `${clean.id} · ${clean.partyName}`,
-      summary: `${t.l} “${clean.partyName}” ${window.fmt.money(window.fbtTotals(clean.lines).net, 2)} บาท`,
-    });
-    onToast && onToast(`บันทึก${t.l} ${clean.id} เรียบร้อย — สุทธิ ${window.fmt.money(window.fbtTotals(clean.lines).net, 2)} บาท`);
-    setD(fbtBlankDoc(d.type, next));
+    const exists = list.some(v => v.id === d.id);
+    const net = window.fbtTotals(d.lines).net;
+    const title = pay ? 'ยืนยันบันทึกและจ่ายเงิน'
+      : exists ? 'ยืนยันบันทึกการแก้ไข'
+      : d.type === 'receive' ? 'ยืนยันบันทึกรายการรับเงิน' : 'ยืนยันบันทึกรายการจ่าย (รอจ่ายเงิน)';
+    const doSave = () => {
+      const today = window.finToday ? window.finToday() : new Date().toISOString().slice(0, 10);
+      const clean = { ...d, ts: new Date().toISOString(), ...(pay ? { paid: true, paidAt: today } : {}) };
+      const next = exists ? list.map(v => v.id === clean.id ? clean : v) : [clean, ...list];
+      persist(next);
+      audit.log && audit.log({
+        action: exists ? 'update' : 'create', module: 'การเงิน — รับ/จ่าย ตามประเภท',
+        target: `${clean.id} · ${clean.partyName}`,
+        summary: `${pay ? 'บันทึกและจ่ายเงิน ' : ''}${t.l} “${clean.partyName}” ${window.fmt.money(net, 2)} บาท`,
+      });
+      if (onSaved) { onSaved(clean, { pay, exists }); return; }
+      window.depSuccess ? window.depSuccess({ title: 'บันทึกรายการเรียบร้อยแล้ว', desc: 'เลขที่ ' + clean.id,
+        lines: [['ยอดสุทธิ', window.fmt.money(net, 2) + ' บาท']] }) : (onToast && onToast('บันทึก ' + clean.id + ' เรียบร้อย'));
+      setD(fbtBlankDoc(d.type, next));
+    };
+    const lines = [['เลขที่', d.id], ['ประเภทรายการ', t.l], [d.type === 'pay' ? 'ผู้รับเงิน' : 'ผู้จ่ายเงิน', d.partyName],
+      ['ทำรายการโดย', window.fbtMethodLabel(d.method)], ['ยอดสุทธิ', window.fmt.money(net, 2) + ' บาท']];
+    // ยืนยันก่อนเฉพาะ "บันทึกและจ่ายเงิน" (มีเงินจ่ายออก) — บันทึกทั่วไปบันทึกทันทีแล้วแจ้งสำเร็จ
+    if (pay && window.depAskConfirm) window.depAskConfirm({ title, okLabel: pay ? 'ยืนยันจ่ายเงิน' : 'ยืนยันบันทึก', lines, onOk: doSave });
+    else doSave();
   };
+  if (apiRef) apiRef.current = { save, type: d.type };
+  React.useEffect(() => { onTypeChange && onTypeChange(d.type); }, [d.type]);
 
   const editRecord = (rec) => {
     setD(JSON.parse(JSON.stringify(rec)));
@@ -118,7 +137,7 @@ function FinByTypeWorkspace({ onToast, initialRecord }) {
           </div>
         </div>
         <span className="spacer" />
-        <button className="btn primary sm" onClick={save}><Icon name="check" /> บันทึกรายการ</button>
+        <button className="btn primary sm" onClick={() => save()}><Icon name="check" /> บันทึกรายการ</button>
       </div>
 
       {/* หัวเอกสาร */}
@@ -329,7 +348,10 @@ function FinByTypeWorkspace({ onToast, initialRecord }) {
         </div>
       </div>
 
-      {/* รายการล่าสุด */}
+      {/* สร้างใหม่ → รายการล่าสุดรวมทั้งหมด · เปิดรายการเดิม → รายการเคลื่อนไหวของผู้รับ/ผู้จ่ายรายนี้ */}
+      {initialRecord && window.FbPartyMovesCard ? (
+        <window.FbPartyMovesCard codes={[d.partyCode]} names={[d.partyName]} excludeId={d.id} />
+      ) : (<>
       <div className="search-card fbt-card">
         <div className="fbt-lines-head">
           <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>รายการรับ / จ่าย ล่าสุด</h3>
@@ -375,10 +397,12 @@ function FinByTypeWorkspace({ onToast, initialRecord }) {
         </div>
       </div>
 
+      </>)}
+
       {partyModal && window.MemberSearchModal && (
         <MemberSearchModal onPick={pickMember} onClose={() => setPartyModal(false)}
                            title="ค้นหาสมาชิก — รับ/จ่าย ตามประเภท"
-                           source={window.DN_MEMBERS} searchFn={(c) => window.msSearchMembers(window.DN_MEMBERS, c)} />
+                           source={window.finMembers ? window.finMembers() : window.DN_MEMBERS} searchFn={(c) => window.msSearchMembers(window.finMembers ? window.finMembers() : window.DN_MEMBERS, c)} />
       )}
     </div>
   );

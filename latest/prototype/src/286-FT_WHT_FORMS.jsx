@@ -288,14 +288,16 @@ function FinTermsConfigPage({ onToast }) {
                 <th style={{ minWidth: 300 }}>คำอธิบาย</th>
                 <th className="center" style={{ width: 120 }}>อัตรา</th>
                 <th className="center" style={{ width: 230 }}>ภ.ง.ด.</th>
-                <th className="center" style={{ width: 170 }}>จัดการ</th>
+                <th className="center" style={{ width: 110 }}>สถานะ</th>
+                <th className="center" style={{ width: 100 }}>ใช้งาน</th>
+                <th className="center" style={{ width: 120 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
               {rows.map(r => {
                 const ed = false;
                 return (
-                <tr key={r.id}>
+                <tr key={r.id} className={r.enabled === false ? 'dat-off' : undefined}>
                   <td className="center">
                     {ed
                       ? <input className="cfg-input mono sm" style={{ width: 58, textAlign: 'center' }} value={r.code}
@@ -322,13 +324,29 @@ function FinTermsConfigPage({ onToast }) {
                       ? <FtFormPicker value={ftForms(r)} onChange={(v) => patch(r.id, 'forms', v)} />
                       : <span>{ftForms(r).join(', ') || '—'}</span>}
                   </td>
+                  <td className="center">{window.ConstStatusPill ? <window.ConstStatusPill on={r.enabled !== false} /> : <span className={'pill ' + ((r.enabled !== false) ? 'ok' : 'neutral')}>{(r.enabled !== false) ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</span>}</td>
+                  <td className="center">
+                    {window.ConstSwitch ? (
+                      <window.ConstSwitch on={r.enabled !== false}
+                        onClick={() => {
+                          const go = () => {
+                            const on = r.enabled !== false;
+                            update(rows.map(x => x.id === r.id ? { ...x, enabled: !on } : x), { action: 'update',
+                              summary: (on ? 'ปิด' : 'เปิด') + 'ใช้งานข้อกำหนด “' + (r.desc || r.code) + '”',
+                              changes: [{ field: 'การใช้งาน', before: on ? 'เปิดใช้งาน' : 'ปิดใช้งาน', after: on ? 'ปิดใช้งาน' : 'เปิดใช้งาน' }] });
+                            onToast && onToast((on ? 'ปิด' : 'เปิด') + 'ใช้งาน “' + (r.desc || r.code) + '” แล้ว');
+                          };
+                          if (window.depConfirmOff) window.depConfirmOff(r.enabled !== false, (r.code || '—') + ' · ' + (r.desc || ''), go,
+                            'ข้อกำหนดนี้จะไม่แสดงเป็นตัวเลือกในการทำรายการ (เช่น อัตราหัก ณ ที่จ่ายในใบสำคัญจ่าย)', 'ปิดการใช้งานข้อกำหนด',
+                            { effectOn: 'ข้อกำหนดนี้จะแสดงเป็นตัวเลือกในการทำรายการอีกครั้ง' });
+                          else go();
+                        }} />
+                    ) : (r.enabled === false ? 'ปิด' : 'เปิด')}
+                  </td>
                   <td className="center">
                     <div style={{ display: 'inline-flex', gap: 6, justifyContent: 'center' }}>
                       <button className="btn sm ex-row-btn" title="แก้ไขข้อกำหนด" onClick={() => openEdit(r)}>
                         <Icon name="edit" size={13} /> แก้ไข
-                      </button>
-                      <button className="btn sm ex-row-btn del" aria-label="ลบแถว" title="ลบข้อกำหนด" onClick={() => setConfirmDel(r)}>
-                        <Icon name="trash" size={13} /> ลบ
                       </button>
                     </div>
                   </td>
@@ -336,7 +354,7 @@ function FinTermsConfigPage({ onToast }) {
                 );
               })}
               {rows.length === 0 && (
-                <tr><td colSpan="5" className="empty-state" style={{ padding: 28 }}>— ยังไม่มีข้อกำหนดในรายการนี้ —</td></tr>
+                <tr><td colSpan="7" className="empty-state" style={{ padding: 28 }}>— ยังไม่มีข้อกำหนดในรายการนี้ —</td></tr>
               )}
             </tbody>
           </table>

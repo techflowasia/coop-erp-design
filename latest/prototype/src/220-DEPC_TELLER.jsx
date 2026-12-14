@@ -12,11 +12,453 @@ const DEP_DLG_ICON = { confirm: 'info', warn: 'info', danger: 'info', success: '
 function DepStatusDialog(props) {
   return ReactDOM.createPortal(<DepStatusDialogInner {...props} />, document.body);
 }
+// popup ยืนยัน / แจ้งผล / ทิ้งการแก้ไข → พื้นหลังคลุมทั้งจอ (แถบบน + popup อื่น) ทึบ 45% เหมือนระบบใหญ่
+if (!document.getElementById('dep-dlg-stack-style')) {
+  const st = document.createElement('style');
+  st.id = 'dep-dlg-stack-style';
+  st.textContent = '.modal-backdrop.dep-dlg-stack-bd { z-index: 1090 !important; background: rgba(0,0,0,.45) !important; }'
+    // popup ยืนยัน/แจ้งผลแบบ modal-card ที่ใช้พื้นหลังนี้ → ตัวการ์ดอยู่เหนือพื้นหลัง
+    + '.modal-backdrop.dep-dlg-stack-bd + .modal-card { z-index: 1100 !important; }'
+    // พื้นหลังของ popup แจ้งผล/ยืนยันแบบ dep-dlg ทุกตัว (รวมที่สร้างเอง เช่น depSuccess)
+    + '.modal-backdrop:has(+ .dep-dlg) { z-index: 1090 !important; background: rgba(0,0,0,.45) !important; }';
+  document.head.appendChild(st);
+}
+// ─── มาตรฐานความสูงปุ่มทั้งระบบ = 32px (ยกเว้นปุ่มในตาราง) ────────────────
+//  รวม: ปุ่มทำงาน (.btn) · แท็บ · ปุ่มแบ่งส่วน · ช่องกดค้นหาสมาชิก (ปุ่มเลขหน้าคง 28px ตามค่าคงที่สินเชื่อ J79)
+//  ไม่รวม: breadcrumb · สวิตช์ · chip · การ์ด · ปุ่มปฏิทินในช่องวันที่ · ปุ่มปิด ✕
+if (!document.getElementById('eb-btn32-style')) {
+  const st = document.createElement('style');
+  st.id = 'eb-btn32-style';
+  const B = ':root:root[data-sys="dep"] button:is(.btn,.tab,.pc-tab,.apv-tab,.seg-btn,.cu-mode,.icr-search-btn,.gc-member-trigger):not(table *)';
+  st.textContent = B + ' { height: 32px !important; min-height: 32px !important; max-height: 32px !important; box-sizing: border-box !important; padding-top: 0 !important; padding-bottom: 0 !important; }';
+  document.head.appendChild(st);
+}
+// ─── สีเส้นช่องค้นหา = #D9D9D9 เท่าช่องกรอก / dropdown ทั่วระบบ (เดิมบางแบบเป็น #F0F0F0) ───
+if (!document.getElementById('eb-search-border-style')) {
+  const st = document.createElement('style');
+  st.id = 'eb-search-border-style';
+  st.textContent = ':root:root[data-sys="dep"] .search > input:not([type=checkbox]):not([type=radio]):not(:focus) { border-color: #d9d9d9 !important; }'
+    + ' :root:root[data-sys="dep"] .search.coa-search:not(:focus-within), :root:root[data-sys="dep"] .dep-picker-input:not(:focus-within) { border-color: #d9d9d9 !important; }';
+  document.head.appendChild(st);
+}
+// ═════════════════════════════════════════════════════════════════
+//  ปุ่ม "ประวัติ" ทุกหน้า (ระบบเงินฝาก) — popup แบบเดียวกับ J79 (timeline + ค่าเดิม › ค่าใหม่)
+//  • ดึงจาก Audit Log ตามโมดูลของหน้า + รายการตัวอย่าง
+//  • per: หน้าที่เก็บประวัติรายบัญชี/รายบุคคล → ปุ่มกดได้เมื่อเลือกบัญชีแล้ว (หน้าส่งค่าผ่าน window.useEbHist)
+//  • หน้าที่มีประวัติของตัวเอง (นำเข้า / ฝากรายเดือน / ปิดเคาน์เตอร์) ส่งแถวมาให้ผ่าน useEbHist({ rows, only })
+// ═════════════════════════════════════════════════════════════════
+const EB_D = 'เงินฝาก — ';
+window.EB_HIST_PAGES = {
+  'deposit/counter-open':  { t: 'ประวัติการเปิดเคาน์เตอร์', m: ['เปิดเคาน์เตอร์'] },
+  'deposit/counter-close': { t: 'ประวัติการปิดเคาน์เตอร์', m: ['ปิดเคาน์เตอร์'] },
+  'deposit/open':          { t: 'ประวัติการเปิดบัญชี', m: ['เปิดบัญชี'], per: 'สมาชิก' },
+  'deposit/counter':       { t: 'ประวัติการทำรายการ ฝาก / ถอน / โอน / ปิดบัญชี', m: ['ธุรกรรมเคาน์เตอร์', 'ขออนุมัติถอนเงินเกินวงเงิน', 'ขอปลดล็อกบัญชีไม่เคลื่อนไหว'], per: 'บัญชี' },
+  'deposit/approve':       { t: 'ประวัติการอนุมัติ', m: ['อนุมัติทำรายการ'] },
+  'deposit/cheque-return': { t: 'ประวัติการคืนเช็ค', m: ['คืนเช็ค'] },
+  'deposit/multi-deposit': { t: 'ประวัติการฝาก / ถอนหลายยอด', m: ['ฝากหลายยอด', 'ถอนหลายยอด', 'ขออนุมัติถอนหลายยอดเกินวงเงิน'], per: 'บัญชี' },
+  'deposit/multi-withdraw': { t: 'ประวัติการฝาก / ถอนหลายยอด', m: ['ฝากหลายยอด', 'ถอนหลายยอด', 'ขออนุมัติถอนหลายยอดเกินวงเงิน'], per: 'บัญชี' },
+  'deposit/edit-account':  { t: 'ประวัติการแก้ไขรายละเอียดบัญชี', m: ['แก้ไขรายละเอียดบัญชี'], per: 'บัญชี' },
+  'deposit/freeze':        { t: 'ประวัติการอายัด / ยกเลิกอายัด', m: ['อายัดบัญชี'], per: 'บัญชี' },
+  'deposit/atm':           { t: 'ประวัติการผูก / ปิดผูกบัญชี KTB', m: ['ขอเปิดบัญชี ATM', 'ขอปิดบัญชี ATM'], per: 'บัญชี' },
+  'deposit/atm-close':     { t: 'ประวัติการผูก / ปิดผูกบัญชี KTB', m: ['ขอเปิดบัญชี ATM', 'ขอปิดบัญชี ATM'], per: 'บัญชี' },
+  'deposit/monthly-change': { t: 'ประวัติการเปลี่ยนแปลงฝากรายเดือน', m: ['เปลี่ยนแปลงฝากรายเดือน'], per: 'บัญชี' },
+  'deposit/import':        { t: 'ประวัติการนำเข้า', m: ['นำเข้ารายการฝาก'] },
+  'deposit/md-welfare':    { t: 'ประวัติการฝากเงินสวัสดิการ', m: ['ฝาก-เงินสวัสดิการ'] },
+  'deposit/md-scholarship': { t: 'ประวัติการฝากเงินทุนการศึกษา', m: ['ฝาก-ทุนการศึกษา'] },
+  'deposit/md-salary':     { t: 'ประวัติการฝากเงินเดือนเจ้าหน้าที่', m: ['ฝาก-เงินเดือนเจ้าหน้าที่'] },
+  'deposit/md-dividend':   { t: 'ประวัติการฝากปันผล', m: ['ฝาก-ปันผล'] },
+  'deposit/md-meeting':    { t: 'ประวัติการฝากเบี้ยประชุมและเลือกตั้ง', m: ['ฝาก-เบี้ยประชุมและเลือกตั้ง'] },
+  'deposit/md-loan':       { t: 'ประวัติการฝากเงินกู้', m: ['ฝาก-เงินกู้'] },
+  'deposit/poontawee':     { t: 'ประวัติการประมวลผลตัดหุ้นพูนทวี', m: ['ประมวลผลตัดหุ้นพูนทวี'] },
+  'deposit/default-process': { t: 'ประวัติการประมวลผิดนัดการฝาก', m: ['ประมวลผิดนัดการฝาก'] },
+  'deposit/sys-config':    { t: 'ประวัติการแก้ไขข้อกำหนดระบบเงินฝาก', m: ['ข้อกำหนดระบบเงินฝาก'] },
+  'deposit/cutoff':        { t: 'ประวัติการประมวลผลตัดยอดเงินฝาก', m: ['ประมวลผลตัดยอดเงินฝาก'] },
+  'deposit/proc-open':     { t: 'ประวัติการประมวลผลเปิดบัญชี', m: ['ประมวลผลเปิดบัญชีเงินฝาก'] },
+  'deposit/interest-accrued-calc': { t: 'ประวัติการคำนวณดอกเบี้ยค้าง', m: ['คำนวณดอกเบี้ยค้าง', 'คำนวณดอกเบี้ย'] },
+  'deposit/interest-pay':  { t: 'ประวัติการจ่ายดอกเบี้ย', m: ['จ่ายดอกเบี้ย'] },
+  'deposit/interest-projection': { t: 'ประวัติการประมาณการดอกเบี้ย', m: ['ประมาณการดอกเบี้ย'] },
+  'deposit/interest-advance': { t: 'ประวัติการประมาณการจ่ายดอกเบี้ยล่วงหน้า', m: ['ประมาณการจ่ายดอกเบี้ยล่วงหน้า'] },
+  'deposit/funeral':       { t: 'ประวัติการหักเงิน ฌปท / ฌาปนกิจ', m: ['หักเงิน ฌปท/ฌาปนกิจ'] },
+  'deposit/pnd2':          { t: 'ประวัติการส่งออกไฟล์ ภ.ง.ด.2', m: ['ภ.ง.ด.2'] },
+  'deposit/passbook':      { t: 'ประวัติการพิมพ์สมุด–สลิป', m: ['พิมพ์สมุด–สลิป', 'ลงทะเบียนสมุด/ใบ Cert.', 'ยกเลิกสมุด'], per: 'บัญชี' },
+  'deposit/tax-cert':      { t: 'ประวัติการออกหนังสือรับรองภาษี', m: ['หนังสือรับรองภาษี'] },
+  'deposit/bank-file':     { t: 'ประวัติการสร้างไฟล์ธนาคาร', m: ['Export File ธนาคาร'] },
+};
+// ─── ระบบการเงิน (โมดูลเต็ม "การเงิน — …") · auto: หน้าที่ยังไม่บันทึก Audit เอง → เก็บจากข้อความแจ้งผลของหน้า ───
+//  ไม่ใส่: ควบคุมเงินสด / ตั้งยอดยกไป (มีประวัติในหน้าแล้ว) · บุคคลภายนอก / หมวดค่าใช้จ่าย (ประวัติรายรายการในตาราง)
+const EB_F = 'การเงิน — ';
+Object.assign(window.EB_HIST_PAGES, {
+  'finance/day-open':          { t: 'ประวัติการเปิดงานประจำวัน', m: [EB_F + 'เปิดงานประจำวัน'] },
+  'finance/day-close':         { t: 'ประวัติการปิดงานประจำวัน', m: [EB_F + 'ปิดงานประจำวัน'] },
+  'finance/cash-check':        { t: 'ประวัติการตรวจสอบเงินสด', m: [EB_F + 'ตรวจสอบเงินสด'], auto: true },
+  'finance/bytype-both':       { t: 'ประวัติการรับ / จ่าย ตามประเภท', m: [EB_F + 'รับ/จ่าย ตามประเภท', EB_F + 'รับ/จ่ายเงินจากระบบอื่น'] },
+  'finance/cancel-txn':        { t: 'ประวัติการยกเลิกใบทำรายการ', m: [EB_F + 'ยกเลิกใบทำรายการ'] },
+  'finance/advance':           { t: 'ประวัติการขอยืมเงินทดรอง', m: [EB_F + 'ขอยืมเงินทดรอง'] },
+  'finance/advance-return':    { t: 'ประวัติการคืนเงินทดรอง', m: [EB_F + 'คืนเงินทดรอง'] },
+  'finance/share-refund':      { t: 'ประวัติการคืนค่าหุ้น', m: [EB_F + 'คืนค่าหุ้น'] },
+  'finance/share-halfwithdraw': { t: 'ประวัติการถอนหุ้นกึ่งหนึ่ง', m: [EB_F + 'ถอนหุ้นกึ่งหนึ่ง'] },
+  'finance/share-debt':        { t: 'ประวัติการทำรายการหุ้นหนี้', m: [EB_F + 'ทำรายการหุ้นหนี้'] },
+  'finance/scholarship-pay':   { t: 'ประวัติการอนุมัติจ่ายทุนการศึกษา', m: [EB_F + 'อนุมัติจ่ายเงินทุนการศึกษา'] },
+  'finance/loan-disbursement': { t: 'ประวัติการอนุมัติจ่ายสินเชื่อ', m: [EB_F + 'อนุมัติจ่ายสินเชื่อ'] },
+  'finance/voucher-approval':  { t: 'ประวัติการอนุมัติจ่ายใบสำคัญจ่าย', m: [EB_F + 'อนุมัติใบสำคัญจ่าย'] },
+  'finance/counter-vault':     { t: 'ประวัติการอนุมัติเบิก / คืนเงินเคาน์เตอร์', m: [EB_F + 'อนุมัติเบิก/คืนเงินเคาน์เตอร์'], auto: true },
+  'finance/receipt-fin':       { t: 'ประวัติการพิมพ์ใบเสร็จการเงิน', m: [EB_F + 'ใบเสร็จการเงิน'], auto: true },
+  'finance/receipt-wht':       { t: 'ประวัติการพิมพ์ใบหักภาษี ณ ที่จ่าย', m: [EB_F + 'ใบหักภาษี ณ ที่จ่าย'], auto: true },
+  'finance/receipt-status':    { t: 'ประวัติการพิมพ์ใบสถานะการเงิน', m: [EB_F + 'ใบสถานะการเงิน'], auto: true },
+  'finance/chq-issue-print':   { t: 'ประวัติการออกเช็ค & พิมพ์เช็ค', m: [EB_F + 'ออกเช็ค', EB_F + 'ออกเช็ค & พิมพ์เช็ค', EB_F + 'ออกเช็ค (cbt)'] },
+  'finance/chq-cancel':        { t: 'ประวัติการยกเลิกเช็ค', m: [EB_F + 'ยกเลิกเช็ค'] },
+  'finance/chq-cancel-remit':  { t: 'ประวัติการยกเลิกนำส่งเช็ค', m: [EB_F + 'ยกเลิกนำส่งเช็ค'], auto: true },
+  'finance/chq-status':        { t: 'ประวัติการเปลี่ยนสถานะเช็ค', m: [EB_F + 'เปลี่ยนสถานะเช็ค'] },
+  'finance/bank-txn':          { t: 'ประวัติการบันทึกทำรายการธนาคาร', m: [EB_F + 'บันทึกทำรายการธนาคาร'], auto: true },
+  'finance/mo-receive':        { t: 'ประวัติการลงรับธนาณัติ', m: [EB_F + 'ลงรับธนาณัติ'] },
+  'finance/money-order':       { t: 'ประวัติการทำรายการธนาณัติ', m: [EB_F + 'ธนาณัติ'] },
+  'finance/bank-account':      { t: 'ประวัติการแก้ไขรายการธนาคาร', m: [EB_F + 'รายการธนาคาร'], per: 'บัญชีธนาคาร' },
+  'finance/terms':             { t: 'ประวัติการแก้ไขข้อกำหนดระบบการเงิน', m: [EB_F + 'ข้อกำหนดระบบการเงิน'] },
+  'finance/cheque-format':     { t: 'ประวัติการแก้ไขแบบเช็ค', m: [EB_F + 'จัดการแบบเช็ค'], auto: true },
+});
+// ชื่อการกระทำเฉพาะหน้า (แทนชื่อกลาง เช่น "แก้ไขข้อมูล") ให้อ่านตรงกับงานของหน้านั้น
+(function () {
+  const A = {
+    'deposit/counter-open': { create: 'เปิดเคาน์เตอร์' },
+    'deposit/counter-close': { update: 'ปิดเคาน์เตอร์' },
+    'deposit/open': { create: 'เปิดบัญชี', submit: 'ส่งอนุมัติเปิดบัญชี' },
+    'deposit/approve': { approve: 'อนุมัติ', reject: 'ไม่อนุมัติ' },
+    'deposit/cheque-return': { update: 'คืนเช็ค' },
+    'deposit/multi-deposit': { create: 'ทำรายการ', approve: 'ขออนุมัติ' },
+    'deposit/cancel': { cancel: 'ยกเลิกรายการ' },
+    'deposit/freeze': { create: 'อายัด', update: 'ยกเลิกอายัด' },
+    'deposit/atm': { create: 'ขอผูกบัญชี KTB', delete: 'ขอปิดการผูกบัญชี KTB' },
+    'deposit/external-person': { create: 'เพิ่มบุคคลภายนอก' },
+    'deposit/monthly-change': { create: 'ยอดตั้งต้น', update: 'เปลี่ยนแปลงยอดฝาก' },
+    'deposit/import': { create: 'นำเข้าไฟล์' },
+    'deposit/poontawee': { process: 'ดึงข้อมูล', update: 'ผ่านรายการ' },
+    'deposit/default-process': { process: 'ประมวลผลผิดนัด' },
+    'deposit/cutoff': { process: 'ดึงข้อมูล', update: 'ผ่านรายการ', create: 'บันทึกรายการ' },
+    'deposit/proc-open': { create: 'ประมวลผล' },
+    'deposit/interest-accrued-calc': { create: 'คำนวณดอกเบี้ย', process: 'คำนวณดอกเบี้ย' },
+    'deposit/interest-pay': { update: 'จ่ายดอกเบี้ย', process: 'จ่ายดอกเบี้ย' },
+    'deposit/funeral': { update: 'แก้ไขยอดหัก' },
+    'deposit/passbook': { print: 'พิมพ์', create: 'ออกสมุดเล่มใหม่', delete: 'ยกเลิกสมุด' },
+    'deposit/tax-cert': { create: 'ออกหนังสือรับรอง', print: 'ออกหนังสือรับรอง' },
+    'deposit/bank-file': { create: 'สร้างไฟล์โอน', update: 'บันทึกผลการโอน', export: 'สร้างไฟล์โอน' },
+  };
+  Object.assign(A, {
+    'finance/day-open': { create: 'เปิดงานประจำวัน' },
+    'finance/day-close': { create: 'ปิดงานประจำวัน' },
+    'finance/cancel-txn': { delete: 'ยกเลิกใบทำรายการ' },
+    'finance/advance': { create: 'สร้างคำขอ' },
+    'finance/advance-return': { create: 'บันทึกคืนเงิน' },
+    'finance/share-refund': { create: 'บันทึกรายการ', update: 'จ่ายเงิน / ตีกลับ' },
+    'finance/share-halfwithdraw': { create: 'บันทึกรายการ', update: 'จ่ายเงิน / ตีกลับ' },
+    'finance/share-debt': { create: 'บันทึกรายการ' },
+    'finance/chq-issue-print': { create: 'ออกเช็ค', update: 'พิมพ์ / ออกเช็คใหม่' },
+    'finance/chq-cancel': { create: 'ออกเช็คใหม่', delete: 'ยกเลิกเช็ค' },
+    'finance/chq-status': { update: 'เปลี่ยนสถานะเช็ค' },
+    'finance/mo-receive': { create: 'ลงรับธนาณัติ' },
+  });
+  A['deposit/multi-withdraw'] = A['deposit/multi-deposit'];
+  A['deposit/atm-close'] = A['deposit/atm'];
+  ['md-welfare', 'md-scholarship', 'md-salary', 'md-dividend', 'md-meeting', 'md-loan'].forEach(k => { A['deposit/' + k] = { create: 'ประมวลผล' }; });
+  Object.keys(A).forEach(k => { if (window.EB_HIST_PAGES[k]) window.EB_HIST_PAGES[k].a = A[k]; });
+})();
+// รายการตัวอย่าง (ข้อมูลสมมติ) — [ย้อนหลังกี่วัน, เวลา, การกระทำ, เป้าหมาย ('@' = บัญชี/สมาชิกที่เลือก), สรุป, [[ช่อง, เดิม, ใหม่]...]]
+const EB_HIST_SAMPLE = {
+  'deposit/counter-open': [[0, '08:30', 'create', 'เคาน์เตอร์ 01', 'เปิดเคาน์เตอร์ ยอดเงินตั้งต้น 20,000.00 บาท'], [1, '08:32', 'create', 'เคาน์เตอร์ 01', 'เปิดเคาน์เตอร์ ยอดเงินตั้งต้น 20,000.00 บาท']],
+  'deposit/counter-close': [[1, '16:45', 'update', 'เคาน์เตอร์ 01', 'ปิดเคาน์เตอร์ ยอดตรง', [['ยอดที่ควรมี', '—', '125,400.00'], ['นับได้', '—', '125,400.00']]], [2, '16:50', 'update', 'เคาน์เตอร์ 01', 'ปิดเคาน์เตอร์ เงินขาด 100.00 บาท', [['ยอดที่ควรมี', '—', '98,200.00'], ['นับได้', '—', '98,100.00']]]],
+  'deposit/open': [[0, '10:12', 'create', '@', 'เปิดบัญชีออมทรัพย์ ยอดเปิด 1,000.00 บาท'], [45, '14:05', 'create', '@', 'เปิดบัญชีออมทรัพย์พิเศษ ยอดเปิด 5,000.00 บาท']],
+  'deposit/counter': [[0, '11:20', 'create', '@', 'ฝากเงินสด 2,000.00 บาท'], [3, '09:45', 'create', '@', 'ถอนเงินสด 500.00 บาท'], [10, '13:10', 'approve', '@', 'ขออนุมัติถอนเงินเกินวงเงิน 60,000.00 บาท']],
+  'deposit/approve': [[0, '10:40', 'approve', 'TX-0012 · 001-0012345', 'อนุมัติถอนเงินเกินวงเงิน 60,000.00 บาท'], [1, '15:05', 'cancel', 'TX-0009 · 001-0023456', 'ไม่อนุมัติ เอกสารไม่ครบ']],
+  'deposit/cheque-return': [[2, '14:20', 'update', 'บัญชี 001-0012345', 'คืนเช็คเลขที่ 1234567 เงินในบัญชีไม่พอจ่าย', [['สถานะเช็ค', 'รอเรียกเก็บ', 'คืนเช็ค']]]],
+  'deposit/multi-deposit': [[0, '10:05', 'create', '@', 'ฝากหลายยอด 3 รายการ รวม 15,000.00 บาท'], [7, '11:30', 'create', '@', 'ถอนหลายยอด 2 รายการ รวม 4,000.00 บาท']],
+  'deposit/cancel': [[0, '15:30', 'cancel', 'ใบรายการ DP6906140005', 'ยกเลิกรายการฝาก 2,000.00 บาท บันทึกยอดผิด'], [3, '10:15', 'cancel', 'ใบรายการ WD6906110002', 'ยกเลิกรายการถอน 500.00 บาท ลูกค้าขอยกเลิก']],
+  'deposit/edit-account': [[2, '13:40', 'update', '@', 'แก้ไขข้อมูลติดต่อ', [['เบอร์โทร', '081-111-2222', '089-333-4444']]], [30, '10:20', 'update', '@', 'แก้ไขเงื่อนไขการถอน', [['เงื่อนไขการถอน', 'คนใดคนหนึ่งถอน', 'ทั้งสองคนร่วมกันถอน']]]],
+  'deposit/freeze': [[3, '11:00', 'update', '@', 'ยกเลิกอายัดบัญชีเงินฝาก', [['สถานะ', 'อายัด', 'ปกติ']]], [40, '14:30', 'create', '@', 'อายัดบัญชีเงินฝาก ตามคำสั่งศาล', [['สถานะ', 'ปกติ', 'อายัด'], ['วงเงินอายัด', '—', 'ทั้งจำนวน']]]],
+  'deposit/external-person': [[1, '09:50', 'update', 'EX-0001 · บริษัท ตัวอย่าง จำกัด', 'แก้ไขที่อยู่', [['ที่อยู่', '99 ถ.ตัวอย่าง เขตจตุจักร', '199 ถ.ตัวอย่าง เขตบางเขน']]], [20, '14:15', 'create', 'EX-0001 · บริษัท ตัวอย่าง จำกัด', 'เพิ่มบุคคลภายนอก (นิติบุคคล)']],
+  'deposit/atm': [[5, '10:30', 'delete', '@', 'ขอปิดการผูกบัญชี KTB ย้ายธนาคาร', [['บัญชี KTB', '123-4-56789-0', '—']]], [60, '13:20', 'create', '@', 'ขอผูกบัญชี KTB', [['บัญชี KTB', '—', '123-4-56789-0']]]],
+  'deposit/monthly-change': [[15, '10:00', 'update', '@', 'เปลี่ยนแปลงยอดฝากรายเดือน', [['ยอดฝาก/เดือน', '500.00', '1,000.00'], ['ฝากถึงงวด', '—', 'ธ.ค. 2569']]]],
+  'deposit/import': [[1, '09:15', 'create', 'dep_import_256906.xlsx', 'นำเข้า 50 รายการ · ข้าม 2 · ยอดรวม 125,000.00 บาท']],
+  'deposit/md-welfare': [[1, '14:00', 'process', 'วันที่สั่งจ่าย 13/06/2569', 'ประมวลผลโอนเข้าบัญชี 24 ราย ยอดรวม 72,000.00 บาท']],
+  'deposit/md-scholarship': [[5, '14:00', 'process', 'ปีงบประมาณ 2569', 'ประมวลผลโอนทุนการศึกษา 40 ราย ยอดรวม 120,000.00 บาท']],
+  'deposit/md-salary': [[14, '15:00', 'process', 'งวด พ.ค. 2569', 'ประมวลผลโอนเงินเดือน 18 ราย ยอดรวม 486,000.00 บาท']],
+  'deposit/md-dividend': [[30, '10:00', 'process', 'ปันผลปี 2568', 'ประมวลผลโอนปันผล 1,250 ราย ยอดรวม 3,450,000.00 บาท']],
+  'deposit/md-meeting': [[20, '16:00', 'process', 'ประชุมใหญ่ 2569', 'ประมวลผลโอนเบี้ยประชุม 320 ราย ยอดรวม 160,000.00 บาท']],
+  'deposit/md-loan': [[2, '11:00', 'process', 'LOT 2569-06-01', 'ประมวลผลโอนเงินกู้ 12 ราย ยอดรวม 1,800,000.00 บาท']],
+  'deposit/poontawee': [[14, '17:00', 'process', 'งวด พ.ค. 2569', 'ผ่านรายการตัดหุ้นพูนทวี 85 บัญชี ยอดรวม 42,500.00 บาท']],
+  'deposit/default-process': [[14, '17:20', 'process', 'งวด พ.ค. 2569', 'ปิดบัญชีผิดนัดการฝาก 3 บัญชี']],
+  'deposit/cutoff': [[14, '17:40', 'process', 'งวด พ.ค. 2569', 'ผ่านรายการตัดยอดเงินฝาก 240 รายการ ยอดรวม 365,000.00 บาท']],
+  'deposit/proc-open': [[14, '16:30', 'process', 'งวด พ.ค. 2569', 'ประมวลผลเปิดบัญชี 15 ราย ยอดรวม 15,000.00 บาท']],
+  'deposit/interest-accrued-calc': [[14, '18:00', 'process', 'ชุด IA-256905', 'บันทึกชุดคำนวณดอกเบี้ยค้าง 31 วัน ดอกเบี้ยสุทธิ 12,345.67 บาท']],
+  'deposit/interest-pay': [[13, '09:30', 'process', 'ชุด IA-256905', 'จ่ายดอกเบี้ย 1,250 บัญชี สุทธิ 1,234,567.89 บาท']],
+  'deposit/interest-projection': [[3, '15:10', 'export', 'ม.ค.–ธ.ค. 2569', 'ส่งออกประมาณการดอกเบี้ย 6 ประเภทเงินฝาก']],
+  'deposit/interest-advance': [[3, '15:20', 'export', 'งวด 01/06–30/06/2569', 'ส่งออกประมาณการจ่ายดอกเบี้ยล่วงหน้า 6 ประเภทเงินฝาก']],
+  'deposit/funeral': [[14, '16:00', 'process', 'งวด พ.ค. 2569', 'ประมวลผลการหัก 8 ราย รวม 16,800.00 บาท', [['ฌปท.', '8,000.00', '8,400.00'], ['ฌาปนกิจ', '8,000.00', '8,400.00']]]],
+  'deposit/pnd2': [[10, '10:45', 'export', 'งวด 256905', 'ส่งออกไฟล์ ภ.ง.ด.2 32 ราย']],
+  'deposit/passbook': [[0, '11:35', 'print', '@', 'พิมพ์สมุด 12 รายการ บรรทัด 1–12'], [90, '10:10', 'create', '@', 'ออกสมุดเล่มใหม่ เลขที่ PB-000123']],
+  'deposit/tax-cert': [[7, '13:30', 'print', 'ปีภาษี 2568', 'ออกหนังสือรับรองภาษี 4 ฉบับ']],
+  'deposit/sys-config': [[20, '10:30', 'update', 'ดอกเบี้ยและการนับวัน', 'แก้ไขค่าระบบ', [['วิธีนับวัน', 'นับวันจริง/365', 'นับวันจริง/366 (ปีอธิกสุรทิน)']]], [60, '14:00', 'update', 'การปัดเศษ', 'แก้ไขค่าระบบ', [['ปัดเศษดอกเบี้ย', 'ทศนิยม 2 ตำแหน่ง', 'ปัดลงทศนิยม 2 ตำแหน่ง']]]],
+  'deposit/bank-file': [[1, '15:45', 'export', 'KTB · 13/06/2569', 'สร้างไฟล์โอนธนาคาร 45 รายการ ยอดรวม 230,000.00 บาท']],
+};
+Object.assign(EB_HIST_SAMPLE, {
+  'finance/day-open': [[0, '08:15', 'create', '13/06/2569', 'เปิดงานประจำวัน ยอดเงินสดยกมา 50,000.00 บาท'], [1, '08:10', 'create', '12/06/2569', 'เปิดงานประจำวัน ยอดเงินสดยกมา 48,500.00 บาท']],
+  'finance/day-close': [[1, '17:05', 'create', '12/06/2569', 'ปิดงานประจำวัน ยอดเงินสดคงเหลือ 52,300.00 บาท']],
+  'finance/cash-check': [[0, '16:30', 'update', 'เคาน์เตอร์ 01', 'บันทึกผลตรวจนับเงินสด ยอดตรง', [['ยอดตามบัญชี', '—', '52,300.00'], ['นับได้', '—', '52,300.00']]]],
+  'finance/bytype-both': [[0, '10:20', 'create', 'ใบทำรายการ FN6906130004', 'รับเงิน ค่าธรรมเนียมแรกเข้า 100.00 บาท'], [0, '11:05', 'create', 'ใบทำรายการ FN6906130006', 'จ่ายเงิน ค่าใช้จ่ายสำนักงาน 1,250.00 บาท']],
+  'finance/cancel-txn': [[1, '15:40', 'delete', 'ใบทำรายการ FN6906120011', 'ยกเลิกใบทำรายการ 500.00 บาท บันทึกยอดผิด']],
+  'finance/advance': [[2, '10:00', 'create', 'ADV-6906-0012 · สมาชิก 012345', 'สร้างคำขอยืมเงินทดรอง ค่าเดินทาง 5,000.00 บาท'], [1, '14:20', 'approve', 'ADV-6906-0012 · สมาชิก 012345', 'อนุมัติคำขอยืมเงินทดรอง']],
+  'finance/advance-return': [[0, '11:30', 'create', 'RET-6906-0004 · สมาชิก 012345', 'บันทึกคืนเงินทดรอง ใช้จริง 4,200.00 บาท คืนเงินสด 800.00 บาท']],
+  'finance/share-refund': [[3, '10:45', 'create', '012345 · สมาชิก 012345', 'บันทึกรายการคืนค่าหุ้น 120,000.00 บาท'], [2, '14:10', 'update', '012345 · สมาชิก 012345', 'จ่ายเงินคืนค่าหุ้น โอนเข้าบัญชีเงินฝาก']],
+  'finance/share-halfwithdraw': [[5, '09:40', 'create', '023456 · สมาชิก 023456', 'บันทึกรายการถอนหุ้นกึ่งหนึ่ง 60,000.00 บาท']],
+  'finance/share-debt': [[1, '13:15', 'create', '034567 · สมาชิก 034567', 'บันทึกรายการรับชำระหุ้นหนี้ 3,000.00 บาท']],
+  'finance/scholarship-pay': [[2, '11:00', 'approve', 'คำขอ SCH-2569-0012', 'อนุมัติจ่ายทุนการศึกษา 4,000.00 บาท'], [3, '15:20', 'update', 'คำขอ SCH-2569-0009', 'ส่งกลับ เอกสารไม่ครบ']],
+  'finance/loan-disbursement': [[0, '10:30', 'approve', 'สัญญา ฉ.69/0123', 'อนุมัติจ่ายเงินกู้ 200,000.00 บาท โอนเข้าบัญชีเงินฝาก']],
+  'finance/voucher-approval': [[1, '14:00', 'approve', 'ใบสำคัญจ่าย PV6906-0045', 'อนุมัติจ่าย 12,500.00 บาท'], [2, '10:10', 'reject', 'ใบสำคัญจ่าย PV6906-0041', 'ไม่อนุมัติ ขาดใบเสร็จประกอบ']],
+  'finance/counter-vault': [[0, '09:00', 'approve', 'เคาน์เตอร์ 02', 'อนุมัติเบิกเงินเข้าเคาน์เตอร์ 30,000.00 บาท'], [1, '16:40', 'approve', 'เคาน์เตอร์ 02', 'อนุมัติคืนเงินจากเคาน์เตอร์ 28,500.00 บาท']],
+  'finance/receipt-fin': [[0, '13:20', 'print', 'ใบเสร็จ RC6906130015', 'พิมพ์ใบเสร็จรับเงิน 1 ฉบับ'], [4, '10:05', 'print', 'ใบเสร็จ RC6906090003', 'พิมพ์สำเนาใบเสร็จ (พิมพ์ย้อนหลัง)']],
+  'finance/receipt-wht': [[6, '11:10', 'print', 'ปันผลปี 2568', 'พิมพ์หนังสือรับรองการหักภาษี ณ ที่จ่าย 3 ฉบับ']],
+  'finance/receipt-status': [[1, '17:10', 'print', '12/06/2569', 'พิมพ์ใบสถานะการเงินประจำวัน']],
+  'finance/chq-issue-print': [[0, '14:30', 'create', 'เช็ค 0012345', 'ออกเช็คจ่าย 25,000.00 บาท'], [0, '14:35', 'update', 'เช็ค 0012345', 'พิมพ์เช็ค 1 ฉบับ']],
+  'finance/chq-cancel': [[2, '10:50', 'delete', 'เช็ค 0012301', 'ยกเลิกเช็ค เขียนชื่อผิด']],
+  'finance/chq-cancel-remit': [[3, '11:25', 'cancel', 'เช็ค 0012288', 'ยกเลิกนำส่งเช็ค']],
+  'finance/chq-status': [[1, '15:00', 'update', 'เช็ค 0012290', 'เปลี่ยนสถานะเช็ค', [['สถานะ', 'จ่ายแล้ว', 'ผ่านเช็คแล้ว']]]],
+  'finance/bank-txn': [[0, '10:40', 'create', 'กรุงไทย 123-4-56789-0', 'บันทึกฝากเงินเข้าธนาคาร 100,000.00 บาท']],
+  'finance/mo-receive': [[1, '09:30', 'create', 'ธนาณัติ MO-6906-0008', 'ลงรับธนาณัติ 2,500.00 บาท']],
+  'finance/money-order': [[2, '13:45', 'create', 'ธนาณัติ MO-6906-0005', 'ทำรายการธนาณัติ 1,800.00 บาท']],
+  'finance/bank-account': [[10, '10:15', 'update', '@', 'แก้ไขข้อมูลบัญชีธนาคาร', [['วงเงินเบิกเกินบัญชี', '500,000.00', '1,000,000.00']]], [90, '09:00', 'create', '@', 'เพิ่มบัญชีธนาคาร']],
+  'finance/terms': [[15, '14:20', 'update', 'ภาษีหัก ณ ที่จ่าย', 'แก้ไขข้อกำหนด', [['อัตราภาษีเงินปันผล', '10%', '10% (ยกเว้น ≤ 20,000)']]]],
+  'finance/cheque-format': [[30, '11:00', 'update', 'แบบเช็คกรุงไทย', 'แก้ไขตำแหน่งพิมพ์', [['ตำแหน่งจำนวนเงิน', 'X 120 / Y 40', 'X 122 / Y 42']]]],
+});
+EB_HIST_SAMPLE['deposit/multi-withdraw'] = EB_HIST_SAMPLE['deposit/multi-deposit'];
+EB_HIST_SAMPLE['deposit/atm-close'] = EB_HIST_SAMPLE['deposit/atm'];
+const EB_HIST_USERS = ['มนตรี ศรีสุข', 'จันทร์เพ็ญ มาลี'];
+const ebHistKey = () => String(window.location.hash || '').replace(/^#\/?/, '').split('?')[0];
+function ebHistSamples(key, ctx) {
+  const base = new Date(String(window.DEP_OPS_TODAY || new Date().toISOString()).slice(0, 10) + 'T00:00:00');
+  const p = (x) => String(x).padStart(2, '0');
+  return (EB_HIST_SAMPLE[key] || []).map((s, i) => {
+    const d = new Date(base); d.setDate(d.getDate() - s[0]);
+    return {
+      id: 'smp-' + key + '-' + i, ts: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + s[1] + ':00',
+      user: EB_HIST_USERS[i % 2], action: s[2], target: s[3] === '@' ? (ctx && ctx.label) || '' : s[3], summary: s[4],
+      changes: (s[5] || []).map(c => ({ field: c[0], before: c[1], after: c[2] })),
+    };
+  });
+}
+// หน้าที่เก็บประวัติรายบัญชี เรียก window.useEbHist({ acct, label, rows, only }) เพื่อบอกบัญชีที่เลือกอยู่
+window.__ebHistCtx = null;
+window.useEbHist = function (ctx) {
+  const c = ctx || {};
+  const sig = JSON.stringify([c.acct || '', c.doc || '', c.label || '', c.t || '', (c.rows || []).map(r => r.id + '|' + r.ts + '|' + r.summary)]);
+  React.useEffect(() => {
+    window.__ebHistCtx = { key: ebHistKey(), acct: c.acct || '', doc: c.doc ? String(c.doc) : '', label: c.label || '', rows: c.rows || null, only: !!c.only,
+                           t: c.t || '', m: c.m || null, ds: c.ds || null, alt: (c.alt || []).filter(Boolean) };
+    try { window.dispatchEvent(new Event('eb-hist-ctx')); } catch (e) {}
+  }, [sig]);
+  React.useEffect(() => () => { window.__ebHistCtx = null; try { window.dispatchEvent(new Event('eb-hist-ctx')); } catch (e) {} }, []);
+};
+const ebHistCtxFor = (key) => { const c = window.__ebHistCtx; return c && c.key === key ? c : null; };
+const ebHistTs = (ts) => { const s = String(ts || ''); const d = s.slice(0, 10), t = s.slice(11, 16); return (window.fmt && d ? window.fmt.date(d) : d) + (t ? ' ' + t : ''); };
+const ebHistMeta = (a) => ({
+  create:  { label: 'สร้างข้อมูล', color: 'var(--success)', icon: 'plus' },
+  update:  { label: 'แก้ไขข้อมูล', color: 'var(--primary)', icon: 'edit' },
+  toggle:  { label: 'เปิด/ปิดการใช้งาน', color: 'var(--warning)', icon: 'refresh' },
+  delete:  { label: 'ลบข้อมูล', color: 'var(--danger)', icon: 'trash' },
+  cancel:  { label: 'ยกเลิก', color: 'var(--danger)', icon: 'close' },
+  print:   { label: 'พิมพ์เอกสาร', color: 'var(--text-muted)', icon: 'print' },
+  export:  { label: 'ส่งออกไฟล์', color: 'var(--text-muted)', icon: 'download' },
+  approve: { label: 'อนุมัติ', color: 'var(--success)', icon: 'check' },
+  reject:  { label: 'ไม่อนุมัติ', color: 'var(--danger)', icon: 'close' },
+  submit:  { label: 'ส่งอนุมัติ', color: 'var(--warning)', icon: 'edit' },
+  process: { label: 'ประมวลผล', color: 'var(--primary)', icon: 'refresh' },
+}[a] || { label: ((window.AUDIT_ACTIONS || {})[a] || {}).label || a || 'ทำรายการ', color: 'var(--primary)', icon: 'edit' });
+// ช่องที่ไม่มีค่าเดิม (ข้อมูลประกอบรายการ เช่น จำนวนเงิน / เลขที่เอกสาร) แสดงเป็น "ช่อง  ค่า" ไม่ขีดฆ่า
+const ebHistNoBefore = (c) => c.before == null || String(c.before).trim() === '' || String(c.before).trim() === '—';
+// ประวัติรายเอกสาร (หน้ารายละเอียด) — ตัวอย่าง: [ย้อนกี่วัน, เวลา, การกระทำ, '@', สรุป, changes]
+const ebDocSamples = (ctx) => (ctx.ds || [[3, '10:00', 'create', '@', 'บันทึกรายการ']]).map((s, i) => {
+  const base = new Date(String(window.DEP_OPS_TODAY || new Date().toISOString()).slice(0, 10) + 'T00:00:00');
+  const d = new Date(base); d.setDate(d.getDate() - s[0]); const p = (x) => String(x).padStart(2, '0');
+  return { id: 'smp-doc-' + ctx.doc + '-' + i, ts: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + s[1] + ':00',
+           user: EB_HIST_USERS[i % 2], action: s[2], target: s[3] === '@' ? (ctx.label || ctx.doc) : s[3], summary: s[4],
+           changes: (s[5] || []).map(c => ({ field: c[0], before: c[1], after: c[2] })) };
+});
+const ebHasDoc = (e, doc) => [e.target, e.summary].concat((e.changes || []).map(c => c.field + ' ' + c.before + ' ' + c.after)).join(' ').includes(doc);
+function EbHistModal({ cfg, ctx, onClose, stack }) {
+  const [, force] = React.useState(0);
+  React.useEffect(() => { const f = () => force(x => x + 1); window.addEventListener('eb-audit', f); return () => window.removeEventListener('eb-audit', f); }, []);
+  const isDoc = !!(ctx && ctx.doc);
+  const mods = ((isDoc && ctx.m) || cfg.m).map(x => x.indexOf(' — ') > 0 ? x : EB_D + x);
+  const modOk = (mod) => mods.some(x => x.endsWith('*') ? String(mod || '').startsWith(x.slice(0, -1)) : x === mod);
+  let real = ctx && ctx.only ? [] : (window.__ebAudit || window.AUDIT_SEED || []).filter(e => modOk(e.module) && e.action !== 'view');
+  if (isDoc) real = real.filter(e => [ctx.doc].concat(ctx.alt || []).some(k => k && ebHasDoc(e, String(k))));
+  else if (cfg.per) real = real.filter(e => ctx && ctx.acct && (String(e.target || '') + ' ' + String(e.summary || '')).includes(ctx.acct));
+  const rows = [...real, ...((ctx && ctx.rows) || []), ...(isDoc ? ebDocSamples(ctx) : ebHistSamples(cfg.key, ctx))]
+    .sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+  const title = isDoc ? (ctx.t || cfg.t) : cfg.t;
+  const showLabel = (cfg.per || isDoc) && ctx && ctx.label;
+  return ReactDOM.createPortal(
+    <>
+      <div className="modal-backdrop" onClick={onClose} style={stack ? { zIndex: 1200, background: 'rgba(0,0,0,.45)' } : undefined} />
+      <div className="modal-card eb-hist-modal" role="dialog" aria-modal="true"
+           style={{ width: 620, maxWidth: '95vw', maxHeight: '82vh', marginTop: 32, display: 'flex', flexDirection: 'column', zIndex: stack ? 1201 : undefined }}>
+        <div className="modal-head">
+          <div className="gc-modal-ico"><Icon name="history" /></div>
+          <div style={{ minWidth: 0 }}>
+            <h2 style={{ margin: 0 }}>{title}</h2>
+            {showLabel && <div style={{ fontSize: 13, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ctx.label}</div>}
+          </div>
+          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+        </div>
+        <div className="modal-body" style={{ overflowY: 'auto', flex: 1 }}>
+          {rows.length === 0 ? (
+            <div className="empty-state">
+              <div style={{ marginBottom: 4 }}><Icon name="history" size={24} /></div>
+              ยังไม่มีประวัติ
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {rows.map((e, i) => {
+                const m0 = ebHistMeta(e.action);
+                const m = cfg.a && cfg.a[e.action] ? { ...m0, label: cfg.a[e.action] } : m0;
+                return (
+                  <div key={e.id || i} style={{ display: 'flex', gap: 12, padding: '10px 2px', borderBottom: i < rows.length - 1 ? '1px solid var(--divider)' : 'none' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+                      <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'color-mix(in srgb, ' + m.color + ' 14%, transparent)', color: m.color, display: 'grid', placeItems: 'center' }}>
+                        <Icon name={m.icon} size={14} />
+                      </div>
+                      {i < rows.length - 1 && <div style={{ flex: 1, width: 2, background: 'var(--divider)', marginTop: 2 }} />}
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: 600, fontSize: 13 }}>{m.label}</span>
+                        {e.target && !(showLabel && e.target === ctx.label) && <span className="pill neutral">{e.target}</span>}
+                        <span style={{ fontSize: 12, marginLeft: 'auto' }}>{ebHistTs(e.ts)}</span>
+                      </div>
+                      {e.summary && <div style={{ fontSize: 13, color: 'var(--text)', marginTop: 3 }}>{e.summary}</div>}
+                      <div style={{ fontSize: 12, marginTop: 2 }}>โดย {e.user || '—'}{e.role ? ' · ' + e.role : ''}</div>
+                      {e.changes && e.changes.length > 0 && (
+                        <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                          {e.changes.map((c, ci) => (
+                            <div key={ci} style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'baseline', flexWrap: 'wrap' }}>
+                              <span style={{ minWidth: 110 }}>{c.field}</span>
+                              {ebHistNoBefore(c) ? (
+                                <span style={{ fontWeight: 600 }}>{String(c.after == null || c.after === '' ? '—' : c.after)}</span>
+                              ) : (<>
+                                <span style={{ textDecoration: 'line-through', color: 'var(--text-faint)' }}>{String(c.before)}</span>
+                                <Icon name="chevRight" size={11} />
+                                <span style={{ fontFamily: 'var(--mono)', fontWeight: 600 }}>{String(c.after == null || c.after === '' ? '—' : c.after)}</span>
+                              </>)}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        <div className="ins-modal-foot" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '12px 20px', borderTop: '1px solid var(--divider)' }}>
+          <button className="btn" onClick={onClose}>ปิด</button>
+        </div>
+      </div>
+    </>, document.body);
+}
+// ── ประวัติรายรายการ (ค่าคงที่เงินฝาก) — popup เดียวกับปุ่มประวัติ · กรองตามโมดูล + รหัสรายการ ──
+window.ebRecHistRows = function (module, code, name, smpText) {
+  const mod = module.indexOf(' — ') > 0 ? module : EB_D + module;
+  const real = (window.__ebAudit || window.AUDIT_SEED || []).filter(e => e.module === mod && e.action !== 'view' && String(e.target || '').split(' · ')[0].trim() === String(code));
+  const smp = { id: 'smp-rec-' + module + '-' + code, ts: '2026-01-05T09:00:00', user: EB_HIST_USERS[0], action: 'create', target: '', summary: smpText || ('สร้างรหัส ' + code + (name ? ' · ' + name : '')), changes: [] };
+  return [...real, smp];
+};
+window.EbRecHistModal = function ({ title, module, code, name, smp, onClose }) {
+  const cfg = { t: title, m: [module], key: '__rec', per: 'รายการ', a: { create: 'สร้างข้อมูล', toggle: 'เปิด/ปิดการใช้งาน' } };
+  const ctx = { only: true, acct: String(code), label: code + (name ? ' · ' + name : ''), rows: window.ebRecHistRows(module, code, name, smp) };
+  return <EbHistModal cfg={cfg} ctx={ctx} onClose={onClose} />;
+};
+window.EbRecHistBtn = function ({ title, module, code, name, smp }) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <button type="button" className="btn text sm eb-rec-hist" title="ดูประวัติการแก้ไข" aria-label="ดูประวัติการแก้ไข"
+              onClick={(e) => { e.stopPropagation(); setOpen(true); }}><Icon name="history" size={15} /></button>
+      {open && <window.EbRecHistModal title={title} module={module} code={code} name={name} smp={smp} onClose={() => setOpen(false)} />}
+    </>
+  );
+};
+// ปุ่มประวัติในหัว popup รายละเอียด (เอกสารที่เปิดดูอยู่) — t: หัวข้อ · m: โมดูล Audit · doc: เลขที่เอกสาร
+window.EbDocHistBtn = function ({ t, m, doc, label, ds, alt, bare }) {
+  const [open, setOpen] = React.useState(false);
+  if (!doc) return null;
+  const cfg = { t, m, key: '__doc' };
+  const ctx = { doc: String(doc), label: label || String(doc), t, m, ds, alt: (alt || []).filter(Boolean) };
+  return (
+    <>
+      <button type="button" className="btn sm" onClick={() => setOpen(true)} style={bare ? { height: 32, flex: '0 0 auto' } : { height: 32, flex: '0 0 auto', marginLeft: 'auto', marginRight: 8 }}><Icon name="history" /> ประวัติ</button>
+      {open && <EbHistModal cfg={cfg} ctx={ctx} stack onClose={() => setOpen(false)} />}
+    </>
+  );
+};
+function EbHistButton({ cfg }) {
+  const [open, setOpen] = React.useState(false);
+  const [, force] = React.useState(0);
+  React.useEffect(() => { const f = () => force(x => x + 1); window.addEventListener('eb-hist-ctx', f); return () => window.removeEventListener('eb-hist-ctx', f); }, []);
+  const ctx = ebHistCtxFor(cfg.key);
+  const off = !!cfg.per && !(ctx && (ctx.acct || ctx.doc));
+  return (
+    <>
+      <button type="button" className="btn sm" data-keep-top="" disabled={off}
+              title={off ? 'เลือก' + cfg.per + 'ก่อนดูประวัติ' : undefined} onClick={() => setOpen(true)}><Icon name="history" /> ประวัติ</button>
+      {open && !off && <EbHistModal cfg={cfg} ctx={ctx} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+// ปุ่มหัวหน้าจอทุกปุ่มในระบบเงินฝากใช้ขนาดเดียวกัน: สูง 32 · ตัวอักษร 12 · ระยะขอบ 12
+if (!document.getElementById('eb-pa-btn-style')) {
+  const st = document.createElement('style');
+  st.id = 'eb-pa-btn-style';
+  st.textContent = ':root:root[data-sys="dep"] main[data-eb-dep] .page-actions button.btn{height:32px;min-height:32px;max-height:32px;font-size:12px;padding:0 12px;box-sizing:border-box}'
+    // ปุ่มประวัติในตาราง (ค่าคงที่ / รอบโครงการ) สูง 32 เท่าปุ่มประวัติด้านบน
+    + ':root:root[data-sys="dep"] main[data-eb-dep] table button.btn:is([title="ดูประวัติการแก้ไข"],[title="ประวัติการเปลี่ยนแปลงเงื่อนไข"]){height:32px;min-height:32px;max-height:32px;box-sizing:border-box}'
+    // ปุ่มประวัติแบบไอคอน (เหมือนค่าคงที่สินเชื่อ J79) — ไม่มีกรอบ/พื้นหลัง ไม่มี hover · ชี้แล้วขึ้นข้อความ
+    + ':root:root[data-sys="dep"] button.btn.eb-rec-hist,:root:root[data-sys="dep"] button.btn.eb-rec-hist:hover,:root:root[data-sys="dep"] button.btn.eb-rec-hist:focus{border:none!important;background:transparent!important;box-shadow:none!important;padding:0 6px!important;color:inherit!important;min-width:0!important}';
+  document.head.appendChild(st);
+}
+// ใส่ปุ่มในแถวหัวหน้าจอ (.page-actions) ของหน้าที่กำหนดไว้ — วางหน้าปุ่มหลักของหน้า
+(function () {
+  const place = () => {
+    const key = ebHistKey();
+    const main = document.querySelector('main');
+    if (!main) return;
+    if (/^(deposit|finance)\//.test(key)) main.setAttribute('data-eb-dep', ''); else main.removeAttribute('data-eb-dep');
+    const hc = ebHistCtxFor(key);
+    const cfg0 = window.EB_HIST_PAGES[key] || (hc && hc.doc && hc.m ? { t: hc.t || 'ประวัติการทำรายการ', m: hc.m } : null);
+    const cfg = cfg0 ? { ...cfg0, key } : null;
+    const pa = main.querySelector('.page-actions');
+    const cur = main.querySelector('[data-eb-hist]');
+    if (cur && (cur.dataset.ebHist !== key || !cfg || !pa || !pa.contains(cur))) { try { ReactDOM.unmountComponentAtNode(cur); } catch (e) {} cur.remove(); }
+    if (!cfg || !pa || main.querySelector('[data-eb-hist]')) return;
+    const host = document.createElement('span');
+    host.setAttribute('data-eb-hist', key);
+    host.style.cssText = 'display:inline-flex;align-items:center;gap:8px;flex:0 0 auto';
+    // หน้าที่กำหนดตำแหน่งปุ่มเอง (data-eb-hist-slot) วางตรงนั้น · ไม่มี → วางต่อจาก spacer
+    const slot = pa.querySelector('[data-eb-hist-slot]');
+    const sp = pa.querySelector(':scope > .spacer');
+    if (slot) slot.after(host);
+    else if (sp) sp.after(host);
+    else { host.style.marginLeft = 'auto'; pa.appendChild(host); }
+    ReactDOM.render(<EbHistButton cfg={cfg} />, host);
+  };
+  setInterval(place, 600);
+  window.addEventListener('hashchange', () => setTimeout(place, 50));
+})();
+
 function DepStatusDialogInner({ tone = 'confirm', icon, title, desc, wide, children, cancelLabel, okLabel, onOk, onClose, onCancel, titleStyle, descStyle }) {
+  // พื้นหลังจางทั้งจอ (ดำ 45% คลุมแถบด้านบน) ทุกกรณี — เหมือน popup ยืนยัน/แจ้งผลของ J79
+  const bdCls = 'modal-backdrop dep-dlg-stack-bd';
   if (tone === 'success') {
     return (
       <>
-        <div className="modal-backdrop" />
+        <div className={bdCls} />
         <div className="dep-dlg success" role="dialog" aria-modal="true" style={wide ? { width: 600 } : undefined}>
           <div className="dep-dlg-ico"><Icon name={icon || 'check'} size={34} /></div>
           <h2 className="dep-dlg-t">{title}</h2>
@@ -32,7 +474,7 @@ function DepStatusDialogInner({ tone = 'confirm', icon, title, desc, wide, child
   // popup ยืนยัน / เตือน — จัดกึ่งกลางแบบเดียวกับ popup บันทึกสำเร็จ (ไอคอนวงกลมกลาง · ปุ่มคู่ด้านล่าง)
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
+      <div className={bdCls} onClick={onClose} />
       <div className={'dep-dlg ' + tone} role="dialog" aria-modal="true" style={wide ? { width: 600 } : undefined}>
         <button className="dep-dlg-x" onClick={onClose} aria-label="ปิด"><Icon name="close" size={16} /></button>
         <div className="dep-dlg-ico"><Icon name={icon || DEP_DLG_ICON[tone] || 'info'} size={30} /></div>
@@ -70,7 +512,7 @@ function DepOffConfirm({ title, name, effect, onOk, onClose }) {
   const short = parts.length > 1 ? parts.slice(1).join(' · ') : name;
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
+      <div className="modal-backdrop dep-dlg-stack-bd" onClick={onClose} />
       <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 460, maxWidth: '94vw' }}>
         <div className="modal-head">
           <div className="gc-modal-ico" style={{ background: 'var(--warning-50, #fffbe6)', color: 'var(--warning, #faad14)' }}><Icon name="info" /></div>
@@ -151,12 +593,22 @@ window.depConfirmOff = function (isOn, name, apply, effect, title, opts) {
   if (!M) { if (blocked) { close(); window.alert(detail); return; } root.render(<DepOffConfirm title={ttl} name={name} effect={effect} onOk={() => { close(); apply(); }} onClose={close} />); return; }
   // ชั้นที่ 2 — แจ้งผลสำเร็จ (เหมือนค่าคงที่สินเชื่อ)
   const done = () => {
+    window.__ebPopupAt = Date.now();
     const S = window.StatusModal; if (!S) { close(); return; }
     root.render(<S variant="success" title={(turningOn ? 'เปิด' : 'ปิด') + 'การใช้งานเรียบร้อยแล้ว'}
       detail={'“' + short + '” ถูก' + (turningOn ? 'เปิด' : 'ปิด') + 'ใช้งานเรียบร้อยแล้ว'} onClose={close} />);
   };
   root.render(<M next={turningOn} blocked={!!blocked} title={ttl} subtitle={name} detail={detail}
-    onCancel={close} onConfirm={() => { if (blocked) { close(); return; } apply(); done(); }} />);
+    onCancel={close} onConfirm={() => {
+      if (blocked) { close(); return; }
+      // ถือว่ากำลังขึ้น popup แล้วตั้งแต่ก่อนเปลี่ยนสถานะ → ข้อความแจ้งของหน้าไม่ถูกแปลงเป็น popup ซ้ำ
+      window.__ebPopupAt = Date.now();
+      const n0 = document.querySelectorAll('.dep-dlg.success').length;
+      apply();
+      // หน้ามี popup สำเร็จของตัวเองแล้ว → ปิดหน้าต่างยืนยัน ไม่ขึ้นซ้ำ
+      if (document.querySelectorAll('.dep-dlg.success').length > n0) { close(); return; }
+      done();
+    }} />);
 };
 // สวิตช์เปิด/ปิดใช้งานในตารางค่าคงที่ — ขนาด/สีเดียวกับค่าคงที่สินเชื่อ (สีหลักเมื่อเปิด)
 window.ConstSwitch = function ConstSwitch({ on, onClick, disabled, title }) {
@@ -173,16 +625,21 @@ window.ConstSwitch = function ConstSwitch({ on, onClick, disabled, title }) {
 window.ConstStatusPill = ({ on }) => (on ? <span className="pill ok">เปิดใช้งาน</span> : <span className="pill neutral">ปิดใช้งาน</span>);
 
 // ─── popup บันทึกสำเร็จ (เรียกจากที่ไหนก็ได้) ────────────────────────
-//  window.depSuccess({ title, desc, lines:[[k,v]], onPrint, printLabel, next })
+//  window.depSuccess({ title, desc, lines:[[k,v]], onPrint, printLabel, next, closeLabel, printPrimary })
 window.depSuccess = function (opts) {
   const o = opts || {};
+  // หน้าเรียก toast (แปลงเป็น popup อัตโนมัติ) แล้วตามด้วย depSuccess ของตัวเอง → ใช้ของหน้า ไม่ซ้อน 2 ชั้น
+  const la = window.__ebLastAuto;
+  if (!o._auto && la && Date.now() - la.at < 600) { try { la.close(); } catch (e) {} window.__ebLastAuto = null; }
+  window.__ebPopupAt = Date.now();
   const host = document.createElement('div');
   document.body.appendChild(host);
   const root = ReactDOM.createRoot(host);
-  const close = () => { root.unmount(); host.remove(); };
+  const close = () => { try { root.unmount(); host.remove(); } catch (e) {} };
+  if (o._auto) window.__ebLastAuto = { at: Date.now(), close };
   root.render(
     <>
-      <div className="modal-backdrop" />
+      <div className="modal-backdrop dep-dlg-stack-bd" />
       <div className="dep-dlg success" role="dialog" aria-modal="true" style={o.lines && o.lines.length ? { width: 500 } : undefined}>
         <div className="dep-dlg-ico"><Icon name="check" size={34} /></div>
         <h2 className="dep-dlg-t">{o.title || 'บันทึกข้อมูลเรียบร้อยแล้ว'}</h2>
@@ -194,12 +651,63 @@ window.depSuccess = function (opts) {
         )}
         {o.next && <div className="dep-dlg-d" style={{ marginTop: 10 }}><Icon name="info" size={12} /> {o.next}</div>}
         <div className="dep-dlg-foot" style={o.onPrint ? undefined : { display: 'flex', justifyContent: 'center' }}>
-          {o.onPrint && <button className="btn" onClick={() => { close(); o.onPrint(); }}><Icon name="print" size={14} /> {o.printLabel || 'พิมพ์ใบรายการ'}</button>}
-          <button className="btn primary" onClick={close}>เสร็จสิ้น</button>
+          {o.onPrint && o.printPrimary && <button className="btn" onClick={close}>{o.closeLabel || 'ไม่พิมพ์'}</button>}
+          {o.onPrint && <button className={'btn' + (o.printPrimary ? ' primary' : '')} onClick={() => { close(); o.onPrint(); }}><Icon name="print" size={14} /> {o.printLabel || 'พิมพ์ใบรายการ'}</button>}
+          {!(o.onPrint && o.printPrimary) && <button className="btn primary" onClick={close}>{o.closeLabel || 'เสร็จสิ้น'}</button>}
         </div>
       </div>
     </>
   );
+};
+
+// ─── แจ้งผลการเพิ่ม/บันทึก/แก้ไข/สร้าง/ลบ/เปิด-ปิดใช้งาน เป็น popup (เหมือน J79 ทุกเมนู) ───
+//  เรียกจาก showToast กลาง: ข้อความที่ขึ้นต้นด้วยคำเหล่านี้ → popup "…เรียบร้อยแล้ว" + ปุ่ม "เสร็จสิ้น"
+//  ถ้าหน้าเพิ่งขึ้น popup สำเร็จเองแล้ว (depSuccess / ยืนยันเปิด-ปิด) → ไม่แจ้งซ้ำ · งานเล็ก (ค้นหา/คัดลอก/ส่งออก) ยังเป็น toast
+// หน้า auto (ยังไม่บันทึก Audit เอง) → แปลงข้อความแจ้งผลเป็นรายการประวัติ — เรียกจาก showToast กลาง (435)
+window.ebAutoAudit = function (msg) {
+  const key = ebHistKey(); const cfg = window.EB_HIST_PAGES[key];
+  const t = String(msg == null ? '' : msg).trim();
+  if (!cfg || !cfg.auto || !t) return null;
+  if (/(ไม่สำเร็จ|ไม่ได้|ไม่พบ|กรุณา|ผิดพลาด|ซ้ำ|ยังไม่)/.test(t)) return null;
+  const K = [
+    [/^(พิมพ์|กำลังเตรียมเอกสาร|กำลังพิมพ์)/, 'print'], [/^ส่งออก/, 'export'], [/^ไม่อนุมัติ/, 'reject'], [/^อนุมัติ/, 'approve'],
+    [/^(เพิ่ม|สร้าง)/, 'create'], [/^(ลบ|นำออก)/, 'delete'], [/^ยกเลิก(?!การแก้ไข|การเปลี่ยนแปลง|การเลือก)/, 'cancel'],
+    [/^(แก้ไข|บันทึก|เปลี่ยน|ปรับ|อัปเดต|ลงรับ|ผ่านรายการ|ส่ง|จ่าย|โอน|รับเงิน|คืนค่า|ตรวจสอบผ่าน|ปิดรายการ)/, 'update'],
+  ];
+  const k = K.find(r => r[0].test(t));
+  if (!k) return null;
+  // ข้อความระหว่างพิมพ์ (เช่น "กำลังเตรียมเอกสาร…") → สรุปเป็นชื่องานของหน้า
+  const summary = k[1] === 'print' && !/^พิมพ์/.test(t) ? cfg.t.replace(/^ประวัติการ/, '') : t;
+  return { action: k[1], module: cfg.m[0], target: '', summary };
+};
+window.ebToastToPopup = function (msg) {
+  const t = String(msg == null ? '' : msg).trim();
+  if (!t || !window.depSuccess) return false;
+  const tog = /^(เปิด|ปิด)(การ)?ใช้งาน/.test(t);
+  // งานที่บันทึก/เปลี่ยนข้อมูลจริง (คำขึ้นต้น) → หัวข้อ popup
+  const RULES = [
+    [/^(เพิ่ม|สร้าง)/, 'เพิ่มข้อมูลเรียบร้อยแล้ว'],
+    [/^(ลบ|นำออก)/, 'ลบข้อมูลเรียบร้อยแล้ว'],
+    [/^แก้ไข/, 'บันทึกการแก้ไขเรียบร้อยแล้ว'],
+    [/^บันทึก/, null],
+    [/^ไม่อนุมัติ/, 'บันทึกผลไม่อนุมัติเรียบร้อยแล้ว'],
+    [/^อนุมัติ/, 'อนุมัติเรียบร้อยแล้ว'],
+    [/^ยกเลิก(?!การแก้ไข|การเปลี่ยนแปลง|การเลือก)/, 'ยกเลิกรายการเรียบร้อยแล้ว'],
+    [/^คืนค่า/, 'คืนค่าตั้งต้นเรียบร้อยแล้ว'],
+    [/^ตีกลับ/, 'ตีกลับรายการเรียบร้อยแล้ว'],
+    [/^(ตรวจสอบผ่าน|ปิดรายการ)/, 'ทำรายการเรียบร้อยแล้ว'],
+    [/ผ่านรายการ/, 'ทำรายการเรียบร้อยแล้ว'],
+    [/^ออก(?!รายงาน|จาก)/, 'ทำรายการเรียบร้อยแล้ว'],
+    [/^(ลงรับ|ลงทะเบียน|ผ่านรายการ|ส่งรายการ|ส่งคำขอ|ส่งกลับ|เปลี่ยนสถานะ|ไถ่ถอน|ปรับ|อัปเดต|รับเงิน|นำเข้า|ประมวลผล|จ่าย|โอน)/, 'ทำรายการเรียบร้อยแล้ว'],
+  ];
+  const rule = RULES.find(r => r[0].test(t));
+  if (!rule && !tog) return false;
+  if (/(ไม่สำเร็จ|ไม่ได้|ไม่พบ|กรุณา|ผิดพลาด|ก่อนบันทึก|ซ้ำ|ยังไม่)/.test(t)) return false;
+  if (Date.now() - (window.__ebPopupAt || 0) < 2500 || document.querySelector('.dep-dlg')) return true;
+  const title = tog ? (/^เปิด/.test(t) ? 'เปิดการใช้งานเรียบร้อยแล้ว' : 'ปิดการใช้งานเรียบร้อยแล้ว')
+    : (rule[1] || (/แก้ไข/.test(t) ? 'บันทึกการแก้ไขเรียบร้อยแล้ว' : 'บันทึกข้อมูลเรียบร้อยแล้ว'));
+  window.depSuccess({ title, desc: t, _auto: true });
+  return true;
 };
 
 // ─── popup แจ้งข้อผิดพลาด / เตือน (มาตรฐานกลาง) ─────────────────────
@@ -271,8 +779,8 @@ window.DepChangeConfirm = DepChangeConfirm;
 
 function DepDiscardConfirm({ onKeep, onDiscard }) {
   return (
-    <DepStatusDialog tone="warn" title="ทิ้งการแก้ไข?" desc="มีข้อมูลที่ยังไม่ได้บันทึก หากยกเลิก การเปลี่ยนแปลงล่าสุดจะไม่ถูกบันทึก"
-                     cancelLabel="แก้ไขต่อ" okLabel="ละทิ้ง" onOk={onDiscard} onClose={onKeep} />
+    <DepStatusDialog tone="warn" title="ทิ้งการแก้ไข?" desc="หากออกจากหน้านี้ การเปลี่ยนแปลงล่าสุดจะไม่ถูกบันทึก"
+                     cancelLabel="แก้ไขต่อ" okLabel="ยกเลิก" onOk={onDiscard} onClose={onKeep} />
   );
 }
 window.DepDiscardConfirm = DepDiscardConfirm;
@@ -389,10 +897,23 @@ function dpcNameTable(rec, tables) {
 function dpcTierRate(tb, bal, date, mt) {
   const rows = (tb.rows || []).filter(r => (!r.effectiveDate || r.effectiveDate <= date) && (!r.endDate || r.endDate >= date)
     && (!r.memberType || r.memberType === 'all' || dpcMtNorm(r.memberType) === mt));
-  const hit = rows.filter(r => bal >= Number(r.balFrom || 0) && (r.balTo == null || r.balTo === '' || bal <= Number(r.balTo)))
+  // หลายชุดมีผลพร้อมกัน (เช่น โปรโมชันทับอัตราปกติ) → ใช้ชุดที่วันที่มีผลล่าสุด
+  const last = rows.reduce((m, r) => (r.effectiveDate || '') > m ? (r.effectiveDate || '') : m, '');
+  const hit = rows.filter(r => (r.effectiveDate || '') === last && bal >= Number(r.balFrom || 0) && (r.balTo == null || r.balTo === '' || bal <= Number(r.balTo)))
     .sort((a, b) => Number(b.balFrom || 0) - Number(a.balFrom || 0))[0];
   return hit ? Number(hit.rate) : null;
 }
+// ตารางอัตราที่ประเภทเงินฝากใช้ (ตามประเภทสมาชิก) — ใช้ในหน้าเปลี่ยนแปลงอัตราดอกเบี้ย
+window.dpcRateTableOf = function (rec, mt) {
+  const tables = dpcIntTables();
+  const rows = (rec && rec.rateTiers) || [];
+  if (rows.some(r => r.rateTable)) {
+    const m = dpcMtNorm(mt || 'all');
+    const row = rows.find(r => r.rateTable && dpcMtNorm(r.memberType) === m) || rows.find(r => r.rateTable && dpcMtNorm(r.memberType) === 'all') || rows.find(r => r.rateTable);
+    return tables.find(t => t.code === row.rateTable && t.enabled !== false) || null;
+  }
+  return rec ? dpcNameTable(rec, tables) : null;
+};
 // อัตราดอกเบี้ย + ฐานวัน + ภาษี ของประเภทบัญชี
 function dpcRateOf(rec, cur, date, mt, tables) {
   const s = rec.settings || {};
@@ -535,6 +1056,7 @@ function DepCounterPage({ onToast }) {
   const [code, setCode] = useState('DCA');
   const [date, setDate] = useState(window.dpcToday());
   const [acc, setAcc] = useState(null);
+  window.useEbHist && window.useEbHist({ acct: acc && acc.accNo, label: acc ? acc.accNo + ' · ' + (acc.name || '') : '' });
   const [dst, setDst] = useState(null);
   const [amount, setAmount] = useState('');
   const [fee, setFee] = useState('');
@@ -779,7 +1301,7 @@ function DepCounterPage({ onToast }) {
     const txId = window.depTxnNextId();
     if (type === 'close') {
       nextAcc = accounts.map(a => a.accNo === cur.accNo ? { ...a, status: 'closed', balance: 0 } : a);
-      entries.push({ id: txId, date, accNo: cur.accNo, member: cur.member, type: 'withdraw', channel: `${cd.code} ${cd.label}`, amount: net, fee: feeNum, sysFee, penalty, interest: accrued, wht, balance: 0, ref: ref.trim() || 'CLOSE', by: DEPC_TELLER });
+      entries.push({ id: txId, ...(isCheque && type !== 'deposit' ? { payBy: 'CHQ' } : {}), date, accNo: cur.accNo, member: cur.member, type: 'withdraw', channel: `${cd.code} ${cd.label}`, amount: net, fee: feeNum, sysFee, penalty, interest: accrued, wht, balance: 0, ref: ref.trim() || 'CLOSE', by: DEPC_TELLER });
     } else if (type === 'transfer') {
       const srcNew = cur.balance - amtNum - feeNum, dstNew = curDst.balance + amtNum;
       nextAcc = accounts.map(a => a.accNo === cur.accNo ? { ...a, balance: srcNew } : a.accNo === curDst.accNo ? { ...a, balance: dstNew } : a);
@@ -787,7 +1309,7 @@ function DepCounterPage({ onToast }) {
       entries.push({ id: window.depTxnNextId(), date, accNo: curDst.accNo, member: curDst.member, type: 'transfer-in', channel: `${cd.code} ${cd.label}`, amount: amtNum, fee: 0, balance: dstNew, ref: cur.accNo, by: DEPC_TELLER });
     } else {
       nextAcc = accounts.map(a => a.accNo === cur.accNo ? { ...a, balance: newBal, freeUsed: type === 'withdraw' ? (a.freeUsed || 0) + 1 : a.freeUsed } : a);
-      entries.push({ id: txId, date, accNo: cur.accNo, member: cur.member, type, channel: `${cd.code} ${cd.label}`, amount: amtNum, fee: feeNum, sysFee, penalty, balance: newBal, ref: ref.trim() || cd.code, srcBank, by: DEPC_TELLER });
+      entries.push({ id: txId, ...(isCheque && type !== 'deposit' ? { payBy: 'CHQ' } : {}), date, accNo: cur.accNo, member: cur.member, type, channel: `${cd.code} ${cd.label}`, amount: amtNum, fee: feeNum, sysFee, penalty, balance: newBal, ref: ref.trim() || cd.code, srcBank, by: DEPC_TELLER });
     }
     setAccounts(nextAcc); window.depTxnSaveAccounts(nextAcc);
     if (type === 'deposit' && isCheque && window.depChqRegAdd) {
@@ -812,6 +1334,7 @@ function DepCounterPage({ onToast }) {
         { k: 'ชื่อสมาชิก', v: `${cur.member} · ${cur.name}` },
         { k: 'ประเภทบัญชี', v: cur.type },
         { k: 'ประเภทรายการ', v: `${tLabel} — ${cd.code} ${cd.label}` },
+        ...(isCheque && type !== 'deposit' ? [{ k: 'การจ่ายเงิน', v: 'ด้วยเช็ค — รอการเงินออกเช็ค' }] : []),
         ...(needWd ? [{ k: 'ผู้มาถอน', v: condText.trim() }] : []),
         ...(type === 'transfer' ? [{ k: 'บัญชีปลายทาง', v: `${curDst.accNo} · ${curDst.name}`, mono: true }] : []),
         ...(ref.trim() ? [{ k: 'อ้างอิงรายการ', v: ref.trim(), mono: true }] : []),
@@ -829,7 +1352,7 @@ function DepCounterPage({ onToast }) {
       ],
       foot: 'ส่งข้อมูลเข้าระบบบัญชีอัตโนมัติ · รหัสคู่บัญชี ' + cd.pair,
     });
-    onToast && onToast(`${tLabel} ${fmt.money(Math.abs(type === 'close' ? net : amtNum), 2)} บาท บัญชี ${cur.accNo} เรียบร้อยแล้ว`);
+    onToast && onToast(`${tLabel} ${fmt.money(Math.abs(type === 'close' ? net : amtNum), 2)} บาท บัญชี ${cur.accNo} เรียบร้อยแล้ว` + (isCheque && type !== 'deposit' ? ' · รอการเงินออกเช็ค' : ''));
     if (type === 'close') setAcc(null); else reset();
   };
 
@@ -1109,7 +1632,12 @@ function DepCounterPage({ onToast }) {
               )}
             </div>
 
-            {isCheque && (
+            {isCheque && type !== 'deposit' && (
+              <div className="dat-warn" style={{ marginBottom: 12 }}>
+                <Icon name="info" size={13} /> จ่ายด้วยเช็ค — บันทึกแล้วรายการนี้จะไปรอที่เมนู <b>ออกเช็ค & พิมพ์เช็ค</b> (แหล่ง “เงินฝาก”) ให้การเงินออกเช็คต่อ
+              </div>
+            )}
+            {isCheque && type === 'deposit' && (
               <div className="search-card dat-section">
                 <DepSecHead bar icon="report" title="รายการเช็ค" sub="ระบุเช็คที่นำมาฝากแต่ละฉบับ"
                   right={<button className="btn primary sm" disabled={locked} onClick={addChq}><Icon name="plus" /> เพิ่มรายการเช็ค</button>} />

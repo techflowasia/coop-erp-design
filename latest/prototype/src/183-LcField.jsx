@@ -31,11 +31,12 @@ function LcProvince({ value, onChange }) {
     </select>
   );
 }
-function LcAmphoe({ province, value, onChange }) {
+function LcAmphoe({ province, value, onChange, extra }) {
   const opts = (window.AMPHOES && window.AMPHOES[province]) || [];
   return (
     <select className="cfg-input" value={value || ''} onChange={(e) => onChange(e.target.value)}>
       <option value="">--- โปรดเลือก ---</option>
+      {(extra || []).map(x => <option key={'x-' + x} value={x}>{x}</option>)}
       {opts.map(a => <option key={a} value={a}>{a}</option>)}
     </select>
   );
@@ -435,7 +436,7 @@ function LcTypeHeader({ rec, set, pool, onRelated, onPickRef, relatedCount, refE
       </div>
       {!isLinked && (
         <div className="lrq-grid c2" style={{ marginTop: 10 }}>
-          <LcField label="สำนักงานที่ดินสาขา"><LcAmphoe province={rec.landOfficeProvince} value={rec.landOfficeBranch} onChange={v => set('landOfficeBranch', v)} /></LcField>
+          <LcField label="สำนักงานที่ดินสาขา"><LcAmphoe province={rec.landOfficeProvince} value={rec.landOfficeBranch} extra={['สำนักงานที่ดินจังหวัด']} onChange={v => set('landOfficeBranch', v)} /></LcField>
           <LcField label="สำนักงานที่ดินจังหวัดสาขาส่วนแยก">
             <select className="cfg-input" value={rec.landOfficeSubBranch || ''} onChange={e => set('landOfficeSubBranch', e.target.value)}>
               <option value="">--- โปรดเลือก ---</option>
@@ -593,8 +594,8 @@ function LcBuildingBody({ rec, set, pool }) {
         <LcField label="อายุอาคาร (จำนวนปี)"><input className="cfg-input" value={b.ageYears} placeholder="โปรดระบุข้อมูล" onChange={e => sb('ageYears', e.target.value)} /></LcField>
         <LcField label="จำนวนชั้น"><input className="cfg-input" value={b.floors} placeholder="โปรดระบุข้อมูล" onChange={e => sb('floors', e.target.value)} /></LcField>
         <LcField label="พื้นที่ใช้สอย (ตร.ม.)"><input className="cfg-input" value={b.usableArea} placeholder="โปรดระบุข้อมูล" onChange={e => sb('usableArea', e.target.value)} /></LcField>
-        <LcField label="ขนาดอาคาร (กว้าง)"><input className="cfg-input" value={b.width} placeholder="โปรดระบุข้อมูล" onChange={e => sb('width', e.target.value)} /></LcField>
-        <LcField label="ขนาดอาคาร (ยาว)"><input className="cfg-input" value={b.length} placeholder="โปรดระบุข้อมูล" onChange={e => sb('length', e.target.value)} /></LcField>
+        <LcField label="ขนาดความกว้างอาคาร (ม.)"><input className="cfg-input" value={b.width} placeholder="โปรดระบุข้อมูล" onChange={e => sb('width', e.target.value)} /></LcField>
+        <LcField label="ขนาดความยาวอาคาร (ม.)"><input className="cfg-input" value={b.length} placeholder="โปรดระบุข้อมูล" onChange={e => sb('length', e.target.value)} /></LcField>
       </div>
 
       <LcSec>โครงสร้างหลัก</LcSec>
@@ -783,7 +784,80 @@ function LcRelatedSection({ rec, list, onManage, onRemove, onView, error }) {
 }
 
 // ── ฟอร์มหลักทรัพย์ (ประกอบตามประเภท) ───────────────────────────────
-function LcForm({ rec, onChange, onUpdateItems, memberCollaterals, onToast, hideApprConfirm }) {
+// ── แถวเอกสารแนบ — รูปแบบกลางของทุกหน้า (ใบคำขอกู้ · จ่ายเงินกู้พิเศษ · อนุมัติสินเชื่อ · บันทึกหลักทรัพย์ · สรุปผลออกสำรวจ)
+//    ไอคอนคลิปสีเทา · ชื่อไฟล์สีดำ · ขนาดไฟล์ + ปุ่มดู/ลบ ชิดขวา
+(function lcFileRowStyle() {
+  if (typeof document === 'undefined' || document.getElementById('lc-file-row-style')) return;
+  const st = document.createElement('style');
+  st.id = 'lc-file-row-style';
+  st.textContent = '.lrq-file .lrq-file-ico{color:rgba(0,0,0,.45)!important}'
+    + '.lrq-file .lrq-file-name{color:rgba(0,0,0,.88);flex:1;min-width:0}'
+    + '.lrq-file .lrq-file-size{margin-left:auto;color:rgba(0,0,0,.45)}';
+  document.head.appendChild(st);
+})();
+const lcFileSize = (bytes) => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : (bytes / 1024).toFixed(1) + ' KB');
+const lcFileOf = (d) => (typeof d === 'string' ? { name: d, size: '' } : (d || { name: '', size: '' }));
+function LcFileRow({ file, onView, onDel }) {
+  const f = lcFileOf(file);
+  return (
+    <div className="lrq-file">
+      <span className="lrq-file-ico"><Icon name="attach" size={14} /></span>
+      <span className="lrq-file-name">{f.name}</span>
+      {f.size && <span className="lrq-file-size muted">{f.size}</span>}
+      {/* ปุ่มเหมือนใบคำขอกู้เงิน — ดู (กรอบเขียว) · ลบ (กรอบแดง) */}
+      <button className="lrq-eyebtn lrq-eyebtn-g act-view" title="ดูเอกสาร" onClick={onView}
+              style={{ background: '#fff', border: '1px solid var(--primary)', color: 'var(--primary)', width: 28, height: 28, minWidth: 28, padding: 0,
+                       borderRadius: 4, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginLeft: f.size ? undefined : 'auto' }}>
+        <Icon name="eye" size={14} />
+      </button>
+      {onDel && (
+        <button className="btn sm act-del" title="ลบเอกสาร" onClick={onDel}
+                style={{ background: '#fff', border: '1px solid var(--danger)', color: 'var(--danger)', width: 28, height: 28, minWidth: 28, padding: 0,
+                         borderRadius: 4, justifyContent: 'center' }}>
+          <Icon name="trash" size={13} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ── เอกสารหลักฐาน (แนบไฟล์) ──
+function LcEvidenceDocs({ docs, onChange, readOnly }) {
+  const fileRef = React.useRef(null);
+  const [over, setOver] = React.useState(false);
+  const list = docs || [];
+  const add = (files) => onChange([...list, ...Array.from(files || []).map(f => ({ name: f.name, size: lcFileSize(f.size) }))]);
+  // อ่านอย่างเดียว (หน้าสำรวจหลักทรัพย์) — แสดงเอกสารจากบันทึกหลักทรัพย์ ดูได้อย่างเดียว
+  if (readOnly) return (
+    <>
+      <div className="lrq-subhead cs-sec">เอกสารหลักฐาน <span className="muted" style={{ fontSize: 11.5, fontWeight: 400 }}>(จากบันทึกหลักทรัพย์)</span></div>
+      {list.length === 0
+        ? <div className="muted" style={{ fontSize: 12.5, padding: '6px 2px' }}>ไม่มีเอกสารหลักฐานจากบันทึกหลักทรัพย์</div>
+        : <div className="lrq-filelist">{list.map((d, i) => <LcFileRow key={i} file={d} />)}</div>}
+    </>
+  );
+  return (
+    <>
+      <div className="lrq-subhead cs-sec">เอกสารหลักฐาน</div>
+      <label className="lrq-lbl">อัปโหลดเอกสาร</label>
+      <div className="svr-drop" onClick={() => fileRef.current && fileRef.current.click()}
+           onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+           onDrop={(e) => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) add(e.dataTransfer.files); }}
+           style={over ? { borderColor: 'var(--primary)', background: 'var(--brand-soft, #eafef2)', color: 'var(--primary)' } : undefined}>
+        <Icon name="upload" size={18} /> คลิก หรือ ลากไฟล์มาที่นี่ เพื่ออัปโหลด
+        <input ref={fileRef} type="file" multiple hidden onChange={e => { if (e.target.files.length) add(e.target.files); e.target.value = ''; }} />
+      </div>
+      {list.length > 0 && (
+        <div className="lrq-filelist">
+          {list.map((d, i) => <LcFileRow key={i} file={d} onDel={() => onChange(list.filter((_, j) => j !== i))} />)}
+        </div>
+      )}
+    </>
+  );
+}
+Object.assign(window, { LcFileRow, lcFileSize });
+
+function LcForm({ rec, onChange, onUpdateItems, memberCollaterals, onToast, hideApprConfirm, showDocs, readOnlyDocs }) {
   const [relModal, setRelModal] = useState(false);
   const [viewRec, setViewRec] = useState(null);
   const set = (k, v) => onChange({ ...rec, [k]: v });
@@ -855,6 +929,8 @@ function LcForm({ rec, onChange, onUpdateItems, memberCollaterals, onToast, hide
       <LcNote value={rec.note} onChange={v => set('note', v)} />
       <LcSec action={<button className="btn primary sm" style={{ marginLeft: 'auto' }} onClick={() => set('owners', [...(rec.owners || []), { name: '', citizenId: '', age: '', marital: '', spouse: '', father: '', mother: '' }])}><Icon name="plus" size={13} /> เพิ่มข้อมูล</button>}>รายชื่อเจ้าของหลักทรัพย์</LcSec>
       <LcOwnerTable owners={rec.owners || []} set={v => set('owners', v)} />
+      {showDocs && <LcEvidenceDocs docs={rec.evidenceDocs} onChange={v => set('evidenceDocs', v)} />}
+      {readOnlyDocs && <LcEvidenceDocs docs={rec.evidenceDocs} readOnly />}
       {relModal && (
         <LcRelatedModal current={rec} list={memberCollaterals} initial={relInitial}
                         onView={(r) => setViewRec(r)}
@@ -875,7 +951,10 @@ function LcList({ items, activeId, onSelect, onDelete }) {
         <tbody>
           {items.map(r => (
             <tr key={r.id} className={"clickable" + (r.id === activeId ? " cs-active" : "")} onClick={() => onSelect(r.id)}>
-              <td className={r.sub ? "cs-subrow" : ""}>{r.sub ? '• ' : ''}{r.type}</td>
+              <td className={r.sub ? "cs-subrow" : ""}>
+                <div>{r.sub ? '• ' : ''}{r.type}</div>
+                <div className="muted mono" style={{ fontSize: 11, marginTop: 1, paddingLeft: r.sub ? 10 : 0 }}>{r.code || '—'}</div>
+              </td>
               <td>{r.locProvince || r.landOfficeProvince || '—'}</td>
               <td className="center">
                 <div className="lrq-rowact">
@@ -974,7 +1053,7 @@ function LoanCollateralPage({ onToast }) {
         {/* ── ขวา: ฟอร์มหลักทรัพย์ ── */}
         <div className="cs-right">
           {active ? (
-            <LcForm rec={active} onChange={updateActive} onUpdateItems={(u) => setItems(prev => prev.map(r => u[r.id] || r))} memberCollaterals={items} onToast={onToast} />
+            <LcForm rec={active} onChange={updateActive} onUpdateItems={(u) => setItems(prev => prev.map(r => u[r.id] || r))} memberCollaterals={items} onToast={onToast} showDocs />
           ) : (
             <div className="search-card cs-empty">
               <div className="gc-ph-ico"><Icon name="search" size={26} /></div>
