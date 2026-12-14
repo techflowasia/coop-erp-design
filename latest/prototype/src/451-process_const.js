@@ -225,17 +225,17 @@ const CST_PROGRAMS = [{
 const CST_CLOSE_ROWS = [{
   label: 'ประจำวัน',
   status: '-',
-  by: 'SOMMART',
+  by: 'เจ้าหน้าที่ตัวอย่าง ก',
   at: '9/9/2026 08:14:17'
 }, {
   label: 'ประจำเดือน',
   status: '-',
-  by: 'SOMMART',
+  by: 'เจ้าหน้าที่ตัวอย่าง ก',
   at: '5/20/2026 08:03:35'
 }, {
   label: 'ประจำปี',
   status: 'ยังไม่ปิดงาน',
-  by: 'SOMMART',
+  by: 'เจ้าหน้าที่ตัวอย่าง ก',
   at: '7/9/2026 08:15:38'
 }];
 const CST_CLOSE_STATUS = ['-', 'ปิดงานแล้ว', 'ยังไม่ปิดงาน'];
@@ -817,13 +817,14 @@ const PCCN_G = '#237450';
 const PCCN_SOFT = '#eafef2';
 const PCCN_LINE = '#f0f0f0';
 const pccnBtn = primary => ({
-  display: 'inline-flex', alignItems: 'center', gap: 7, height: 32, padding: '0 14px',
+  display: 'inline-flex', alignItems: 'center', gap: 8, height: 32, padding: '0 16px',
   border: '1px solid ' + (primary ? PCCN_G : '#d9d9d9'), background: primary ? PCCN_G : '#fff',
-  borderRadius: 4, fontFamily: 'inherit', fontSize: 13, fontWeight: 600,
-  color: primary ? '#fff' : 'rgba(0,0,0,.65)', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0
+  borderRadius: 4, fontFamily: 'inherit', fontSize: 14, fontWeight: 400,
+  color: primary ? '#fff' : 'rgba(0,0,0,.88)', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0
 });
-const PCCN_TH = { textAlign: 'left', fontWeight: 600, fontSize: 12, padding: '9px 12px', borderBottom: '1px solid ' + PCCN_LINE };
-const PCCN_TD = { padding: '10px 12px', borderBottom: '1px solid ' + PCCN_LINE, verticalAlign: 'top' };
+// หัวคอลัมน์บรรทัดเดียว (DS DataTable: thead th white-space nowrap)
+const PCCN_TH = { textAlign: 'left', fontWeight: 600, fontSize: 12, padding: '9px 10px', borderBottom: '1px solid ' + PCCN_LINE, color: 'rgba(0,0,0,.88)', whiteSpace: 'nowrap' };
+const PCCN_TD = { padding: '10px', borderBottom: '1px solid ' + PCCN_LINE, verticalAlign: 'middle' };
 const PCCN_SEARCH = 'M11.5 11.5l3 3M7 13a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z';
 const PCCN_PLUS = 'M8 3v10M3 8h10';
 const PCCN_EDIT = 'm3 13 1-3 7-7 2 2-7 7-3 1Z';
@@ -875,7 +876,7 @@ function PccnForm({ cfg, rec, list, onClose, onSave }) {
           h("span", null, "แก้ไขล่าสุดโดย ", h("b", null, rec.updatedBy || 'มนตรี ศรีสุข'), " เมื่อ ", h("b", null, pccnWhen(rec.updatedAt)))),
         h("div", { style: { display: 'grid', gridTemplateColumns: '140px 1fr', gap: 12 } },
           h("div", null, h("label", { style: lbl, htmlFor: "pccn-code" }, cfg.codeLabel, " ", req),
-            h("input", { id: "pccn-code", style: { ...inp, fontFamily: '"IBM Plex Mono", ui-monospace, monospace' }, value: f.code, placeholder: cfg.codePh, maxLength: cfg.codeMax || 10, autoFocus: !isEdit, onChange: e => set('code', e.target.value) })),
+            h("input", { id: "pccn-code", style: { ...inp, fontFamily: '"IBM Plex Mono", ui-monospace, monospace', ...(isEdit && cfg.lockCode ? { background: '#f7f8f7', color: 'rgba(0,0,0,.55)', cursor: 'not-allowed' } : {}) }, value: f.code, placeholder: cfg.codePh, maxLength: cfg.codeMax || 10, autoFocus: !isEdit, readOnly: !!(isEdit && cfg.lockCode), title: isEdit && cfg.lockCode ? 'รหัสระบบกำหนดให้ แก้ไขไม่ได้' : undefined, onChange: e => set('code', e.target.value) })),
           h("div", null, h("label", { style: lbl, htmlFor: "pccn-name" }, cfg.nameLabel, " ", req),
             h("input", { id: "pccn-name", style: inp, value: f.name, placeholder: cfg.namePh, onChange: e => set('name', e.target.value) }))),
         cfg.noNote ? null : h("div", null, h("label", { style: lbl, htmlFor: "pccn-note" }, "หมายเหตุ"),
@@ -905,6 +906,18 @@ function PcCodeNameConstPage({ cfg, onToast }) {
   const [confirm, setConfirm] = React.useState(null);
   const [block, setBlock] = React.useState(null); // { rec, refs } ปิดใช้งานไม่ได้ — ถูกอ้างอิงอยู่
   const [done, setDone] = React.useState(null);
+  // ประวัติการเพิ่ม/แก้ไขต่อรายการ — DS ConstantTable แบบ 2 (คอลัมน์ "ประวัติ" ก่อน "สถานะ") 2026-12-10
+  const [hist, setHist] = React.useState(() => { try { const s = localStorage.getItem(cfg.key + '_hist'); if (s) return JSON.parse(s); } catch (e) {} return {}; });
+  const [showHist, setShowHist] = React.useState(null);
+  const fieldLabel = k => k === 'code' ? cfg.codeLabel : k === 'name' ? cfg.nameLabel : k === 'note' ? 'หมายเหตุ' : (((cfg.cols || []).find(c => c.key === k) || (cfg.fields || []).find(c => c.key === k) || {}).label || k);
+  const showVal = v => v === true ? 'ใช่' : v === false ? 'ไม่ใช่' : v == null || v === '' ? '—' : String(v);
+  const histOf = r => hist[r.id] || [{ at: r.createdAt || r.updatedAt || '2026-01-05 09:00', by: r.createdBy || r.updatedBy || 'มนตรี ศรีสุข', kind: 'create', action: 'สร้างรายการ',
+    summary: 'สร้าง' + cfg.entity + ' “' + r.name + '”', changes: [{ field: cfg.codeLabel, before: '—', after: r.code }, { field: cfg.nameLabel, before: '—', after: r.name }] }];
+  const pushHist = (r, row) => setHist(prev => {
+    const next = { ...prev, [r.id]: [...(prev[r.id] || histOf(r)), row] };
+    try { localStorage.setItem(cfg.key + '_hist', JSON.stringify(next)); } catch (e) {}
+    return next;
+  });
   const askToggle = r => {
     if (r.enabled && cfg.usage) {
       const refs = cfg.usage(r) || [];
@@ -931,11 +944,16 @@ function PcCodeNameConstPage({ cfg, onToast }) {
   const doSave = d => {
     const isEdit = !!(form && form.rec);
     if (isEdit) {
+      const old = form.rec;
+      const changes = Object.keys(d).filter(k => k !== 'id' && typeof d[k] !== 'object' && showVal(d[k]) !== showVal(old[k])).map(k => ({ field: fieldLabel(k), before: showVal(old[k]), after: showVal(d[k]) }));
+      pushHist(old, { at: pccnStamp(), by: who, kind: 'edit', action: 'แก้ไขข้อมูล', summary: 'แก้ไข' + cfg.entity + ' “' + d.name + '”', changes: changes });
       persist(list.map(r => r.id === form.rec.id ? { ...r, ...d, updatedBy: who, updatedAt: pccnStamp() } : r));
       audit.log({ action: 'update', module: cfg.module, target: d.code + ' · ' + d.name, summary: 'แก้ไข' + cfg.entity + ' “' + d.name + '”' });
       setDone({ title: 'บันทึกการแก้ไขเรียบร้อยแล้ว', detail: cfg.entity + ' “' + d.name + '” ถูกแก้ไขเรียบร้อยแล้ว' });
     } else {
-      persist([...list, { ...d, id: cfg.idPrefix + Date.now(), enabled: true, updatedBy: who, updatedAt: pccnStamp() }]);
+      const nr = { ...d, id: cfg.idPrefix + Date.now(), enabled: true, createdBy: who, createdAt: pccnStamp(), updatedBy: who, updatedAt: pccnStamp() };
+      persist([...list, nr]);
+      setHist(prev => { const next = { ...prev, [nr.id]: histOf(nr) }; try { localStorage.setItem(cfg.key + '_hist', JSON.stringify(next)); } catch (e) {} return next; });
       audit.log({ action: 'create', module: cfg.module, target: d.code + ' · ' + d.name, summary: 'เพิ่ม' + cfg.entity + ' “' + d.name + '”' });
       setDone({ title: 'เพิ่ม' + cfg.entity + 'เรียบร้อยแล้ว', detail: cfg.entity + ' “' + d.name + '” ถูกเพิ่มเข้าระบบเรียบร้อยแล้ว' });
     }
@@ -943,6 +961,7 @@ function PcCodeNameConstPage({ cfg, onToast }) {
   };
   const applyToggle = () => {
     const { rec, next } = confirm;
+    pushHist(rec, { at: pccnStamp(), by: who, kind: 'edit', action: next ? 'เปิดใช้งาน' : 'ปิดใช้งาน', summary: (next ? 'เปิด' : 'ปิด') + 'การใช้งาน' + cfg.entity + ' “' + rec.name + '”', changes: [{ field: 'สถานะ', before: next ? 'ปิดใช้งาน' : 'เปิดใช้งาน', after: next ? 'เปิดใช้งาน' : 'ปิดใช้งาน' }] });
     persist(list.map(r => r.id === rec.id ? { ...r, enabled: next, updatedBy: who, updatedAt: pccnStamp() } : r));
     audit.log({ action: 'update', module: cfg.module, target: rec.code + ' · ' + rec.name, summary: (next ? 'เปิด' : 'ปิด') + 'การใช้งาน' + cfg.entity + ' “' + rec.name + '”' });
     setDone({ title: (next ? 'เปิดใช้งาน' : 'ปิดใช้งาน') + 'เรียบร้อยแล้ว', detail: cfg.entity + ' “' + rec.name + '” ถูก' + (next ? 'เปิด' : 'ปิด') + 'ใช้งานเรียบร้อยแล้ว' });
@@ -955,62 +974,66 @@ function PcCodeNameConstPage({ cfg, onToast }) {
       label, h("span", { style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 20, height: 18, padding: '0 6px', borderRadius: 9999, fontSize: 11, fontWeight: 600, background: on ? PCCN_SOFT : '#f5f5f5', color: on ? PCCN_G : 'rgba(0,0,0,.55)' } }, count));
   };
   const pageBtn = (n, label, disabled, active, aria) => h("button", { key: label, type: "button", disabled: disabled, "aria-label": aria, "aria-current": active ? 'page' : undefined, onClick: () => !disabled && setPage(n),
-    style: { minWidth: 28, height: 28, padding: '0 8px', borderRadius: 4, fontFamily: 'inherit', fontSize: 12, cursor: disabled ? 'default' : 'pointer', border: '1px solid ' + (active ? PCCN_G : '#d9d9d9'), background: active ? PCCN_G : '#fff', color: active ? '#fff' : disabled ? 'rgba(0,0,0,.25)' : 'rgba(0,0,0,.65)' } }, label);
+    style: { minWidth: 28, height: 28, padding: '0 8px', borderRadius: 4, fontFamily: 'inherit', fontSize: 13, cursor: disabled ? 'not-allowed' : 'pointer', border: '1px solid ' + (active ? PCCN_G : disabled ? PCCN_LINE : '#d9d9d9'), background: active ? PCCN_G : '#fff', color: active ? '#fff' : disabled ? 'rgba(0,0,0,.25)' : 'rgba(0,0,0,.88)' } }, label);
   return h("div", { "data-screen-label": cfg.screen },
     h("div", { style: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 } },
       h("div", null,
-        h("h1", { style: { margin: 0, fontSize: 18, fontWeight: 600, lineHeight: 1.3, color: 'rgba(0,0,0,.88)' } }, cfg.title),
-        h("p", { style: { margin: '6px 0 0', fontSize: 12, color: 'rgba(0,0,0,.55)', lineHeight: 1.55, maxWidth: 760 } }, cfg.subtitle)),
+        h("h1", { style: { margin: 0, fontSize: 20, fontWeight: 700, lineHeight: 1.3, color: 'rgba(0,0,0,.88)' } }, cfg.title),
+        cfg.subtitle ? h("p", { style: { margin: '2px 0 0', fontSize: 14, color: 'rgba(0,0,0,.65)', lineHeight: 1.5, maxWidth: 820 } }, cfg.subtitle) : null),
       h("div", { style: { display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 } },
         cfg.HeadExtra ? h(cfg.HeadExtra, { list: list, persist: persist, onToast: onToast }) : null,
-        h("button", { type: "button", style: pccnBtn(true), onClick: () => setForm({ rec: null }) }, h(PccnIco, { d: PCCN_PLUS, s: 15 }), " เพิ่ม" + cfg.entity))),
-    h("div", { style: { background: '#fff', border: '1px solid rgba(0,0,0,.1)', borderRadius: 12, boxShadow: '0 1px 2px rgba(0,0,0,.03)', overflow: 'hidden', marginTop: 14 } },
+        cfg.noAdd || cfg.readOnly ? null : h("button", { type: "button", style: pccnBtn(true), onClick: () => setForm({ rec: null }) }, h(PccnIco, { d: PCCN_PLUS, s: 15 }), " เพิ่ม" + cfg.entity))),
+    h("div", { className: "ds-card", style: { background: '#fff', border: '1px solid #f0f0f0', borderRadius: 8, boxShadow: '0 1px 2px rgba(0,0,0,.05)', overflow: 'hidden', marginTop: 16 } },
       h("div", { style: { display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: 10, padding: '14px 16px 16px', borderBottom: '1px solid ' + PCCN_LINE } },
         h("div", { style: { flex: '0 1 340px', minWidth: 240 } },
-        h("div", { style: { fontSize: 12, color: 'rgba(0,0,0,.55)', marginBottom: 4 } }, "ค้นหา"),
+        h("div", { style: { fontSize: 14, fontWeight: 500, color: 'rgba(0,0,0,.65)', marginBottom: 6 } }, "ค้นหา"),
         h("label", { style: { display: 'flex', alignItems: 'center', gap: 8, height: 32, padding: '0 10px', background: '#fff', border: '1px solid #d9d9d9', borderRadius: 4, width: '100%', boxSizing: 'border-box' } },
           h("span", { style: { display: 'inline-flex', color: 'rgba(0,0,0,.45)' } }, h(PccnIco, { d: PCCN_SEARCH })),
           h("input", { "aria-label": "ค้นหา", placeholder: cfg.searchPh, value: q, onChange: e => setQ(e.target.value), onKeyDown: e => { if (e.key === 'Enter') { setApplied(q); setPage(1); } },
-            style: { flex: 1, minWidth: 0, border: 'none', outline: 'none', fontFamily: 'inherit', fontSize: 13, color: 'rgba(0,0,0,.88)', background: 'transparent' } }))),
+            style: { flex: 1, minWidth: 0, border: 'none', outline: 'none', fontFamily: 'inherit', fontSize: 14, color: 'rgba(0,0,0,.88)', background: 'transparent' } }))),
         h("span", { style: { flex: 1 } }),
         h("button", { type: "button", style: pccnBtn(true), onClick: () => { setApplied(q); setPage(1); } }, "ค้นหา"),
         h("button", { type: "button", style: pccnBtn(false), onClick: () => { setQ(''); setApplied(''); setOnly('all'); setPage(1); } }, "รีเซ็ต")),
       h("div", { style: { padding: '16px 16px 0' } },
         h("div", { style: { overflowX: 'auto' } },
-          h("table", { style: { width: '100%', minWidth: cfg.tableMin || 720, borderCollapse: 'collapse', fontSize: 13 } },
-            h("thead", null, h("tr", { style: { background: '#fafafa', color: 'rgba(0,0,0,.65)' } },
+          h("table", { style: { width: '100%', minWidth: cfg.tableMin || 720, borderCollapse: 'collapse', fontSize: 14 } },
+            h("thead", null, h("tr", { style: { background: '#fafafa', color: 'rgba(0,0,0,.88)' } },
               h("th", { style: { ...PCCN_TH, width: 120 } }, cfg.codeLabel),
               h("th", { style: { ...PCCN_TH, minWidth: 260 } }, cfg.nameLabel),
               ...(cfg.cols || []).map(c => h("th", { key: c.label, style: { ...PCCN_TH, ...(c.th || {}) } }, c.label)),
+              cfg.readOnly ? null : h("th", { key: "hist", style: { ...PCCN_TH, width: 64, textAlign: 'center' } }, "ประวัติ"),
               h("th", { style: { ...PCCN_TH, width: 112, textAlign: 'center' } }, "สถานะ"),
-              h("th", { style: { ...PCCN_TH, width: 60, textAlign: 'center' } }, "ใช้งาน"),
-              h("th", { style: { ...PCCN_TH, width: 80, textAlign: 'center' } }, h("span", { className: "sr-only", style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' } }, "จัดการ")))),
+              ...(cfg.readOnly ? [] : [
+              h("th", { key: "sw", style: { ...PCCN_TH, width: 60, textAlign: 'center' } }, "ใช้งาน"),
+              h("th", { key: "act", style: { ...PCCN_TH, width: 56, textAlign: 'center' } }, h("span", { className: "sr-only", style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' } }, "จัดการ"))]))),
             h("tbody", null, pageRows.map(r => h("tr", { key: r.id, style: r.enabled ? undefined : { background: '#fafafa', opacity: .72 } },
-              h("td", { style: { ...PCCN_TD, fontFamily: '"IBM Plex Mono", ui-monospace, monospace', fontSize: 12, color: 'rgba(0,0,0,.65)' } }, r.code),
+              h("td", { style: { ...PCCN_TD, fontFamily: '"IBM Plex Mono", ui-monospace, monospace', fontSize: 13, color: 'rgba(0,0,0,.88)' } }, r.code),
               h("td", { style: PCCN_TD }, h("span", { style: { display: 'block', fontWeight: 600, color: 'rgba(0,0,0,.88)' } }, r.name),
-                r.note && h("span", { style: { display: 'block', fontSize: 11, color: 'rgba(0,0,0,.55)', marginTop: 3, lineHeight: 1.5 } }, r.note)),
+                r.note && h("span", { style: { display: 'block', fontSize: 12, color: 'rgba(0,0,0,.45)', marginTop: 2, lineHeight: 1.5 } }, r.note)),
               ...(cfg.cols || []).map(c => h("td", { key: c.label, style: { ...PCCN_TD, ...(c.td || {}) } }, c.render(r))),
+              cfg.readOnly ? null : h("td", { key: "hist", style: { ...PCCN_TD, textAlign: 'center' } },
+                h("button", { type: "button", className: "pc-hist-btn", "data-pc-keep": "1", title: "ประวัติ", "aria-label": "ประวัติ " + r.name, onClick: () => setShowHist(r) }, window.Icon ? h(window.Icon, { name: "history", size: 15 }) : "ประวัติ")),
               h("td", { style: { ...PCCN_TD, textAlign: 'center' } }, r.enabled ? h("span", { className: "pill ok" }, "เปิดใช้งาน") : h("span", { className: "pill neutral" }, "ปิดใช้งาน")),
-              h("td", { style: { ...PCCN_TD, textAlign: 'center' } },
+              ...(cfg.readOnly ? [] : [
+              h("td", { key: "sw", style: { ...PCCN_TD, textAlign: 'center' } },
                 h("button", { type: "button", role: "switch", "aria-checked": !!r.enabled, "aria-label": (r.enabled ? 'ปิดใช้งาน ' : 'เปิดใช้งาน ') + r.name, onClick: () => askToggle(r),
                   style: { position: 'relative', width: 44, height: 22, flexShrink: 0, border: 'none', borderRadius: 9999, cursor: 'pointer', padding: 0, transition: 'background .18s', background: r.enabled ? PCCN_G : 'rgba(0,0,0,.25)' } },
                   h("span", { style: { position: 'absolute', top: 2, left: r.enabled ? 24 : 2, width: 18, height: 18, borderRadius: 9999, background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.2)', transition: 'left .18s' } }))),
-              h("td", { style: { ...PCCN_TD, textAlign: 'center' } },
-                h("button", { type: "button", onClick: () => setForm({ rec: r }), "aria-label": 'แก้ไข ' + r.name,
-                  style: { display: 'inline-flex', alignItems: 'center', gap: 5, height: 26, padding: '0 9px', border: '1px solid #d9d9d9', background: '#fff', borderRadius: 4, fontFamily: 'inherit', fontSize: 12, color: 'rgba(0,0,0,.65)', cursor: 'pointer', whiteSpace: 'nowrap' } },
-                  h(PccnIco, { d: PCCN_EDIT, s: 13 }), " แก้ไข")))),
-              total === 0 && h("tr", null, h("td", { colSpan: 5 + (cfg.cols || []).length, style: { ...PCCN_TD, textAlign: 'center', color: 'rgba(0,0,0,.55)', padding: '28px 12px' } }, "ไม่พบข้อมูล"))))),
+              h("td", { key: "act", style: { ...PCCN_TD, textAlign: 'center' } },
+                h("button", { type: "button", className: "btn sm", onClick: () => setForm({ rec: r }), "aria-label": 'แก้ไข ' + r.name },
+                  h(PccnIco, { d: PCCN_EDIT, s: 14 }), "แก้ไข"))]))),
+              total === 0 && h("tr", null, h("td", { colSpan: (cfg.readOnly ? 3 : 6) + (cfg.cols || []).length, style: { ...PCCN_TD, textAlign: 'center', color: 'rgba(0,0,0,.55)', padding: '28px 12px' } }, "ไม่พบข้อมูล"))))),
         h("div", { style: { padding: '12px 0', borderTop: '1px solid ' + PCCN_LINE, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 } },
-          h("span", { style: { fontSize: 12, color: 'rgba(0,0,0,.55)' } }, total === 0 ? '0 รายการ' : start + 1 + '-' + Math.min(start + per, total) + ' จาก ' + total + ' รายการ'),
+          h("span", { style: { fontSize: 13, color: 'rgba(0,0,0,.45)' } }, total === 0 ? '0 รายการ' : start + 1 + '-' + Math.min(start + per, total) + ' จาก ' + total + ' รายการ'),
           h("div", { style: { display: 'flex', alignItems: 'center', gap: 6 } },
             pageBtn(page - 1, '‹', page <= 1, false, 'หน้าก่อนหน้า'),
             Array.from({ length: pages }, (_, i) => pageBtn(i + 1, String(i + 1), false, page === i + 1)),
             pageBtn(page + 1, '›', page >= pages, false, 'หน้าถัดไป'),
             h("select", { value: per, "aria-label": "จำนวนต่อหน้า", onChange: e => { setPer(Number(e.target.value)); setPage(1); },
-              style: { height: 28, border: '1px solid #d9d9d9', borderRadius: 4, fontFamily: 'inherit', fontSize: 12, color: 'rgba(0,0,0,.65)', background: '#fff', padding: '0 6px' } },
+              style: { height: 28, marginLeft: 6, border: '1px solid #d9d9d9', borderRadius: 4, fontFamily: 'inherit', fontSize: 13, color: 'rgba(0,0,0,.88)', background: '#fff', padding: '0 6px' } },
               h("option", { value: 20 }, "20 / หน้า"), h("option", { value: 50 }, "50 / หน้า"), h("option", { value: 100 }, "100 / หน้า")))))),
-    h("div", { style: { display: 'flex', alignItems: 'flex-start', gap: 7, marginTop: 12, fontSize: 11.5, color: 'rgba(0,0,0,.55)', lineHeight: 1.55, maxWidth: 900 } },
-      h("span", { style: { display: 'inline-flex', flexShrink: 0, marginTop: 2 } }, h(PccnIco, { d: PCCN_INFO, s: 12 })), h("span", null, cfg.footnote)),
+    cfg.footnote ? h("div", { style: { display: 'flex', alignItems: 'flex-start', gap: 6, marginTop: 10, fontSize: 12, color: 'rgba(0,0,0,.45)', lineHeight: 1.5, maxWidth: 900 } },
+      h("span", { style: { display: 'inline-flex', flexShrink: 0, marginTop: 2 } }, h(PccnIco, { d: PCCN_INFO, s: 12 })), h("span", null, cfg.footnote)) : null,
     done && (window.StatusModal ? h(window.StatusModal, { variant: "success", title: done.title, detail: done.detail, onClose: () => setDone(null) })
       : h("div", { role: "status", style: { position: 'fixed', right: 20, bottom: 20, zIndex: 920, background: '#fff', border: '1px solid ' + PCCN_G, borderRadius: 8, padding: '12px 16px', boxShadow: '0 6px 24px rgba(0,0,0,.18)' } }, done.title, " ",
         h("button", { type: "button", style: pccnBtn(false), onClick: () => setDone(null) }, "ปิด"))),
@@ -1021,10 +1044,11 @@ function PcCodeNameConstPage({ cfg, onToast }) {
       subtitle: block.rec.code + ' · ' + block.rec.name,
       detail: 'ปิดใช้งานไม่ได้ — ' + cfg.entity + ' “' + block.rec.name + '” ถูกใช้อยู่ใน ' + block.refs.length + ' ' + (cfg.usageLabel || 'รายการ') + ': ' +
         block.refs.slice(0, 5).join(' · ') + (block.refs.length > 5 ? ' และอีก ' + (block.refs.length - 5) + ' รายการ' : '') +
-        ' · กรุณาปิดใช้งาน' + (cfg.usageLabel || 'รายการ') + 'เหล่านี้ก่อน',
+        ' (รวมรายการที่ปิดใช้งานอยู่ด้วย) · ต้องเปลี่ยนรายการเหล่านี้ไปใช้ค่าอื่นก่อน จึงจะปิดใช้งานได้',
       onCancel: () => setBlock(null)
     }),
     form && h(PccnForm, { cfg: cfg, rec: form.rec, list: list, onClose: () => setForm(null), onSave: doSave }),
+    showHist && window.PcHistoryModal && ReactDOM.createPortal(h(window.PcHistoryModal, { title: cfg.entity, sub: showHist.code + ' · ' + showHist.name, rows: histOf(showHist), onClose: () => setShowHist(null) }), document.body),
     confirm && (window.ToggleConfirmModal ? h(window.ToggleConfirmModal, {
       next: confirm.next,
       title: (confirm.next ? 'เปิด' : 'ปิด') + 'การใช้งาน' + cfg.entity,
@@ -1037,10 +1061,10 @@ function PcCodeNameConstPage({ cfg, onToast }) {
 
 // ─── ข้อมูลตั้งต้นจากข้อกำหนดรายละเอียดสังกัด ──────────────────────
 const pccnAffil = () => (window.adLoad ? window.adLoad() : window.AD_SEED || []);
-// รายการในข้อกำหนดรายละเอียดสังกัดที่ยังเปิดใช้งาน (ใช้ตรวจก่อนปิดใช้งานค่าคงที่ที่ถูกอ้างอิง)
+// รายการในข้อกำหนดรายละเอียดสังกัดที่อ้างค่าคงที่ — นับทุกสถานะที่ยังไม่ถูกลบ (เปิดหรือปิดใช้งานก็นับ · DEC-487) ใช้ตรวจก่อนปิดใช้งานค่าคงที่ที่ถูกอ้างอิง
 window.pcAffilRefs = pred => {
   const rows = window.adList ? window.adList() : window.adLoad ? window.adLoad() : [];
-  return rows.filter(r => r.on !== false && pred(r));
+  return rows.filter(r => !r.deleted && pred(r));
 };
 const PC_AFFIL_REF_LABEL = 'รายการในข้อกำหนดรายละเอียดสังกัด';
 const PC_UNIT_CFG = {
@@ -1055,7 +1079,12 @@ const PC_UNIT_CFG = {
   footnote: 'เฉพาะหน่วยงานที่ “เปิดใช้งาน” จะแสดงเป็นตัวเลือกในหน้าที่เกี่ยวข้อง · ปิดใช้งานแล้วข้อมูลเดิมยังคงอยู่',
   seed: () => {
     const seen = {};
-    return pccnAffil().filter(r => r.code && !seen[r.code] && (seen[r.code] = 1)).map(r => ({ id: 'UNIT-' + r.code, code: r.code, name: r.name, note: '', enabled: r.on !== false, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' }));
+    const base = pccnAffil().filter(r => r.code && !seen[r.code] && (seen[r.code] = 1)).map(r => ({ id: 'UNIT-' + r.code, code: r.code, name: r.name, note: '', enabled: r.on !== false, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' }));
+    // ข้อมูลสาธิตของต้นแบบ: หน่วยงานที่ยังไม่มีสังกัดใดอ้างถึง (ใช้ทดสอบปิด/เปิดใช้งานได้) — ไม่แสดงเป็นตัวเลือกในเมนูอื่น
+    return base.concat([
+      { id: 'UNIT-DEMO-1', code: '99901', name: 'หน่วยงานตัวอย่าง ก', note: 'ข้อมูลสาธิตของต้นแบบ · ยังไม่มีสังกัดใดอ้างถึง ปิดใช้งานได้', demo: true, enabled: true, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' },
+      { id: 'UNIT-DEMO-2', code: '99902', name: 'หน่วยงานตัวอย่าง ข', note: 'ข้อมูลสาธิตของต้นแบบ · ปิดใช้งานอยู่ เปิดใช้งานได้', demo: true, enabled: false, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' }
+    ].filter(d => !seen[d.code]));
   }
 };
 const PC_ZONE_CFG = {
@@ -1064,13 +1093,18 @@ const PC_ZONE_CFG = {
   key: 'pc_const_zone_v1', idPrefix: 'ZONE-', module: 'ประมวลผลและจัดเก็บ — ค่าคงที่รหัสเขต',
   screen: 'ค่าคงที่รหัสเขต', title: 'รหัสเขต', entity: 'รหัสเขต',
   subtitle: 'กำหนดรหัสเขตและชื่อเขต ใช้เป็นตัวเลือกในข้อกำหนดรายละเอียดสังกัดและเมนูที่เกี่ยวข้อง',
-  codeLabel: 'รหัสเขต', nameLabel: 'ชื่อเขต', codePh: 'เช่น 09', namePh: 'เช่น เขตภาคเหนือตอนบน', codeMax: 6,
+  codeLabel: 'รหัสเขต', nameLabel: 'ชื่อเขต', codePh: 'เช่น 09', namePh: 'เช่น เขตภาคเหนือตอนบน', codeMax: 4,
   formHint: 'ใช้เป็นตัวเลือกรหัสเขตในระบบประมวลผล',
   searchPh: 'ค้นหารหัสเขต, ชื่อเขต...',
   footnote: 'เฉพาะรหัสเขตที่ “เปิดใช้งาน” จะแสดงเป็นตัวเลือกในหน้าที่เกี่ยวข้อง · ปิดใช้งานแล้วข้อมูลเดิมยังคงอยู่',
   seed: () => {
     const seen = {};
-    return pccnAffil().filter(r => r.zone && !seen[r.zone] && (seen[r.zone] = 1)).sort((a, b) => String(a.zone).localeCompare(String(b.zone))).map(r => ({ id: 'ZONE-' + r.zone, code: r.zone, name: r.dept ? 'เขต ' + r.zone + ' — ' + r.dept : 'เขต ' + r.zone, note: '', enabled: true, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' }));
+    const base = pccnAffil().filter(r => r.zone && !seen[r.zone] && (seen[r.zone] = 1)).sort((a, b) => String(a.zone).localeCompare(String(b.zone))).map(r => ({ id: 'ZONE-' + r.zone, code: r.zone, name: r.dept ? 'เขต ' + r.zone + ' — ' + r.dept : 'เขต ' + r.zone, note: '', enabled: true, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' }));
+    // ข้อมูลสาธิตของต้นแบบ: รหัสเขตที่ยังไม่มีสังกัดใดอ้างถึง + รหัสเขตที่ปิดใช้งาน — ไม่แสดงเป็นตัวเลือกในเมนูอื่น
+    return base.concat([
+      { id: 'ZONE-DEMO-1', code: '97', name: 'เขตตัวอย่าง ก', note: 'ข้อมูลสาธิตของต้นแบบ · ยังไม่มีสังกัดใดอ้างถึง ปิดใช้งานได้', demo: true, enabled: true, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' },
+      { id: 'ZONE-DEMO-2', code: '98', name: 'เขตตัวอย่าง ข', note: 'ข้อมูลสาธิตของต้นแบบ · ปิดใช้งานอยู่ เปิดใช้งานได้', demo: true, enabled: false, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' }
+    ].filter(d => !seen[d.code]));
   }
 };
 function PcUnitConstPage({ onToast }) { return React.createElement(PcCodeNameConstPage, { cfg: PC_UNIT_CFG, onToast: onToast }); }
@@ -1137,5 +1171,128 @@ const pcConstList = cfg => {
   } catch (e) {}
   return cfg.seed();
 };
-window.pcUnitOptions = () => pcConstList(PC_UNIT_CFG).slice().sort((a, b) => String(a.code).localeCompare(String(b.code)));
-window.pcZoneOptions = () => pcConstList(PC_ZONE_CFG).slice().sort((a, b) => String(a.code).localeCompare(String(b.code)));
+window.pcUnitOptions = () => pcConstList(PC_UNIT_CFG).filter(r => !r.demo).sort((a, b) => String(a.code).localeCompare(String(b.code)));
+window.pcZoneOptions = () => pcConstList(PC_ZONE_CFG).filter(r => !r.demo).sort((a, b) => String(a.code).localeCompare(String(b.code)));
+
+// ════════════════════════════════════════════════════════════════════
+//  Design System (สอ.กสท. Cooperative DS · ERP 2026-11) — ใช้กับเมนู
+//  ประมวลผล › สินเชื่อ · ส่งข้อมูลหนังสือรับรองดอกเบี้ยให้สรรพากร ·
+//  ค่าคงที่ · ค่าคงที่ประเภทรายการ · ค่าคงที่ระบบสมาชิก
+//  ตั้ง html[data-ds-erp] ตามเส้นทาง (hash) — สไตล์อยู่ท้าย css/proc.css (ขั้นที่ 2)
+// ════════════════════════════════════════════════════════════════════
+(function () {
+  if (window.__dsErpScope) return;
+  window.__dsErpScope = true;
+  const ROUTES = ['loan/ban', 'process/legal-status', 'process/collateral-change', 'process/accrued-interest-adjust', 'process/share-adjust', 'process/debt-adjust', 'process/collect-stop', 'process/inst-change-req', 'process/inst-approve', 'process/tax-cert', 'process/affil-detail', 'process/const-unit', 'process/const-zone', 'process/agent-affil', 'process/share-terms', 'process/approval-level', 'process/const-keep', 'process/const-keepitem', 'process/const-prefix', 'process/const-member-affil', 'process/const-position', 'process/const-apply-type', 'process/const-relation', 'process/const-resign-reason', 'process/const-member-type', 'process/const-shritem', 'process/const-member-status', 'process/const-status-note'];
+  window.DS_ERP_ROUTES = ROUTES;
+  
+
+  // ตั้งแต่ 2026-11-19: ทุกเมนูของระบบประมวลผล (#process/…) + ห้ามกู้ + 3 หน้ายกเลิกที่ใช้ดีไซน์ประมวลผล
+  const EXTRA = ['loan/ban', 'loan/cancel-contract', 'loan/cancel-special-order', 'loan/cancel-special-pay'];
+  const inScope = () => {
+    const h = (window.location.hash || '').replace(/^#/, '');
+    if (h.indexOf('process/') === 0) return true;
+    return EXTRA.concat(ROUTES).some(r => h === r || h.indexOf(r + '/') === 0 || h.indexOf(r + '?') === 0);
+  };
+  // (ยกเลิก 2026-11-19) เดิมแปลงปุ่มในแถวตารางเป็น IconButton — Design System กำหนดให้ปุ่มในตารางมีไอคอน + ชื่อ
+  //  ยกเว้นหน้าที่กำหนด (ตารางรายการนิติกรรม · ItemCard) จึงไม่เรียก iconize() แล้ว
+  const IB = { 'แก้ไข': ['warning', 'แก้ไข'], 'ดู': ['brand', 'ดูรายละเอียด'], 'ลบ': ['danger', 'ลบ'], 'พิมพ์': ['info', 'พิมพ์'] };
+  const iconize = () => {
+    document.querySelectorAll('html[data-ds-erp] main.main table td button').forEach(b => {
+      if (b.classList.contains('coop-ibtn') || !b.querySelector('svg')) return;
+      const t = b.textContent.trim();
+      const m = IB[t];
+      if (!m) return;
+      b.classList.add('coop-ibtn', 'coop-ibtn--' + m[0]);
+      if (!b.getAttribute('title')) b.setAttribute('title', m[1]);
+      if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', m[1]);
+    });
+  };
+  // วันที่ในหน้า (ช่องอ่านอย่างเดียว · ตาราง · ข้อความ) แสดงแบบ DS: วว/ดด/ปปปป (พ.ศ.) — เดิม "20 พ.ย. 2569"
+  const THM = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const RE_THD = /(\d{1,2})\s+(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)\s+(\d{4})/g;
+  const toDs = (_, d, mo, y) => String(d).padStart(2, '0') + '/' + String(THM.indexOf(mo) + 1).padStart(2, '0') + '/' + y;
+  // ขนาดตัวอักษรนอกสเกล DS (10–11.5 · 12.5 · 15px) → 12 / 14px
+  const fsClass = px => px < 12 || px === 12.5 ? 'ds-fs12' : px > 14 && px < 16 ? 'ds-fs14' : '';
+  const dsDates = () => {
+    const main = document.querySelector('html[data-ds-erp] main.main');
+    if (!main) return;
+    const tw = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    let n;
+    while (n = tw.nextNode()) {
+      const v = n.nodeValue;
+      if (!v || !v.trim()) continue;
+      const el = n.parentElement;
+      if (!el || el.closest('input,textarea,select,option,svg')) continue;
+      RE_THD.lastIndex = 0;
+      if (RE_THD.test(v)) {
+        RE_THD.lastIndex = 0;
+        n.nodeValue = v.replace(RE_THD, toDs);
+        if (el.classList.contains('icr-ro')) el.classList.add('ds-date');
+      }
+      if (!el.hasAttribute('data-ds-fs')) {
+        el.setAttribute('data-ds-fs', '');
+        const c = fsClass(parseFloat(getComputedStyle(el).fontSize));
+        if (c) el.classList.add(c);
+      }
+    }
+  };
+  let tm = null;
+  const apply = () => {
+    const on = inScope();
+    if (on) document.documentElement.setAttribute('data-ds-erp', '');else document.documentElement.removeAttribute('data-ds-erp');
+    if (on) dsDates();
+    // ปุ่มในตารางแสดงไอคอน + ชื่อเสมอ (Design System 2026-11-19) — ไม่แปลงเป็นไอคอนอย่างเดียวแล้ว
+  };
+  window.addEventListener('hashchange', apply);
+  apply();
+  new MutationObserver(() => {
+    if (tm) return;
+    tm = setTimeout(() => {
+      tm = null;
+      apply();
+    }, 120);
+  }).observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+})();
+
+// ════════════════════════════════════════════════════════════════════
+//  ป้าย "บันทึกล่าสุด" = เวลาไทย (Asia/Bangkok) เสมอ (ตกลง 2026-11-23 — ตาม DS SavedBadge)
+//  ไม่แก้ 457-saved_badge.js / 167-TH_MON.js (ไฟล์ของรวมระบบ/สินเชื่อ) — ครอบฟังก์ชันหลังโหลดครบ
+//  เฉพาะหน้าของระบบประมวลผล (#process/…, ห้ามกู้, 3 หน้ายกเลิก)
+//   · เวลาที่จำไว้ต่อหน้า (กรณีไม่มี Audit Trail) ใช้นาฬิกาไทย ไม่ใช้นาฬิกาเครื่อง
+//   · เวลาที่มีโซนเวลา (…Z / +07:00) แปลงเป็นเวลาไทยก่อนแสดง
+// ════════════════════════════════════════════════════════════════════
+(function () {
+  const EXTRA = ['loan/ban', 'loan/cancel-contract', 'loan/cancel-special-order', 'loan/cancel-special-pay'];
+  const inProc = () => { const h = (location.hash || '').replace(/^#/, ''); return h.indexOf('process/') === 0 || EXTRA.some((r) => h === r || h.indexOf(r + '/') === 0 || h.indexOf(r + '?') === 0); };
+  const KEY = 'savedBadgeSeed.bkk.v1';
+  const bkkParts = (d) => { const o = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach((p) => { o[p.type] = p.value; }); return o; };
+  const bkkStamp = (d) => { const p = bkkParts(d); return p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute; };
+  const toBkk = (ts) => { const s = String(ts || ''); if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/.test(s)) { const d = new Date(s); if (!isNaN(d)) return bkkStamp(d); } return s; };
+  function seed(key) {
+    let all = {}; try { all = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { /* ignore */ }
+    if (!all[key]) { all[key] = bkkStamp(new Date()); try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { /* ignore */ } }
+    return all[key];
+  }
+  function install() {
+    const origTs = window.savedBadgeTs, origLabel = window.savedBadgeLabel;
+    if (origTs && !origTs.__bkk) {
+      const f = function (entries, modules, key) {
+        if (!inProc()) return origTs.apply(this, arguments);
+        const latest = (entries || []).filter((e) => (modules || []).indexOf(e.module) >= 0)
+          .reduce((mx, e) => (!mx || String(e.ts) > mx ? String(e.ts) : mx), '');
+        return latest ? toBkk(latest) : seed(key);
+      };
+      f.__bkk = true; window.savedBadgeTs = f;
+    }
+    if (origLabel && !origLabel.__bkk) {
+      const g = function (ts) { return origLabel.call(this, inProc() ? toBkk(ts) : ts); };
+      g.__bkk = true; window.savedBadgeLabel = g;
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+  window.addEventListener('load', install);
+})();

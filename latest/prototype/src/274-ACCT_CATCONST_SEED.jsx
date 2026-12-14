@@ -31,6 +31,7 @@ const ccUid = () => 'CC-' + Date.now().toString(36) + '-' + (++_ccSeq);
 //  Add / edit modal
 // ════════════════════════════════════════════════════════════════════
 function CatConstModal({ mode, draft0, existing, onClose, onSubmit }) {
+  const guard = window.useAcctCloseGuard(onClose);
   const isEdit = mode === 'edit';
   const [code, setCode]       = useState(isEdit ? draft0.code : '');
   const [name, setName]       = useState(isEdit ? draft0.name : '');
@@ -50,8 +51,8 @@ function CatConstModal({ mode, draft0, existing, onClose, onSubmit }) {
 
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 520 }}>
+      <div className="modal-backdrop" />
+      <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 520 }} {...guard.props}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name={isEdit ? 'edit' : 'plus'} /></div>
           <div style={{ minWidth: 0 }}>
@@ -60,7 +61,7 @@ function CatConstModal({ mode, draft0, existing, onClose, onSubmit }) {
               หมวดบัญชีเป็นค่าคงที่ที่เมนูงานบัญชีและระบบย่อยอื่นเรียกใช้
             </div>
           </div>
-          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+          <button className="close-btn" onClick={guard.requestClose} aria-label="ปิด"><Icon name="close" /></button>
         </div>
 
         <form className="modal-body" onSubmit={submit}>
@@ -109,12 +110,14 @@ function CatConstModal({ mode, draft0, existing, onClose, onSubmit }) {
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
-              <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'บันทึกหมวดบัญชี'}
-            </button>
-          </div>
+          {guard.bar ? <div style={{ marginTop: 18 }}>{guard.bar}</div> : (
+            <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
+              <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={guard.requestClose}>ยกเลิก</button>
+              <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
+                <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'บันทึกหมวดบัญชี'}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </>
@@ -175,7 +178,7 @@ function CatConstConfigPage({ onToast }) {
         action: 'update', module: 'บัญชี — ค่าคงที่หมวดบัญชี',
         target: `${vals.code} · ${vals.name}`, summary: `แก้ไขหมวดบัญชี “${vals.name}”`,
       });
-      onToast && onToast(`บันทึกการแก้ไขหมวดบัญชี “${vals.name}” เรียบร้อยแล้ว`);
+      window.acctSaved(`บันทึกการแก้ไขหมวดบัญชี “${vals.name}” เรียบร้อยแล้ว`, onToast);
     } else {
       persist([...list, { id: ccUid(), ...vals }]);
       audit.log({
@@ -186,7 +189,7 @@ function CatConstConfigPage({ onToast }) {
           { field: 'ชื่อหมวดบัญชี', before: '—', after: vals.name },
         ],
       });
-      onToast && onToast(`เพิ่มหมวดบัญชี “${vals.name}” เรียบร้อยแล้ว`);
+      window.acctSaved(`เพิ่มหมวดบัญชี “${vals.name}” เรียบร้อยแล้ว`, onToast);
     }
     setModal(null);
   };
@@ -220,88 +223,55 @@ function CatConstConfigPage({ onToast }) {
 
   const activeCount = list.filter(c => c.enabled).length;
 
+  const [cstQuery, setCstQuery] = React.useState('');
+  const cstShown = sorted.filter(c => window.acctCstMatch([c.code, c.name, c.note], cstQuery));
+
   return (
     <div data-screen-label="หน้าค่าคงที่หมวดบัญชี (ค่าคงที่)">
-      <div className="page-actions">
-        <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>หมวดบัญชี</h1>
-          <div className="muted" style={{ fontSize: 12, marginTop: 2, maxWidth: 760 }}>
-            กำหนดหมวดบัญชีเป็นค่าคงที่ของระบบบัญชี — ระบุรหัสหมวดบัญชีและชื่อหมวดบัญชี
-            เพื่อให้เมนูงานบัญชีและระบบย่อยอื่นเรียกใช้เป็นแกนจัดกลุ่มเดียวกัน
-          </div>
-        </div>
-        <span className="spacer" />
-        <button className="btn primary sm" onClick={() => setModal({ mode: 'add', rec: null })}>
-          <Icon name="plus" /> เพิ่มหมวดบัญชี
-        </button>
-      </div>
+      <window.AcctCstHead title="หมวดบัญชี" desc="กำหนดรหัสและชื่อหมวดบัญชีที่ใช้จัดกลุ่มบัญชี" addLabel="เพิ่มหมวดบัญชี"
+                          onAdd={() => setModal({ mode: 'add', rec: null })} onReset={resetSeed} />
 
-      <div className="search-card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div className="bud-toolbar">
-          <div className="muted" style={{ fontSize: 11.5 }}>
-            <Icon name="info" size={12} /> คลิกสวิตช์ในคอลัมน์ “สถานะใช้งาน” เพื่อปรับ ใช้งาน / ไม่ใช้งาน ได้ทันที · กดไอคอนเพื่อแก้ไขหรือลบ
-          </div>
-          <span className="spacer" />
-          <span className="muted" style={{ fontSize: 11.5 }}>ใช้งานอยู่ {activeCount} / {list.length} รายการ</span>
-        </div>
-
-        <div className="table-wrap" style={{ border: 0, borderRadius: 0 }}>
-          <table className="tbl ac-tbl" style={{ minWidth: 760 }}>
+      <div className="search-card">
+        <window.AcctCstSearch placeholder="ค้นหารหัส, ชื่อหมวดบัญชี" onApply={setCstQuery} />
+        <div className="table-wrap"><div className="table-scroll">
+          <table className="tbl" style={{ minWidth: 760 }}>
             <thead>
               <tr>
-                <th className="center" style={{ width: 70 }}>ลำดับ</th>
-                <th className="center" style={{ width: 120 }}>รหัสหมวดบัญชี</th>
-                <th style={{ minWidth: 320 }}>ชื่อหมวดบัญชี</th>
-                <th className="center" style={{ width: 150 }}>สถานะใช้งาน</th>
-                <th className="center" style={{ width: 110 }}>จัดการ</th>
+                <th style={{ width: 150 }}>รหัสหมวดบัญชี</th>
+                <th style={{ minWidth: 280 }}>ชื่อหมวดบัญชี</th>
+                <th className="center" style={{ width: 110 }}>สถานะ</th>
+                <th className="center" style={{ width: 100 }}>ใช้งาน</th>
+                <th className="center" style={{ width: 120 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
-              {sorted.length === 0 && (
-                <tr><td colSpan={5} className="center muted" style={{ padding: '32px 12px' }}>
-                  ยังไม่มีข้อมูลหมวดบัญชี — กดปุ่ม “เพิ่มหมวดบัญชี” เพื่อเริ่มกำหนดค่าคงที่
-                </td></tr>
-              )}
-              {sorted.map((c, i) => (
-                <tr key={c.id} className={"ac-row" + (c.enabled ? '' : ' is-off')}>
-                  <td className="center mono ac-order-cell">{i + 1}</td>
-                  <td className="center mono">{c.code}</td>
-                  <td className="ac-name-cell">
-                    <div className="ac-name-line">
-                      <span className="ac-name">{c.name}</span>
-                    </div>
-                    {c.note && <div className="ac-note">{c.note}</div>}
+              {cstShown.map(c => (
+                <tr key={c.id} className={c.enabled ? '' : 'dat-off'}>
+                  <td className="mono">{c.code}</td>
+                  <td>
+                    <div className="lt-row-name">{c.name}{c.en && <span className="muted" style={{ fontWeight: 400, marginLeft: 6 }}>{c.en}</span>}</div>
+                    {c.note && <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{c.note}</div>}
                   </td>
+                  <td className="center"><window.ConstStatusPill on={c.enabled} /></td>
                   <td className="center">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                      <window.ConstSwitch on={c.enabled}
+                    <window.ConstSwitch on={c.enabled}
                         onClick={() => window.depConfirmOff(c.enabled, (c.code || '') + ' · ' + (c.name || ''), () => toggleEnabled(c),
                           'หมวดบัญชีนี้จะไม่แสดงเป็นตัวเลือกในการทำรายการบัญชี ข้อมูลเดิมยังคงอยู่', 'ปิดการใช้งานหมวดบัญชี',
                           { effectOn: 'หมวดบัญชีนี้จะแสดงเป็นตัวเลือกในการทำรายการบัญชีอีกครั้ง' })} />
-                      <window.ConstStatusPill on={c.enabled} />
-                    </span>
                   </td>
-                  <td className="bud-act-cell">
-                    <div className="bud-acts" style={{ justifyContent: 'center' }}>
-                      <button className="bud-act" title="แก้ไข" onClick={() => setModal({ mode: 'edit', rec: c })}>
-                        <Icon name="edit" size={13} />
-                      </button>
-                      <button className="bud-act danger" title="ลบ" onClick={() => setDel(c)}>
-                        <Icon name="trash" size={13} />
-                      </button>
-                    </div>
-                  </td>
+                  <td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', rec: c })} /></td>
                 </tr>
               ))}
+              {cstShown.length === 0 && (
+                <tr><td colSpan="5" className="empty-state" style={{ padding: 28 }}>— ไม่พบหมวดบัญชีตามเงื่อนไข —</td></tr>
+              )}
             </tbody>
           </table>
-        </div>
+        </div></div>
       </div>
 
       <div className="lt-list-foot muted">
-        <Icon name="info" size={12} /> หมวดบัญชีเหล่านี้เป็นค่าคงที่ของระบบบัญชี — เมนูงานบัญชีและระบบย่อยอื่นจะนำไปใช้จัดกลุ่มและอ้างอิงบัญชี
-        <span className="spacer" />
-        <button className="btn ghost sm" onClick={resetSeed}>คืนค่าตั้งต้น</button>
+        <Icon name="info" size={12} /> เฉพาะหมวดบัญชีที่ “เปิดใช้งาน” เท่านั้นที่จะแสดงเป็นตัวเลือกในงานบัญชี
       </div>
 
       {modal && (modal.mode === 'add' || modal.mode === 'edit') && (

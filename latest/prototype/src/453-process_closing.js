@@ -1,3 +1,4 @@
+// ระบบรวม: ซิงก์จาก app/js/c/441-closing.js (ประมวลผล) · เปลี่ยนชื่อ ClFld → PcClFld กันชนกับ 154-ClFld.jsx (โหลดทีหลังแล้วทับ)
 // ════════════════════════════════════════════════════════════════════
 //  ระบบประมวลผลและจัดเก็บ › ประมวลผล  (Level 2)
 //  11 หน้าจอ:
@@ -25,7 +26,7 @@ const clAudit = () => React.useContext(window.AuditContext || React.createContex
   log: () => {}
 }));
 const CL_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-function ClFld({
+function PcClFld({
   label,
   w,
   grow,
@@ -163,8 +164,8 @@ function clRun(spec) {
       fails.push({
         no: seq,
         step: s.label,
-        memberCode: String(19500 + seq * 137).padStart(6, '0'),
-        name: CL_FAIL_NAMES[(seq - 1) % CL_FAIL_NAMES.length],
+        memberCode: spec.sampleCode ? `M-9${String(seq).padStart(5, '0')}` : String(19500 + seq * 137).padStart(6, '0'),
+        name: (spec.names || CL_FAIL_NAMES)[(seq - 1) % (spec.names || CL_FAIL_NAMES).length],
         ref: s.refPrefix ? `${s.refPrefix}${String(seq).padStart(4, '0')}` : '—',
         reason: Array.isArray(s.reason) ? s.reason[(seq - 1) % s.reason.length] : s.reason
       });
@@ -183,7 +184,52 @@ function clRun(spec) {
     fails
   };
 }
-const CL_FAIL_NAMES = ['นายทองชัย ทั่วยะบัตร', 'นางสาวพิมพ์ใจ ธนวัฒน์', 'นายประสิทธิ์ สุวรรณมาลี', 'นางบุญชวน หิรัญวัฒนะ', 'นายสุขัด มหาพรหม', 'นางสาวกานต์ ศิริวงศ์', 'นายวิเชียร หน่อเพ็ชร์', 'นายอนุชา สุขสวัสดิ์'];
+const CL_FAIL_NAMES = ['สมาชิกตัวอย่าง 1', 'สมาชิกตัวอย่าง 2', 'สมาชิกตัวอย่าง 3', 'สมาชิกตัวอย่าง 4', 'สมาชิกตัวอย่าง 5', 'สมาชิกตัวอย่าง 6', 'สมาชิกตัวอย่าง 7', 'สมาชิกตัวอย่าง 8'];
+// ── ชุดข้อมูลสาธิตของหน้าในไฟล์นี้ (ใช้ตัวเลือกเสริมของ clRun · ไม่แตะค่าเริ่มต้นที่หน้าอื่นใช้ร่วม) ──
+const CL_SAMPLE_NAMES = ['สมาชิกตัวอย่าง ก', 'สมาชิกตัวอย่าง ข', 'สมาชิกตัวอย่าง ค', 'สมาชิกตัวอย่าง ง', 'สมาชิกตัวอย่าง จ', 'สมาชิกตัวอย่าง ฉ', 'สมาชิกตัวอย่าง ช', 'สมาชิกตัวอย่าง ซ'];
+// หน้าประมวลผลหุ้นของขวัญ: รายการไม่ผ่านต้องเป็นสมาชิกที่ไม่ผ่านจริงในตาราง ไม่ใช่รายชื่อสาธิตตามลำดับ
+const clGiftFixFails = (rs, r0) => {
+  const bad = rs.filter(x => x.status !== 'ผ่าน');
+  r0.fails = bad.map((x, i) => ({ no: i + 1, step: r0.steps[0].label, memberCode: x.code, name: x.name, ref: 'GS-' + String(i + 1).padStart(4, '0'), reason: x.note || '—' }));
+  return r0;
+};
+const clRunS = spec => clRun({
+  ...spec,
+  names: CL_SAMPLE_NAMES,
+  sampleCode: true
+});
+// ปิดงาน (วัน/เดือน/ปี): ข้อมูลจำลองรันครั้งแรกมีรายการไม่ผ่าน · หลังกด "แก้ไขแล้วรันใหม่" (รันครั้งที่ 2 ของเงื่อนไขเดิม) ผ่านครบ → เห็นทั้ง 2 ทาง
+// tries = { key, n } เก็บในสเตทของแต่ละหน้า · เปลี่ยนเงื่อนไขแล้วเริ่มนับใหม่
+const clTryNo = (tries, key) => tries.key === key ? tries.n : 0;
+const clPassAll = spec => ({
+  ...spec,
+  steps: spec.steps.map(s => ({
+    ...s,
+    failed: 0
+  }))
+});
+function ClRetryBtn({
+  onClick
+}) {
+  return /*#__PURE__*/React.createElement("button", {
+    className: "btn sm",
+    onClick: onClick
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "refresh",
+    size: 13
+  }), " แก้ไขแล้วรันใหม่");
+}
+function ClDemoNote({
+  children
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "muted",
+    style: {
+      marginTop: 10,
+      fontSize: 12
+    }
+  }, "ข้อมูลสาธิตของต้นแบบ — ", children);
+}
 function ClStat({
   label,
   value,
@@ -401,8 +447,17 @@ function DayCloseRunPage({
   const audit = clAudit();
   const [date, setDate] = useState(clToday());
   const [result, setResult] = useState(null);
+  const [tries, setTries] = useState({
+    key: '',
+    n: 0
+  });
   const run = () => {
-    const r = clRun({
+    const tryNo = clTryNo(tries, date);
+    setTries({
+      key: date,
+      n: tryNo + 1
+    });
+    const spec = {
       no: `DC${clBE().toString().slice(-2)}${String(Math.floor(Math.random() * 9000) + 1000)}`,
       steps: [{
         label: 'ตรวจสอบรายการค้างประจำวัน',
@@ -431,7 +486,9 @@ function DayCloseRunPage({
         total: 96,
         failed: 0
       }]
-    });
+    };
+    // ข้อมูลสาธิต: รันครั้งแรกของวันที่นั้นมีเคสไม่ผ่าน · รันครั้งที่ 2 (หลัง "แก้ไขแล้วรันใหม่") ผ่านครบ
+    const r = clRunS(tryNo >= 1 ? clPassAll(spec) : spec);
     setResult(r);
     audit && audit.log && audit.log({
       action: 'process',
@@ -439,7 +496,8 @@ function DayCloseRunPage({
       target: `วันที่ ${window.fmt.date(date)}`,
       summary: `${r.no} · ปิดงานสิ้นวัน ${r.total} เคส · สำเร็จ ${r.ok} · ไม่ผ่าน ${r.failed}`
     });
-    onToast && onToast(`ปิดงานสิ้นวัน ${window.fmt.date(date)} เรียบร้อยแล้ว — ไม่ผ่าน ${r.failed} เคส`);
+    // ปรับหน้างาน (เรื่อง 11): ถ้ามีขั้นไม่ผ่าน ห้ามแจ้งว่าเรียบร้อย — สถานะปิดงานมาจากผลขั้น (AC-REQ-276-5 [ข้อเสนอ BA — ตาม SA ST-PRC-27] + [รอยืนยัน — QPRC-14-F1])
+    onToast && onToast(r.failed === 0 ? `ปิดงานสิ้นวัน ${window.fmt.date(date)} เรียบร้อยแล้ว` : `ประมวลผลปิดงานสิ้นวัน ${window.fmt.date(date)} แล้ว แต่ยังไม่ปิดงาน — มีขั้นที่ไม่ผ่าน ${r.failed} เคส`);
   };
   return /*#__PURE__*/React.createElement("div", {
     "data-screen-label": "\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E27\u0E31\u0E19"
@@ -447,15 +505,17 @@ function DayCloseRunPage({
     icon: "receipt",
     title: "\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E27\u0E31\u0E19",
     subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25 \u2014 \u0E1B\u0E34\u0E14\u0E22\u0E2D\u0E14\u0E17\u0E38\u0E01\u0E23\u0E30\u0E1A\u0E1A\u0E07\u0E32\u0E19\u0E02\u0E2D\u0E07\u0E27\u0E31\u0E19\u0E17\u0E33\u0E01\u0E32\u0E23",
-    actions: /*#__PURE__*/React.createElement(ClRunBtn, {
-      label: "\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19\u0E2A\u0E34\u0E49\u0E19\u0E27\u0E31\u0E19",
+    actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(ClRunBtn, {
+      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
       onClick: run
-    })
+    }), result && result.failed > 0 && /*#__PURE__*/React.createElement(ClRetryBtn, {
+      onClick: run
+    }))
   }), /*#__PURE__*/React.createElement(ClSec, {
     title: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48",
     w: 180,
     required: true
@@ -466,18 +526,23 @@ function DayCloseRunPage({
     onChange: e => {
       setDate(e.target.value);
       setResult(null);
+      setTries({
+        key: '',
+        n: 0
+      });
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1C\u0E39\u0E49\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23",
     w: 180
   }, /*#__PURE__*/React.createElement(ClRO, {
     value: window.LOGIN_USER.name
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E27\u0E31\u0E19\u0E17\u0E33\u0E01\u0E32\u0E23",
-    w: 180
+    w: result && result.failed > 0 ? 320 : 180
   }, /*#__PURE__*/React.createElement(ClRO, {
-    value: result ? 'ปิดงานแล้ว' : 'ยังไม่ปิดงาน'
-  })))), /*#__PURE__*/React.createElement(ClResult, {
+    // ปรับหน้างาน (เรื่อง 11): "ปิดงานแล้ว" เมื่อทุกขั้นผ่านเท่านั้น (AC-REQ-276-5 [ข้อเสนอ BA — ตาม SA ST-PRC-27] + [รอยืนยัน — QPRC-14-F1])
+    value: result ? result.failed === 0 ? 'ปิดงานแล้ว' : 'ยังไม่ปิดงาน — มีขั้นที่ไม่ผ่าน ' + result.failed + ' เคส' : 'ยังไม่ปิดงาน'
+  }))), /*#__PURE__*/React.createElement(ClDemoNote, null, "กด “ประมวล” ครั้งแรกจะมีรายการไม่ผ่านให้ดู แล้วกด “แก้ไขแล้วรันใหม่” ครั้งที่สองจะผ่านครบและขึ้น “ปิดงานแล้ว” (เปลี่ยนวันที่เพื่อเริ่มทดสอบใหม่)")), /*#__PURE__*/React.createElement(ClResult, {
     result: result
   }));
 }
@@ -495,8 +560,22 @@ function MonthCloseRunPage({
   const [year, setYear] = useState(String(clBE()));
   const [month, setMonth] = useState(CL_MONTHS[new Date().getMonth()]);
   const [result, setResult] = useState(null);
+  const [tries, setTries] = useState({
+    key: '',
+    n: 0
+  });
+  const resetTries = () => setTries({
+    key: '',
+    n: 0
+  });
   const run = () => {
-    const r = clRun({
+    const tryKey = `${year}|${month}`;
+    const tryNo = clTryNo(tries, tryKey);
+    setTries({
+      key: tryKey,
+      n: tryNo + 1
+    });
+    const spec = {
       no: `MC${year.slice(-2)}${String(CL_MONTHS.indexOf(month) + 1).padStart(2, '0')}`,
       steps: [{
         label: 'ปิดยอดเรียกเก็บประจำเดือน',
@@ -527,7 +606,9 @@ function MonthCloseRunPage({
         total: 214,
         failed: 0
       }]
-    });
+    };
+    // ข้อมูลสาธิต: รันครั้งแรกของงวดนั้นมีเคสไม่ผ่าน · รันครั้งที่ 2 (หลัง "แก้ไขแล้วรันใหม่") ผ่านครบ (กติกาเดียวกับปิดงานประจำวัน)
+    const r = clRunS(tryNo >= 1 ? clPassAll(spec) : spec);
     setResult(r);
     audit && audit.log && audit.log({
       action: 'process',
@@ -535,7 +616,8 @@ function MonthCloseRunPage({
       target: `งวด ${month} ${year}`,
       summary: `${r.no} · ปิดงานประจำเดือน ${r.total} เคส · ไม่ผ่าน ${r.failed}`
     });
-    onToast && onToast(`ปิดงานประจำเดือน ${month} ${year} เรียบร้อยแล้ว`);
+    // ถ้ามีขั้นไม่ผ่าน ห้ามแจ้งว่าเรียบร้อย — ใช้กติกาเดียวกับปิดงานประจำวัน (AC-REQ-276-5 [ข้อเสนอ BA] + [รอยืนยัน — QPRC-14-F1])
+    onToast && onToast(r.failed === 0 ? `ปิดงานประจำเดือน ${month} ${year} เรียบร้อยแล้ว` : `ประมวลผลปิดงานประจำเดือน ${month} ${year} แล้ว แต่ยังไม่ปิดงาน — มีขั้นที่ไม่ผ่าน ${r.failed} เคส`);
   };
   return /*#__PURE__*/React.createElement("div", {
     "data-screen-label": "\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E40\u0E14\u0E37\u0E2D\u0E19"
@@ -543,15 +625,17 @@ function MonthCloseRunPage({
     icon: "receipt",
     title: "\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E40\u0E14\u0E37\u0E2D\u0E19",
     subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25 \u2014 \u0E1B\u0E34\u0E14\u0E22\u0E2D\u0E14\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E07\u0E27\u0E14\u0E40\u0E14\u0E37\u0E2D\u0E19\u0E02\u0E2D\u0E07\u0E17\u0E38\u0E01\u0E23\u0E30\u0E1A\u0E1A\u0E07\u0E32\u0E19",
-    actions: /*#__PURE__*/React.createElement(ClRunBtn, {
-      label: "\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E40\u0E14\u0E37\u0E2D\u0E19",
+    actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(ClRunBtn, {
+      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
       onClick: run
-    })
+    }), result && result.failed > 0 && /*#__PURE__*/React.createElement(ClRetryBtn, {
+      onClick: run
+    }))
   }), /*#__PURE__*/React.createElement(ClSec, {
     title: "\u0E07\u0E27\u0E14\u0E17\u0E35\u0E48\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E1B\u0E35",
     w: 140,
     required: true
@@ -561,8 +645,9 @@ function MonthCloseRunPage({
     onChange: e => {
       setYear(e.target.value);
       setResult(null);
+      resetTries();
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E40\u0E14\u0E37\u0E2D\u0E19",
     w: 190,
     required: true
@@ -572,16 +657,22 @@ function MonthCloseRunPage({
     onChange: e => {
       setMonth(e.target.value);
       setResult(null);
+      resetTries();
     }
   }, CL_MONTHS.map(m => /*#__PURE__*/React.createElement("option", {
     key: m,
     value: m
-  }, m)))), /*#__PURE__*/React.createElement(ClFld, {
+  }, m)))), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1C\u0E39\u0E49\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23",
     w: 180
   }, /*#__PURE__*/React.createElement(ClRO, {
     value: window.LOGIN_USER.name
-  })))), /*#__PURE__*/React.createElement(ClResult, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
+    label: "\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E01\u0E32\u0E23\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19",
+    w: result && result.failed > 0 ? 320 : 180
+  }, /*#__PURE__*/React.createElement(ClRO, {
+    value: result ? result.failed === 0 ? '\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19\u0E41\u0E25\u0E49\u0E27' : '\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19 \u2014 \u0E21\u0E35\u0E02\u0E31\u0E49\u0E19\u0E17\u0E35\u0E48\u0E44\u0E21\u0E48\u0E1C\u0E48\u0E32\u0E19 ' + result.failed + ' \u0E40\u0E04\u0E2A' : '\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19'
+  }))), /*#__PURE__*/React.createElement(ClDemoNote, null, "\u0E01\u0E14 \u201C\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u201D \u0E04\u0E23\u0E31\u0E49\u0E07\u0E41\u0E23\u0E01\u0E08\u0E30\u0E21\u0E35\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E44\u0E21\u0E48\u0E1C\u0E48\u0E32\u0E19\u0E43\u0E2B\u0E49\u0E14\u0E39 \u0E41\u0E25\u0E49\u0E27\u0E01\u0E14 \u201C\u0E41\u0E01\u0E49\u0E44\u0E02\u0E41\u0E25\u0E49\u0E27\u0E23\u0E31\u0E19\u0E43\u0E2B\u0E21\u0E48\u201D \u0E04\u0E23\u0E31\u0E49\u0E07\u0E17\u0E35\u0E48\u0E2A\u0E2D\u0E07\u0E08\u0E30\u0E1C\u0E48\u0E32\u0E19\u0E04\u0E23\u0E1A\u0E41\u0E25\u0E30\u0E02\u0E36\u0E49\u0E19 \u201C\u0E1B\u0E34\u0E14\u0E07\u0E32\u0E19\u0E41\u0E25\u0E49\u0E27\u201D (\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E1B\u0E35\u0E2B\u0E23\u0E37\u0E2D\u0E40\u0E14\u0E37\u0E2D\u0E19\u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E40\u0E23\u0E34\u0E48\u0E21\u0E17\u0E14\u0E2A\u0E2D\u0E1A\u0E43\u0E2B\u0E21\u0E48)")), /*#__PURE__*/React.createElement(ClResult, {
     result: result
   }));
 }
@@ -599,9 +690,18 @@ function YearCloseRunPage({
   const [year, setYear] = useState(String(clBE()));
   const [parts, setParts] = useState(['หุ้น', 'หนี้', 'เงินฝาก', 'บัญชี']);
   const [result, setResult] = useState(null);
+  const [tries, setTries] = useState({
+    key: '',
+    n: 0
+  });
+  const resetTries = () => setTries({
+    key: '',
+    n: 0
+  });
   const toggle = p => {
     setParts(v => v.includes(p) ? v.filter(x => x !== p) : [...v, p]);
     setResult(null);
+    resetTries();
   };
   const run = () => {
     const steps = [];
@@ -632,10 +732,18 @@ function YearCloseRunPage({
       failed: 0
     });
     if (!steps.length) return;
-    const r = clRun({
+    const tryKey = `${year}|${parts.slice().sort().join(',')}`;
+    const tryNo = clTryNo(tries, tryKey);
+    setTries({
+      key: tryKey,
+      n: tryNo + 1
+    });
+    const spec = {
       no: `YC${year.slice(-2)}${String(Math.floor(Math.random() * 900) + 100)}`,
       steps
-    });
+    };
+    // ข้อมูลสาธิต: รันครั้งแรกของปีนั้นมีเคสไม่ผ่าน · รันครั้งที่ 2 (หลัง "แก้ไขแล้วรันใหม่") ผ่านครบ (กติกาเดียวกับปิดงานประจำวัน)
+    const r = clRunS(tryNo >= 1 ? clPassAll(spec) : spec);
     setResult(r);
     audit && audit.log && audit.log({
       action: 'process',
@@ -643,7 +751,8 @@ function YearCloseRunPage({
       target: `ปี ${year}`,
       summary: `${r.no} · ปิดสิ้นปี ${r.total} เคส · ไม่ผ่าน ${r.failed}`
     });
-    onToast && onToast(`ปิดสิ้นปี ${year} เรียบร้อยแล้ว — ไม่ผ่าน ${r.failed} เคส`);
+    // ถ้ามีขั้นไม่ผ่าน ห้ามแจ้งว่าเรียบร้อย — ใช้กติกาเดียวกับปิดงานประจำวัน (AC-REQ-276-5 [ข้อเสนอ BA] + [รอยืนยัน — QPRC-14-F1])
+    onToast && onToast(r.failed === 0 ? `ปิดสิ้นปี ${year} เรียบร้อยแล้ว` : `ประมวลผลปิดสิ้นปี ${year} แล้ว แต่ยังไม่ปิดงาน — มีขั้นที่ไม่ผ่าน ${r.failed} เคส`);
   };
   return /*#__PURE__*/React.createElement("div", {
     "data-screen-label": "\u0E1B\u0E34\u0E14\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35"
@@ -651,16 +760,18 @@ function YearCloseRunPage({
     icon: "receipt",
     title: "\u0E1B\u0E34\u0E14\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35",
     subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25 \u2014 \u0E1B\u0E34\u0E14\u0E1A\u0E31\u0E0D\u0E0A\u0E35\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35\u0E41\u0E25\u0E30\u0E22\u0E01\u0E22\u0E2D\u0E14\u0E40\u0E02\u0E49\u0E32\u0E1B\u0E35\u0E43\u0E2B\u0E21\u0E48",
-    actions: /*#__PURE__*/React.createElement(ClRunBtn, {
-      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25",
+    actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(ClRunBtn, {
+      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
       onClick: run,
       disabled: !parts.length
-    })
+    }), result && result.failed > 0 && /*#__PURE__*/React.createElement(ClRetryBtn, {
+      onClick: run
+    }))
   }), /*#__PURE__*/React.createElement(ClSec, {
     title: "\u0E1B\u0E35\u0E1A\u0E31\u0E0D\u0E0A\u0E35\u0E17\u0E35\u0E48\u0E1B\u0E34\u0E14"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E34\u0E14\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35",
     w: 150,
     required: true
@@ -670,18 +781,24 @@ function YearCloseRunPage({
     onChange: e => {
       setYear(e.target.value);
       setResult(null);
+      resetTries();
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })),/*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E1B\u0E34\u0E14\u0E1A\u0E31\u0E0D\u0E0A\u0E35",
     w: 170
   }, /*#__PURE__*/React.createElement(ClRO, {
     value: `31/12/${year}`,
     mono: true
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1C\u0E39\u0E49\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23",
     w: 180
   }, /*#__PURE__*/React.createElement(ClRO, {
     value: window.LOGIN_USER.name
+  })), /*#__PURE__*/React.createElement(PcClFld, {
+    label: "สถานะการปิดงาน",
+    w: result && result.failed > 0 ? 320 : 180
+  }, /*#__PURE__*/React.createElement(ClRO, {
+    value: result ? result.failed === 0 ? 'ปิดงานแล้ว' : 'ยังไม่ปิดงาน — มีขั้นที่ไม่ผ่าน ' + result.failed + ' เคส' : 'ยังไม่ปิดงาน'
   }))), /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 14,
@@ -694,7 +811,7 @@ function YearCloseRunPage({
     label: `ปิดสิ้นปีระบบ${p}`,
     checked: parts.includes(p),
     onChange: () => toggle(p)
-  })))), /*#__PURE__*/React.createElement(ClSec, {
+  }))), /*#__PURE__*/React.createElement(ClDemoNote, null, "กด “ประมวล” ครั้งแรกจะมีรายการไม่ผ่านให้ดู แล้วกด “แก้ไขแล้วรันใหม่” ครั้งที่สองจะผ่านครบและขึ้น “ปิดงานแล้ว” (เปลี่ยนปีหรือติ๊กระบบงานใหม่เพื่อเริ่มทดสอบใหม่)")), /*#__PURE__*/React.createElement(ClSec, {
     title: "\u0E2B\u0E21\u0E32\u0E22\u0E40\u0E2B\u0E15\u0E38\u0E01\u0E48\u0E2D\u0E19\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25",
     style: {
       marginTop: 12
@@ -763,7 +880,7 @@ function BalanceConfirmPage({
       reason: fail[s.k][1]
     }));
     if (!steps.length) return;
-    const r = clRun({
+    const r = clRunS({
       no: `CFM${clBE().toString().slice(-2)}${String(Math.floor(Math.random() * 9000) + 1000)}`,
       steps
     });
@@ -783,7 +900,7 @@ function BalanceConfirmPage({
     title: "\u0E08\u0E31\u0E14\u0E17\u0E33\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E22\u0E2D\u0E14",
     subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25 \u2014 \u0E08\u0E31\u0E14\u0E17\u0E33\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E22\u0E2D\u0E14\u0E2B\u0E38\u0E49\u0E19 \u0E2B\u0E19\u0E35\u0E49 \u0E40\u0E07\u0E34\u0E19\u0E1D\u0E32\u0E01 \u0E41\u0E25\u0E30\u0E04\u0E19\u0E04\u0E49\u0E33\u0E1B\u0E23\u0E30\u0E01\u0E31\u0E19",
     actions: /*#__PURE__*/React.createElement(ClRunBtn, {
-      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25",
+      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
       onClick: run,
       disabled: !scopes.length
     })
@@ -791,7 +908,7 @@ function BalanceConfirmPage({
     title: "\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E08\u0E31\u0E14\u0E17\u0E33"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23",
     w: 180,
     required: true
@@ -803,7 +920,7 @@ function BalanceConfirmPage({
       setTxnDate(e.target.value);
       setResult(null);
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E04\u0E07\u0E40\u0E2B\u0E25\u0E37\u0E2D \u0E13 \u0E27\u0E31\u0E19\u0E17\u0E35\u0E48",
     w: 180,
     required: true
@@ -815,7 +932,7 @@ function BalanceConfirmPage({
       setAsOf(e.target.value);
       setResult(null);
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E23\u0E30\u0E40\u0E20\u0E17\u0E01\u0E32\u0E23\u0E2A\u0E38\u0E48\u0E21",
     w: 200
   }, /*#__PURE__*/React.createElement("select", {
@@ -827,7 +944,7 @@ function BalanceConfirmPage({
     }
   }, ['สมาชิกทุกคน', 'สุ่มตามสัดส่วน 10%', 'สุ่มตามสัดส่วน 25%', 'เฉพาะที่ระบุ'].map(o => /*#__PURE__*/React.createElement("option", {
     key: o
-  }, o)))), /*#__PURE__*/React.createElement(ClFld, {
+  }, o)))), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E23\u0E30\u0E40\u0E20\u0E17\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23",
     w: 180
   }, /*#__PURE__*/React.createElement("select", {
@@ -856,7 +973,7 @@ function BalanceConfirmPage({
     style: {
       marginTop: 14
     }
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E23\u0E30\u0E1A\u0E38\u0E2A\u0E31\u0E07\u0E01\u0E31\u0E14",
     grow: true,
     w: 240
@@ -866,7 +983,7 @@ function BalanceConfirmPage({
     disabled: txnType !== 'เฉพาะสังกัด',
     placeholder: txnType === 'เฉพาะสังกัด' ? 'รหัสสังกัด เช่น 00555' : 'เลือกประเภททำรายการเป็น “เฉพาะสังกัด”',
     onChange: e => setAffil(e.target.value)
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E23\u0E30\u0E1A\u0E38\u0E17\u0E30\u0E40\u0E1A\u0E35\u0E22\u0E19",
     grow: true,
     w: 240
@@ -898,7 +1015,7 @@ function DebtTermPage({
   const [to, setTo] = useState(today);
   const [result, setResult] = useState(null);
   const run = () => {
-    const r = clRun({
+    const r = clRunS({
       no: `DT${year.slice(-2)}${String(Math.floor(Math.random() * 9000) + 1000)}`,
       steps: [{
         label: 'จัดชั้นหนี้ระยะสั้น (ครบกำหนดภายใน 1 ปี)',
@@ -934,14 +1051,14 @@ function DebtTermPage({
     title: "\u0E08\u0E31\u0E14\u0E17\u0E33\u0E2B\u0E19\u0E35\u0E49\u0E2A\u0E31\u0E49\u0E19\u0E22\u0E32\u0E27",
     subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25 \u2014 \u0E08\u0E31\u0E14\u0E0A\u0E31\u0E49\u0E19\u0E25\u0E39\u0E01\u0E2B\u0E19\u0E35\u0E49\u0E23\u0E30\u0E22\u0E30\u0E2A\u0E31\u0E49\u0E19\u0E41\u0E25\u0E30\u0E23\u0E30\u0E22\u0E30\u0E22\u0E32\u0E27\u0E15\u0E32\u0E21\u0E1B\u0E35\u0E1A\u0E31\u0E0D\u0E0A\u0E35",
     actions: /*#__PURE__*/React.createElement(ClRunBtn, {
-      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25",
+      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
       onClick: run
     })
   }), /*#__PURE__*/React.createElement(ClSec, {
     title: "\u0E25\u0E39\u0E01\u0E2B\u0E19\u0E35\u0E49\u0E2A\u0E31\u0E49\u0E19\u0E22\u0E32\u0E27"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E35\u0E1A\u0E31\u0E0D\u0E0A\u0E35",
     w: 150,
     required: true
@@ -952,7 +1069,7 @@ function DebtTermPage({
       setYear(e.target.value);
       setResult(null);
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E40\u0E23\u0E34\u0E48\u0E21",
     w: 180,
     required: true
@@ -964,7 +1081,7 @@ function DebtTermPage({
       setFrom(e.target.value);
       setResult(null);
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E2A\u0E34\u0E49\u0E19\u0E2A\u0E38\u0E14",
     w: 180,
     required: true
@@ -1044,6 +1161,7 @@ function RateAdjustPage({
   const today = clToday();
   const [effDate, setEffDate] = useState(today);
   const [sysDate, setSysDate] = useState(today);
+  const [effErr, setEffErr] = useState('');
   const [cond, setCond] = useState('เฉพาะสัญญาที่สูงกว่า');
   const [rate, setRate] = useState('5.25');
   const [types, setTypes] = useState([]);
@@ -1058,6 +1176,21 @@ function RateAdjustPage({
   };
   const run = () => {
     if (!types.length) return;
+    // ปรับหน้างาน (เรื่อง 8): วันที่เริ่มมีผลห้ามย้อนหลัง ต้องไม่น้อยกว่าวันนี้
+    // ฐาน: ข้อห้ามย้อนหลังของแถวอัตราดอกเบี้ยสินเชื่อ [ยืนยันแล้ว — Q-318/DEC-313] · ใช้กับหน้านี้ = [อนุมาน] รอยืนยัน (GN-PRC-137 · AC-REQ-243-2)
+    if (!effDate) {
+      const m = 'กรุณาระบุวันที่เริ่มมีผลใช้อัตราดอกเบี้ย';
+      setEffErr(m);
+      onToast && onToast(m, 'error');
+      return;
+    }
+    if (effDate < today) {
+      const m = 'วันที่เริ่มมีผลต้องไม่ย้อนหลัง (ต้องไม่น้อยกว่าวันนี้)';
+      setEffErr(m);
+      onToast && onToast(m, 'error');
+      return;
+    }
+    setEffErr('');
     const steps = types.map((c, i) => {
       const t = CL_LOAN_TYPES.find(x => x.code === c);
       const total = 120 + i * 137 % 640;
@@ -1070,7 +1203,7 @@ function RateAdjustPage({
         reason: ['สัญญาอยู่ในสถานะดำเนินคดี', 'อัตราดอกเบี้ยตามสัญญาต่ำกว่าอัตราใหม่']
       };
     });
-    const r = clRun({
+    const r = clRunS({
       no: `IR${clBE().toString().slice(-2)}${String(Math.floor(Math.random() * 9000) + 1000)}`,
       steps
     });
@@ -1090,7 +1223,7 @@ function RateAdjustPage({
     title: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E1B\u0E23\u0E31\u0E1A\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E14\u0E2D\u0E01\u0E40\u0E1A\u0E35\u0E49\u0E22",
     subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25 \u2014 \u0E1B\u0E23\u0E31\u0E1A\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E14\u0E2D\u0E01\u0E40\u0E1A\u0E35\u0E49\u0E22\u0E40\u0E07\u0E34\u0E19\u0E01\u0E39\u0E49\u0E15\u0E32\u0E21\u0E1B\u0E23\u0E30\u0E40\u0E20\u0E17\u0E17\u0E35\u0E48\u0E40\u0E25\u0E37\u0E2D\u0E01",
     actions: /*#__PURE__*/React.createElement(ClRunBtn, {
-      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25",
+      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
       onClick: run,
       disabled: !types.length
     })
@@ -1104,7 +1237,7 @@ function RateAdjustPage({
     title: "\u0E01\u0E32\u0E23\u0E1B\u0E23\u0E31\u0E1A\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E14\u0E2D\u0E01\u0E40\u0E1A\u0E35\u0E49\u0E22"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E40\u0E23\u0E34\u0E48\u0E21\u0E21\u0E35\u0E1C\u0E25\u0E43\u0E0A\u0E49\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E14\u0E2D\u0E01\u0E40\u0E1A\u0E35\u0E49\u0E22",
     w: 200,
     required: true
@@ -1112,11 +1245,13 @@ function RateAdjustPage({
     className: "l2-input",
     type: "date",
     value: effDate,
+    min: today,
     onChange: e => {
       setEffDate(e.target.value);
+      setEffErr('');
       setResult(null);
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })),/*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E02\u0E2D\u0E07\u0E23\u0E30\u0E1A\u0E1A",
     w: 200
   }, /*#__PURE__*/React.createElement("input", {
@@ -1124,7 +1259,21 @@ function RateAdjustPage({
     type: "date",
     value: sysDate,
     onChange: e => setSysDate(e.target.value)
-  }))), /*#__PURE__*/React.createElement("div", {
+  }))), effErr && /*#__PURE__*/React.createElement("div", {
+    role: "alert",
+    style: {
+      marginTop: 8,
+      fontSize: 12.5,
+      color: 'var(--error, #ff4d4f)',
+      fontWeight: 600
+    }
+  }, effErr), /*#__PURE__*/React.createElement("div", {
+    className: "muted",
+    style: {
+      marginTop: 6,
+      fontSize: 12
+    }
+  }, "วันที่เริ่มมีผลย้อนหลังไม่ได้ — ใช้ข้อห้ามย้อนหลังเดียวกับระบบสินเชื่อ ยังรอสหกรณ์ยืนยันว่าใช้กับหน้านี้"), /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 10,
       fontSize: 12.5,
@@ -1136,7 +1285,7 @@ function RateAdjustPage({
     style: {
       marginTop: 12
     }
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E1B\u0E23\u0E31\u0E1A",
     grow: true,
     w: 240
@@ -1149,7 +1298,7 @@ function RateAdjustPage({
     }
   }, ['เฉพาะสัญญาที่สูงกว่า', 'เฉพาะสัญญาที่ต่ำกว่า', 'ทุกสัญญา'].map(o => /*#__PURE__*/React.createElement("option", {
     key: o
-  }, o)))), /*#__PURE__*/React.createElement(ClFld, {
+  }, o)))), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E23\u0E31\u0E1A\u0E40\u0E1B\u0E47\u0E19\u0E2D\u0E31\u0E15\u0E23\u0E32 \u0E14/\u0E1A",
     w: 160,
     required: true
@@ -1176,7 +1325,7 @@ function RateAdjustPage({
     }
   }, "%"))))), /*#__PURE__*/React.createElement(ClSec, {
     title: "\u0E1B\u0E23\u0E30\u0E40\u0E20\u0E17\u0E40\u0E07\u0E34\u0E19\u0E01\u0E39\u0E49\u0E17\u0E35\u0E48\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23",
-    hint: `เลือกแล้ว ${types.length} จาก ${CL_LOAN_TYPES.length} ประเภท`
+    hint: `เลือกแล้ว ${types.length} จาก ${CL_LOAN_TYPES.length} ประเภท` + (types.length ? '' : ' — ต้องเลือกอย่างน้อย 1 ประเภท (หรือกด “เลือกทั้งหมด”) ปุ่ม “ประมวล” จึงจะกดได้') + ' · จำนวนสัญญาในผลเป็นข้อมูลสาธิตของต้นแบบ'
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       marginBottom: 8
@@ -1224,7 +1373,7 @@ function RateAdjustPage({
 // ════════════════════════════════════════════════════════════════════
 //  ⑦ ประมวลผลหุ้นของขวัญ — แก้ไขรายการที่ประมวลผลแล้วได้
 // ════════════════════════════════════════════════════════════════════
-const CL_GIFT_KEY = 'cl_gift_share_v1';
+const CL_GIFT_KEY = 'cl_gift_share_v2'; // v2: เปลี่ยนเป็นชุดสมาชิกตัวอย่าง (ไม่โหลดข้อมูลชุดเก่าที่ค้างในเครื่องผู้ทดสอบ)
 const clGiftLoad = () => {
   try {
     return JSON.parse(localStorage.getItem(CL_GIFT_KEY) || 'null');
@@ -1237,55 +1386,63 @@ const clGiftSave = rows => {
     localStorage.setItem(CL_GIFT_KEY, JSON.stringify(rows));
   } catch (e) {}
 };
-const CL_GIFT_SEED = [{
-  code: '001485',
-  name: 'ไพโรจน์ กางกั้น (ก 50)',
-  affil: '00100 กองเกษียณ (ส่วนภูมิภาค)',
-  shares: 120,
-  amount: 1200,
-  status: 'ผ่าน',
-  note: ''
-}, {
-  code: '019518',
-  name: 'บุญชวน หิรัญวัฒนะ (ก58)',
-  affil: '00100 กองเกษียณ (ส่วนกลาง 1)',
-  shares: 95,
-  amount: 950,
-  status: 'ผ่าน',
-  note: ''
-}, {
-  code: '019741',
-  name: 'ประสิทธิ์ สุวรรณมาลี (ก63)',
-  affil: '00100 กองเกษียณ (ส่วนกลาง 1)',
-  shares: 0,
-  amount: 0,
-  status: 'ไม่ผ่าน',
-  note: 'หุ้นคงเหลือต่ำกว่าเกณฑ์'
-}, {
-  code: '019773',
-  name: 'สุขัด มหาพรหม (ก 62)',
-  affil: '00100 กองเกษียณ (ส่วนภูมิภาค)',
-  shares: 140,
-  amount: 1400,
-  status: 'ผ่าน',
-  note: ''
-}, {
-  code: '019849',
-  name: 'วิเชียร หน่อเพ็ชร์ (ก59)',
-  affil: '00111 เกษียณอายุราชการ',
-  shares: 0,
-  amount: 0,
-  status: 'ไม่ผ่าน',
-  note: 'สถานะสมาชิกไม่อนุญาตให้รับหุ้นของขวัญ'
-}, {
-  code: '020117',
-  name: 'กานต์ ศิริวงศ์ (ก61)',
-  affil: '00100 กองเกษียณ (ส่วนกลาง 2)',
-  shares: 110,
-  amount: 1100,
-  status: 'ผ่าน',
-  note: ''
-}];
+// ข้อมูลสาธิตของต้นแบบ — สมาชิกตัวอย่าง (รหัส M-9xxxxx) ตัวเลขสมมติ · ไม่ใช่ข้อมูลสมาชิกจริง
+const CL_GIFT_SEED = [
+  {
+    code: 'M-900001',
+    name: 'สมาชิกตัวอย่าง ก',
+    affil: '00100 กองเกษียณ (ส่วนภูมิภาค)',
+    shares: 120,
+    amount: 1200,
+    status: 'ผ่าน',
+    note: ''
+  },
+  {
+    code: 'M-900002',
+    name: 'สมาชิกตัวอย่าง ข',
+    affil: '00100 กองเกษียณ (ส่วนกลาง 1)',
+    shares: 95,
+    amount: 950,
+    status: 'ผ่าน',
+    note: ''
+  },
+  {
+    code: 'M-900003',
+    name: 'สมาชิกตัวอย่าง ค',
+    affil: '00100 กองเกษียณ (ส่วนกลาง 1)',
+    shares: 0,
+    amount: 0,
+    status: 'ไม่ผ่าน',
+    note: 'หุ้นคงเหลือต่ำกว่าเกณฑ์'
+  },
+  {
+    code: 'M-900004',
+    name: 'สมาชิกตัวอย่าง ง',
+    affil: '00100 กองเกษียณ (ส่วนภูมิภาค)',
+    shares: 140,
+    amount: 1400,
+    status: 'ผ่าน',
+    note: ''
+  },
+  {
+    code: 'M-900005',
+    name: 'สมาชิกตัวอย่าง จ',
+    affil: '00111 เกษียณอายุราชการ',
+    shares: 0,
+    amount: 0,
+    status: 'ไม่ผ่าน',
+    note: 'สถานะสมาชิกไม่อนุญาตให้รับหุ้นของขวัญ'
+  },
+  {
+    code: 'M-900006',
+    name: 'สมาชิกตัวอย่าง ฉ',
+    affil: '00100 กองเกษียณ (ส่วนกลาง 2)',
+    shares: 110,
+    amount: 1100,
+    status: 'ผ่าน',
+    note: ''
+  }
+];
 function GiftSharePage({
   onToast
 }) {
@@ -1301,7 +1458,7 @@ function GiftSharePage({
   const [rows, setRows] = useState(() => clGiftLoad() || null);
   const [editing, setEditing] = useState(false);
   const [result, setResult] = useState(null);
-  const summarize = rs => clRun({
+  const summarize = rs => clGiftFixFails(rs, clRunS({
     no: `GS${year.slice(-2)}-${String(round).padStart(2, '0')}`,
     steps: [{
       label: `จัดสรรหุ้นของขวัญ ปี ${year} ครั้งที่ ${round}`,
@@ -1310,7 +1467,7 @@ function GiftSharePage({
       refPrefix: 'GS-',
       reason: ['หุ้นคงเหลือต่ำกว่าเกณฑ์', 'สถานะสมาชิกไม่อนุญาตให้รับหุ้นของขวัญ']
     }]
-  });
+  }));
   const run = () => {
     const rs = CL_GIFT_SEED.map(r => ({
       ...r
@@ -1325,7 +1482,7 @@ function GiftSharePage({
       target: `ปี ${year} ครั้งที่ ${round}`,
       summary: `ประมวลผลหุ้นของขวัญ ${rs.length} เคส · ไม่ผ่าน ${rs.filter(r => r.status !== 'ผ่าน').length}`
     });
-    onToast && onToast('ประมวลผลหุ้นของขวัญเรียบร้อยแล้ว');
+    onToast && (rs.filter(r => r.status !== 'ผ่าน').length === 0 ? onToast('ประมวลผลหุ้นของขวัญเรียบร้อยแล้ว') : onToast('ประมวลผลหุ้นของขวัญแล้ว แต่ยังไม่เรียบร้อย — มีรายการไม่ผ่าน ' + rs.filter(r => r.status !== 'ผ่าน').length + ' เคส', 'warn'));
   };
   const patch = (i, p) => setRows(rs => rs.map((r, idx) => {
     if (idx !== i) return r;
@@ -1361,7 +1518,7 @@ function GiftSharePage({
     title: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E2B\u0E38\u0E49\u0E19\u0E02\u0E2D\u0E07\u0E02\u0E27\u0E31\u0E0D",
     subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25 \u2014 \u0E08\u0E31\u0E14\u0E2A\u0E23\u0E23\u0E2B\u0E38\u0E49\u0E19\u0E02\u0E2D\u0E07\u0E02\u0E27\u0E31\u0E0D \u0E41\u0E25\u0E30\u0E41\u0E01\u0E49\u0E44\u0E02\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E17\u0E35\u0E48\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E49\u0E27",
     actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(ClRunBtn, {
-      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25",
+      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
       onClick: run
     }), rows && !editing && /*#__PURE__*/React.createElement("button", {
       className: "btn sm",
@@ -1378,7 +1535,7 @@ function GiftSharePage({
     }), " \u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E01\u0E32\u0E23\u0E41\u0E01\u0E49\u0E44\u0E02"), /*#__PURE__*/React.createElement("button", {
       className: "btn sm",
       onClick: () => {
-        const r = clGiftLoad();
+        const r = clGiftLoad() || CL_GIFT_SEED.map(x => ({ ...x }));
         setRows(r);
         setEditing(false);
       }
@@ -1387,10 +1544,11 @@ function GiftSharePage({
       size: 13
     }), " \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01")))
   }), /*#__PURE__*/React.createElement(ClSec, {
-    title: "\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25"
+    title: "\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25",
+    hint: rows ? undefined : '\u0E01\u0E14 \u201C\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u201D \u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E43\u0E2B\u0E49\u0E23\u0E30\u0E1A\u0E1A\u0E08\u0E31\u0E14\u0E2A\u0E23\u0E23\u0E41\u0E25\u0E30\u0E41\u0E2A\u0E14\u0E07\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E2B\u0E38\u0E49\u0E19\u0E02\u0E2D\u0E07\u0E02\u0E27\u0E31\u0E0D (\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E2A\u0E32\u0E18\u0E34\u0E15\u0E02\u0E2D\u0E07\u0E15\u0E49\u0E19\u0E41\u0E1A\u0E1A) \u0E41\u0E25\u0E49\u0E27\u0E08\u0E36\u0E07\u0E01\u0E14 \u201C\u0E41\u0E01\u0E49\u0E44\u0E02\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E17\u0E35\u0E48\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E49\u0E27\u201D \u0E44\u0E14\u0E49'
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E1B\u0E35",
     w: 140,
     required: true
@@ -1398,7 +1556,7 @@ function GiftSharePage({
     className: "l2-input",
     value: year,
     onChange: e => setYear(e.target.value)
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E43\u0E2B\u0E49\u0E04\u0E23\u0E31\u0E49\u0E07\u0E17\u0E35\u0E48",
     w: 120,
     required: true
@@ -1409,7 +1567,7 @@ function GiftSharePage({
     style: {
       textAlign: 'right'
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23",
     w: 180,
     required: true
@@ -1418,7 +1576,7 @@ function GiftSharePage({
     type: "date",
     value: txnDate,
     onChange: e => setTxnDate(e.target.value)
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E21\u0E39\u0E25\u0E04\u0E48\u0E32\u0E15\u0E48\u0E2D\u0E2B\u0E38\u0E49\u0E19 (\u0E1A\u0E32\u0E17)",
     w: 160
   }, /*#__PURE__*/React.createElement("input", {
@@ -1428,7 +1586,7 @@ function GiftSharePage({
     style: {
       textAlign: 'right'
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E22\u0E2D\u0E14\u0E08\u0E31\u0E14\u0E2A\u0E23\u0E23\u0E23\u0E27\u0E21",
     w: 170
   }, /*#__PURE__*/React.createElement(ClRO, {
@@ -1440,7 +1598,7 @@ function GiftSharePage({
     style: {
       marginTop: 12
     },
-    hint: editing ? 'แก้ไขจำนวนหุ้น สถานะ และหมายเหตุได้ แล้วกด “บันทึกการแก้ไข” เพื่อประมวลผลสรุปใหม่' : undefined
+    hint: (editing ? 'แก้ไขจำนวนหุ้น สถานะ และหมายเหตุได้ แล้วกด “บันทึกการแก้ไข” เพื่อประมวลผลสรุปใหม่ · ' : '') + 'ข้อมูลสาธิตของต้นแบบ (สมาชิกตัวอย่าง)'
   }, /*#__PURE__*/React.createElement("div", {
     className: "table-wrap",
     style: {
@@ -1544,14 +1702,14 @@ function GiftShareCutPage({
   const audit = clAudit();
   const today = clToday();
   const [year, setYear] = useState(String(clBE()));
-  const [round, setRound] = useState('0');
+  const [round, setRound] = useState('1');
   const [txnDate, setTxnDate] = useState(today);
   const [receiptDate, setReceiptDate] = useState(today);
   const [pairAccount, setPairAccount] = useState('');
   const [type, setType] = useState('ทั้งหมด');
   const [result, setResult] = useState(null);
   const run = () => {
-    const r = clRun({
+    const r = clRunS({
       no: `GC${year.slice(-2)}${String(Math.floor(Math.random() * 9000) + 1000)}`,
       steps: [{
         label: 'ตัดยอดหุ้นของขวัญเข้าทะเบียนหุ้น',
@@ -1578,7 +1736,7 @@ function GiftShareCutPage({
       target: `ปี ${year} ครั้งที่ ${round}`,
       summary: `${r.no} · ตัดยอดหุ้นของขวัญ ${r.total} เคส · ไม่ผ่าน ${r.failed}`
     });
-    onToast && onToast('ตัดยอดรายการหุ้นของขวัญเรียบร้อยแล้ว');
+    onToast && (r.failed === 0 ? onToast('ตัดยอดรายการหุ้นของขวัญเรียบร้อยแล้ว') : onToast('ตัดยอดรายการหุ้นของขวัญแล้ว แต่ยังไม่เรียบร้อย — มีรายการไม่ผ่าน ' + r.failed + ' เคส', 'warn'));
   };
   return /*#__PURE__*/React.createElement("div", {
     "data-screen-label": "\u0E15\u0E31\u0E14\u0E22\u0E2D\u0E14\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E2B\u0E38\u0E49\u0E19\u0E02\u0E2D\u0E07\u0E02\u0E27\u0E31\u0E0D"
@@ -1587,14 +1745,14 @@ function GiftShareCutPage({
     title: "\u0E15\u0E31\u0E14\u0E22\u0E2D\u0E14\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E2B\u0E38\u0E49\u0E19\u0E02\u0E2D\u0E07\u0E02\u0E27\u0E31\u0E0D",
     subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25 \u2014 \u0E15\u0E31\u0E14\u0E22\u0E2D\u0E14\u0E2B\u0E38\u0E49\u0E19\u0E02\u0E2D\u0E07\u0E02\u0E27\u0E31\u0E0D\u0E40\u0E02\u0E49\u0E32\u0E17\u0E30\u0E40\u0E1A\u0E35\u0E22\u0E19\u0E2B\u0E38\u0E49\u0E19\u0E41\u0E25\u0E30\u0E2D\u0E2D\u0E01\u0E43\u0E1A\u0E40\u0E2A\u0E23\u0E47\u0E08",
     actions: /*#__PURE__*/React.createElement(ClRunBtn, {
-      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25",
+      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
       onClick: run
     })
   }), /*#__PURE__*/React.createElement(ClSec, {
     title: "\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E15\u0E31\u0E14\u0E22\u0E2D\u0E14"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E40\u0E07\u0E34\u0E19\u0E23\u0E32\u0E07\u0E27\u0E31\u0E25\u0E2B\u0E38\u0E49\u0E19\u0E1B\u0E35",
     w: 160,
     required: true
@@ -1608,7 +1766,7 @@ function GiftShareCutPage({
     style: {
       textAlign: 'right'
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E43\u0E2B\u0E49\u0E04\u0E23\u0E31\u0E49\u0E07\u0E17\u0E35\u0E48",
     w: 120,
     required: true
@@ -1622,7 +1780,7 @@ function GiftShareCutPage({
     style: {
       textAlign: 'right'
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E04\u0E39\u0E48\u0E1A\u0E31\u0E0D\u0E0A\u0E35",
     grow: true,
     w: 220
@@ -1639,7 +1797,7 @@ function GiftShareCutPage({
     style: {
       marginTop: 12
     }
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23",
     w: 180,
     required: true
@@ -1651,7 +1809,7 @@ function GiftShareCutPage({
       setTxnDate(e.target.value);
       setResult(null);
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E43\u0E1A\u0E40\u0E2A\u0E23\u0E47\u0E08",
     w: 180,
     required: true
@@ -1660,7 +1818,7 @@ function GiftShareCutPage({
     type: "date",
     value: receiptDate,
     onChange: e => setReceiptDate(e.target.value)
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E23\u0E30\u0E40\u0E20\u0E17",
     w: 180
   }, /*#__PURE__*/React.createElement("select", {
@@ -1741,7 +1899,7 @@ function YearCloseDebtPage({
       refPrefix: 'DOC-',
       reason: 'ระบบอื่นยังไม่เคลียร์งานของเอกสารนี้'
     });
-    const r = clRun({
+    const r = clRunS({
       no: `YD${year.slice(-2)}${String(Math.floor(Math.random() * 900) + 100)}`,
       steps
     });
@@ -1757,7 +1915,7 @@ function YearCloseDebtPage({
       target: `ปี ${year}`,
       summary: `${r.no} · ปิดสิ้นปีเงินกู้ ${r.total} เคส · ไม่ผ่าน ${r.failed}`
     });
-    onToast && onToast(`ประมวลผลปิดสิ้นปีเงินกู้ ${year} เรียบร้อยแล้ว`);
+    onToast && onToast(r.failed === 0 ? `ประมวลผลปิดสิ้นปีเงินกู้ ${year} เรียบร้อยแล้ว` : `ประมวลผลปิดสิ้นปีเงินกู้ ${year} แล้ว แต่ยังไม่เรียบร้อย — มีรายการไม่ผ่าน ${r.failed} เคส`);
   };
   return /*#__PURE__*/React.createElement("div", {
     "data-screen-label": "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E1B\u0E34\u0E14\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35 (\u0E2B\u0E19\u0E35\u0E49)"
@@ -1766,14 +1924,14 @@ function YearCloseDebtPage({
     title: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E1B\u0E34\u0E14\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35 (\u0E2B\u0E19\u0E35\u0E49)",
     subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25 \u2014 \u0E1B\u0E34\u0E14\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35\u0E17\u0E30\u0E40\u0E1A\u0E35\u0E22\u0E19\u0E40\u0E07\u0E34\u0E19\u0E01\u0E39\u0E49 \u0E1E\u0E23\u0E49\u0E2D\u0E21\u0E40\u0E04\u0E25\u0E35\u0E22\u0E23\u0E4C\u0E14\u0E2D\u0E01\u0E40\u0E1A\u0E35\u0E49\u0E22\u0E2A\u0E30\u0E2A\u0E21\u0E41\u0E25\u0E30\u0E40\u0E25\u0E02\u0E17\u0E35\u0E48\u0E40\u0E2D\u0E01\u0E2A\u0E32\u0E23",
     actions: /*#__PURE__*/React.createElement(ClRunBtn, {
-      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25",
+      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
       onClick: run
     })
   }), /*#__PURE__*/React.createElement(ClSec, {
     title: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E1B\u0E34\u0E14\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35\u0E40\u0E07\u0E34\u0E19\u0E01\u0E39\u0E49"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E1B\u0E35",
     w: 160,
     required: true
@@ -1907,7 +2065,7 @@ function YearCloseSharePage({
       refPrefix: 'SHM-',
       reason: 'มีรายการเคลื่อนไหวซ้ำในงวดยกมา'
     });
-    const r = clRun({
+    const r = clRunS({
       no: `YS${year.slice(-2)}${String(Math.floor(Math.random() * 900) + 100)}`,
       steps
     });
@@ -1918,7 +2076,7 @@ function YearCloseSharePage({
       target: `ปี ${year}`,
       summary: `${r.no} · ปิดสิ้นปีสมาชิกและหุ้น ${r.total} เคส · ไม่ผ่าน ${r.failed}`
     });
-    onToast && onToast(`ประมวลผลปิดสิ้นปีสมาชิกและหุ้น ${year} เรียบร้อยแล้ว`);
+    onToast && onToast(r.failed === 0 ? `ประมวลผลปิดสิ้นปีสมาชิกและหุ้น ${year} เรียบร้อยแล้ว` : `ประมวลผลปิดสิ้นปีสมาชิกและหุ้น ${year} แล้ว แต่ยังไม่เรียบร้อย — มีรายการไม่ผ่าน ${r.failed} เคส`);
   };
   return /*#__PURE__*/React.createElement("div", {
     "data-screen-label": "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E1B\u0E34\u0E14\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35 (\u0E2B\u0E38\u0E49\u0E19)"
@@ -1927,14 +2085,14 @@ function YearCloseSharePage({
     title: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E1B\u0E34\u0E14\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35 (\u0E2B\u0E38\u0E49\u0E19)",
     subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25 \u2014 \u0E1B\u0E34\u0E14\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E41\u0E25\u0E30\u0E17\u0E30\u0E40\u0E1A\u0E35\u0E22\u0E19\u0E2B\u0E38\u0E49\u0E19",
     actions: /*#__PURE__*/React.createElement(ClRunBtn, {
-      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25",
+      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
       onClick: run
     })
   }), /*#__PURE__*/React.createElement(ClSec, {
     title: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E1B\u0E34\u0E14\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35 \u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E41\u0E25\u0E30\u0E2B\u0E38\u0E49\u0E19"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E34\u0E14\u0E2A\u0E34\u0E49\u0E19\u0E1B\u0E35",
     w: 160,
     required: true
@@ -1985,72 +2143,79 @@ function YearCloseSharePage({
 //  ⑪ ค่าเบี้ยประชุมค้างจ่าย
 // ════════════════════════════════════════════════════════════════════
 const CL_MEETING_EVENTS = ['01 ค่าเดินทางใช้สิทธิเลือกตั้ง', '02 ค่าเบี้ยประชุมใหญ่สามัญประจำปี', '03 ค่าเบี้ยประชุมคณะกรรมการดำเนินการ', '04 ค่าเบี้ยประชุมคณะอนุกรรมการ'];
-const CL_MEETING_ROWS = [{
-  code: '001485',
-  name: 'ไพโรจน์ กางกั้น (ก 50)',
-  affil: '00100 กองเกษียณ (ส่วนภูมิภาค)',
-  reg: '16/02/2569 00:00:00',
-  zone: 'ผิดเขต ปข.06',
-  tel: '065-995-9196',
-  method: 'CBT-โอนธนาคาร',
-  amount: 2000,
-  bank: '006',
-  branch: '0111',
-  acct: '1111908311',
-  note: 'ลงทะเบียนผิดเขต'
-}, {
-  code: '019518',
-  name: 'บุญชวน หิรัญวัฒนะ (ก58)',
-  affil: '00100 กองเกษียณ (ส่วนกลาง 1)',
-  reg: '16/02/2569 00:00:00',
-  zone: 'ผิดเขต ส่วนกลาง 1',
-  tel: '084-290-2225',
-  method: 'CBT-โอนธนาคาร',
-  amount: 2000,
-  bank: '006',
-  branch: '0222',
-  acct: '2220187233',
-  note: 'ลงทะเบียนผิดเขต'
-}, {
-  code: '019741',
-  name: 'ประสิทธิ์ สุวรรณมาลี (ก63)(ประกันชีวิต)',
-  affil: '00100 กองเกษียณ (ส่วนกลาง 1)',
-  reg: '16/02/2569 00:00:00',
-  zone: 'ผิดเขต ปข.04',
-  tel: '093-071-8951',
-  method: 'CBT-โอนธนาคาร',
-  amount: 2000,
-  bank: '006',
-  branch: '0419',
-  acct: '4193036782',
-  note: 'ลงทะเบียนผิดเขต'
-}, {
-  code: '019773',
-  name: 'สุขัด มหาพรหม (ก 62)',
-  affil: '00100 กองเกษียณ (ส่วนภูมิภาค)',
-  reg: '16/02/2569 00:00:00',
-  zone: 'ผิดเขต ปข.08',
-  tel: '089-597-0214',
-  method: 'CBT-โอนธนาคาร',
-  amount: 2000,
-  bank: '006',
-  branch: '0911',
-  acct: '9111566876',
-  note: 'ลงทะเบียนผิดเขต'
-}, {
-  code: '019849',
-  name: 'วิเชียร หน่อเพ็ชร์ (ก59)',
-  affil: '00111 เกษียณอายุราชการ',
-  reg: '16/02/2569 00:00:00',
-  zone: 'ผิดเขต ส่วนกลาง 1',
-  tel: '081-304-7919',
-  method: 'CBT-โอนธนาคาร',
-  amount: 2000,
-  bank: '006',
-  branch: '0020',
-  acct: '0201093677',
-  note: 'ลงทะเบียนผิดเขต'
-}];
+// ข้อมูลสาธิตของต้นแบบ — สมาชิกตัวอย่าง เบอร์โทรและเลขบัญชีเป็นเลขสมมติ · ไม่ใช่ข้อมูลจริง
+const CL_MEETING_ROWS = [
+  {
+    code: 'M-900001',
+    name: 'สมาชิกตัวอย่าง ก',
+    affil: '00100 กองเกษียณ (ส่วนภูมิภาค)',
+    reg: '16/02/2569 00:00:00',
+    zone: 'ผิดเขต ปข.06',
+    tel: '000-000-0001',
+    method: 'CBT-โอนธนาคาร',
+    amount: 2000,
+    bank: '006',
+    branch: '0111',
+    acct: '0000000001',
+    note: 'ลงทะเบียนผิดเขต'
+  },
+  {
+    code: 'M-900002',
+    name: 'สมาชิกตัวอย่าง ข',
+    affil: '00100 กองเกษียณ (ส่วนกลาง 1)',
+    reg: '16/02/2569 00:00:00',
+    zone: 'ผิดเขต ส่วนกลาง 1',
+    tel: '000-000-0002',
+    method: 'CBT-โอนธนาคาร',
+    amount: 2000,
+    bank: '006',
+    branch: '0222',
+    acct: '0000000002',
+    note: 'ลงทะเบียนผิดเขต'
+  },
+  {
+    code: 'M-900003',
+    name: 'สมาชิกตัวอย่าง ค',
+    affil: '00100 กองเกษียณ (ส่วนกลาง 1)',
+    reg: '16/02/2569 00:00:00',
+    zone: 'ผิดเขต ปข.04',
+    tel: '000-000-0003',
+    method: 'CBT-โอนธนาคาร',
+    amount: 2000,
+    bank: '006',
+    branch: '0419',
+    acct: '0000000003',
+    note: 'ลงทะเบียนผิดเขต'
+  },
+  {
+    code: 'M-900004',
+    name: 'สมาชิกตัวอย่าง ง',
+    affil: '00100 กองเกษียณ (ส่วนภูมิภาค)',
+    reg: '16/02/2569 00:00:00',
+    zone: 'ผิดเขต ปข.08',
+    tel: '000-000-0004',
+    method: 'CBT-โอนธนาคาร',
+    amount: 2000,
+    bank: '006',
+    branch: '0911',
+    acct: '0000000004',
+    note: 'ลงทะเบียนผิดเขต'
+  },
+  {
+    code: 'M-900005',
+    name: 'สมาชิกตัวอย่าง จ',
+    affil: '00111 เกษียณอายุราชการ',
+    reg: '16/02/2569 00:00:00',
+    zone: 'ผิดเขต ส่วนกลาง 1',
+    tel: '000-000-0005',
+    method: 'CBT-โอนธนาคาร',
+    amount: 2000,
+    bank: '006',
+    branch: '0020',
+    acct: '0000000005',
+    note: 'ลงทะเบียนผิดเขต'
+  }
+];
 function MeetingFeePage({
   onToast
 }) {
@@ -2078,7 +2243,7 @@ function MeetingFeePage({
   const run = () => {
     if (!rows || !rows.length) return;
     const failed = rows.filter(r => !r.acct || !r.amount).length + 1;
-    const r = clRun({
+    const r = clRunS({
       no: `PEN${year.slice(-2)}${String(Math.floor(Math.random() * 9000) + 1000)}`,
       steps: [{
         label: 'ตรวจสอบสิทธิรับค่าเบี้ยประชุม',
@@ -2119,15 +2284,16 @@ function MeetingFeePage({
       name: "search",
       size: 13
     }), " \u0E14\u0E36\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25"), /*#__PURE__*/React.createElement(ClRunBtn, {
-      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25",
+      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
       onClick: run,
       disabled: !rows || !rows.length
     }))
   }), /*#__PURE__*/React.createElement(ClSec, {
-    title: "\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E14\u0E36\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25"
+    title: "\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E14\u0E36\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25",
+    hint: rows ? (rows.length ? '\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E2A\u0E32\u0E18\u0E34\u0E15\u0E02\u0E2D\u0E07\u0E15\u0E49\u0E19\u0E41\u0E1A\u0E1A (\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07) \u2014 \u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E40\u0E25\u0E02\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E1A\u0E32\u0E07\u0E2A\u0E48\u0E27\u0E19 \u0E40\u0E0A\u0E48\u0E19 M-900003 \u0E41\u0E25\u0E49\u0E27\u0E01\u0E14 \u201C\u0E14\u0E36\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u201D \u0E2D\u0E35\u0E01\u0E04\u0E23\u0E31\u0E49\u0E07\u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E01\u0E23\u0E2D\u0E07' : '\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E15\u0E32\u0E21\u0E40\u0E25\u0E02\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E17\u0E35\u0E48\u0E23\u0E30\u0E1A\u0E38 \u2014 \u0E25\u0E2D\u0E07\u0E25\u0E49\u0E32\u0E07\u0E0A\u0E48\u0E2D\u0E07 \u201C\u0E40\u0E25\u0E02\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u201D \u0E41\u0E25\u0E49\u0E27\u0E01\u0E14 \u201C\u0E14\u0E36\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u201D \u0E43\u0E2B\u0E21\u0E48') : '\u0E01\u0E14 \u201C\u0E14\u0E36\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u201D \u0E01\u0E48\u0E2D\u0E19 (\u0E40\u0E27\u0E49\u0E19\u0E40\u0E25\u0E02\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E27\u0E48\u0E32\u0E07\u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E14\u0E36\u0E07\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14) \u0E1B\u0E38\u0E48\u0E21 \u201C\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u201D \u0E08\u0E36\u0E07\u0E08\u0E30\u0E01\u0E14\u0E44\u0E14\u0E49 \u00B7 \u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E2A\u0E32\u0E18\u0E34\u0E15\u0E02\u0E2D\u0E07\u0E15\u0E49\u0E19\u0E41\u0E1A\u0E1A'
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
-  }, /*#__PURE__*/React.createElement(ClFld, {
+  }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E35\u0E07\u0E1A\u0E1B\u0E23\u0E30\u0E21\u0E32\u0E13",
     w: 150,
     required: true
@@ -2138,7 +2304,7 @@ function MeetingFeePage({
     style: {
       textAlign: 'right'
     }
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "Event",
     grow: true,
     w: 300
@@ -2148,7 +2314,7 @@ function MeetingFeePage({
     onChange: e => setEvent(e.target.value)
   }, CL_MEETING_EVENTS.map(o => /*#__PURE__*/React.createElement("option", {
     key: o
-  }, o)))), /*#__PURE__*/React.createElement(ClFld, {
+  }, o)))), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E40\u0E25\u0E02\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01",
     w: 170
   }, /*#__PURE__*/React.createElement("input", {
@@ -2156,7 +2322,7 @@ function MeetingFeePage({
     value: memberCode,
     onChange: e => setMemberCode(e.target.value),
     placeholder: "\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14"
-  })), /*#__PURE__*/React.createElement(ClFld, {
+  })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E22\u0E2D\u0E14\u0E08\u0E48\u0E32\u0E22\u0E23\u0E27\u0E21",
     w: 160
   }, /*#__PURE__*/React.createElement(ClRO, {

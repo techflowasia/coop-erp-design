@@ -6597,24 +6597,45 @@ html:where(:not([data-sys="credit"])).lrq-printing .lrqd-sch-tbl { font-size: 8p
 }
 :where(html:not([data-sys="credit"])) .bt-rule {height:2px;background:var(--primary);opacity:.75;margin:14px 0}
 :where(html:not([data-sys="credit"])) .cfg-display-box.strong {font-weight:700;text-align:center}
-:where(html:not([data-sys="credit"])) .bt-amount {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:stretch}
+:where(html:not([data-sys="credit"])) .bt-amount {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
 @media (max-width:1000px){
 :where(html:not([data-sys="credit"])) .bt-amount {grid-template-columns:1fr}
 }
 :where(html:not([data-sys="credit"])) .bt-amount>* {min-width:0}
-:where(html:not([data-sys="credit"])) .bt-bal {display:flex;flex-direction:column;gap:8px;justify-content:center}
-:where(html:not([data-sys="credit"])) .bt-bal>div {display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius-sm)}
-:where(html:not([data-sys="credit"])) .bt-bal b {font-size:15px}
-:where(html:not([data-sys="credit"])) .bt-amt-box {display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:1px solid var(--primary);border-radius:var(--radius-sm);background:var(--primary-50,#f2f8f4)}
+:where(html:not([data-sys="credit"])) .bt-cell {display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:96px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface,#fff)}
+:where(html:not([data-sys="credit"])) .bt-cell-head {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px}
+:where(html:not([data-sys="credit"])) .bt-cell-val {display:block;font-size:22px;font-weight:700;line-height:1.2;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(html:not([data-sys="credit"])) .bt-cell-sub {font-size:11.5px;text-align:right;white-space:nowrap}
+:where(html:not([data-sys="credit"])) .bt-amt-box {border-color:var(--primary);background:var(--primary-50,#f2f8f4)}
 :where(html:not([data-sys="credit"])) .bt-amt-box.bad {border-color:var(--danger,#cf1322);background:rgba(207,19,34,.05)}
-:where(html:not([data-sys="credit"])) .bt-amt-input {width:100%;min-width:0;border:0;background:transparent;text-align:right;font-size:30px;font-weight:700;line-height:1.15;color:var(--primary-700);padding:0}
+:where(html:not([data-sys="credit"])) .bt-amt-input {width:100%;min-width:0;border:0;background:transparent;text-align:right;font-size:24px;font-weight:700;line-height:1.2;color:var(--primary-700);padding:0}
 :where(html:not([data-sys="credit"])) .bt-amt-input:focus {outline:none}
 :where(html:not([data-sys="credit"])) .bt-amt-box.bad .bt-amt-input {color:var(--danger,#cf1322)}
-:where(html:not([data-sys="credit"])) .bt-amt-sign {align-self:flex-end;font-size:11px;padding:1px 8px;border-radius:var(--radius-xs);border:1px solid var(--border)}
-:where(html:not([data-sys="credit"])) .bt-amt-sign.in {color:var(--primary-700);border-color:var(--primary)}
-:where(html:not([data-sys="credit"])) .bt-amt-sign.out {color:var(--danger,#cf1322);border-color:var(--danger,#cf1322)}
-:where(html:not([data-sys="credit"])) .bt-after {display:flex;flex-direction:column;justify-content:center;gap:3px;padding:10px 12px;border:1px dashed var(--border-strong,var(--border));border-radius:var(--radius-sm)}
-:where(html:not([data-sys="credit"])) .bt-after b {font-size:18px}
+:where(html:not([data-sys="credit"])) .bt-amt-sign {font-size:11px;font-weight:600;padding:1px 8px;border-radius:var(--radius-xs);border:1px solid var(--border);white-space:nowrap}
+:where(html:not([data-sys="credit"])) .bt-amt-sign.in {color:var(--primary-700);border-color:var(--primary);background:#fff}
+:where(html:not([data-sys="credit"])) .bt-amt-sign.out {color:var(--danger,#cf1322);border-color:var(--danger,#cf1322);background:#fff}
+:where(html:not([data-sys="credit"])) .bt-sec+.bt-sec {margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+:where(html:not([data-sys="credit"])) .bt-sec-head {display:flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px;margin-bottom:10px}
+:where(html:not([data-sys="credit"])) .bt-step {width:20px;height:20px;flex:none;border-radius:50%;background:var(--primary);color:#fff;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+:where(html:not([data-sys="credit"])) .bt-acct-sum {margin-top:8px;padding:8px 12px;border-radius:var(--radius-sm);background:var(--surface-2,#f6f8f6);font-size:12.5px;line-height:1.7}
+:where(html:not([data-sys="credit"])) .bt-kinds {display:grid;grid-template-columns:56px 1fr;gap:8px 10px;align-items:center}
+:where(html:not([data-sys="credit"])) .bt-kind-lab {font-size:12px;font-weight:600}
+:where(html:not([data-sys="credit"])) .bt-kind-lab.in {color:var(--primary-700)}
+:where(html:not([data-sys="credit"])) .bt-kind-lab.out {color:var(--danger,#cf1322)}
+:where(html:not([data-sys="credit"])) .bt-kind-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+:where(html:not([data-sys="credit"])) .bt-kind {height:34px;padding:0 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface,#fff);font:inherit;font-size:13px;color:inherit;cursor:pointer;white-space:nowrap}
+:where(html:not([data-sys="credit"])) .bt-kind:hover {border-color:var(--border-strong,#bbb)}
+:where(html:not([data-sys="credit"])) .bt-kind.in.on {border-color:var(--primary);background:var(--primary-50,#f2f8f4);color:var(--primary-700);font-weight:600;box-shadow:inset 0 0 0 1px var(--primary)}
+:where(html:not([data-sys="credit"])) .bt-kind.out.on {border-color:var(--danger,#cf1322);background:rgba(207,19,34,.06);color:var(--danger,#cf1322);font-weight:600;box-shadow:inset 0 0 0 1px var(--danger,#cf1322)}
+:where(html:not([data-sys="credit"])) .bt-meta {display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:12px;margin-top:4px}
+:where(html:not([data-sys="credit"])) .bt-meta label {display:inline-flex;align-items:center;gap:4px}
+:where(html:not([data-sys="credit"])) .bt-meta b {color:var(--text,inherit);font-weight:600}
+:where(html:not([data-sys="credit"])) .bt-meta-in {height:24px;padding:0 6px;border:1px dashed var(--border-strong,var(--border));border-radius:var(--radius-xs);background:transparent;font:inherit;font-size:12px;color:var(--text,inherit)}
+:where(html:not([data-sys="credit"])) .bt-meta-in:hover, :where(html:not([data-sys="credit"])) .bt-meta-in:focus {border-style:solid;border-color:var(--primary);outline:none}
+:where(html:not([data-sys="credit"])) .bt-meta-in.bad {border-color:var(--danger,#cf1322);border-style:solid}
+:where(html:not([data-sys="credit"])) .bt-head-hint {font-size:11.5px;text-align:right;margin-top:4px;white-space:nowrap}
+:where(html:not([data-sys="credit"])) .bt-head-hint.bad {color:var(--danger,#cf1322)}
+:where(html:not([data-sys="credit"])) .bt-head-hint.ok {color:var(--primary-700)}
 :where(html:not([data-sys="credit"])) .bt-warn {display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--danger,#cf1322)}
 :where(html:not([data-sys="credit"])) .bt-log-card {position:sticky;top:12px}
 :where(html:not([data-sys="credit"])) .bt-log {display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:520px;overflow:auto}
@@ -6937,3 +6958,112 @@ html:where(:not([data-sys="credit"])).lrq-printing .ly-sheet { padding: 6mm 4mm 
 @media (max-width: 1100px){
 :where(html:not([data-sys="credit"])) [data-screen-label="ข้อมูลภาษีส่งสรรพากร (ภ.ง.ด.2)"] .dat-grid.dense { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+
+/* ซิงค์ 2026-11-19 — กฎใหม่จากต้นทาง eb456609 v185 (ช่องอ่านอย่างเดียว fb-readonly/rcv-lock · cs-hov-grey · สวิตช์ในตาราง · ec-cond) */
+:where(html:not([data-sys="credit"])) .tbl td [role="switch"][data-st] { margin: 0 6px; }
+:where(html:not([data-sys="credit"])) .cs-tbl.cs-hov-grey tbody tr.cs-crow:hover td { background: var(--bg-row-hover); }
+:where(html:not([data-sys="credit"])) .fb-readonly :is(.cfg-input, .vch-cell-input, select, textarea, .thd-input, .rcv-select-trigger, .ssel-control, input:not([type="checkbox"]):not([type="radio"])),
+:where(html:not([data-sys="credit"])) .rcv-lock :is(.cfg-input, .vch-cell-input, select, textarea, .thd-input, .rcv-select-trigger, .ssel-control, input:not([type="checkbox"]):not([type="radio"])) { background: #f5f5f5 !important; border-color: #d9d9d9 !important; color: rgba(0,0,0,.88) !important; -webkit-text-fill-color: rgba(0,0,0,.88); opacity: 1 !important; box-shadow: none !important; cursor: default; }
+:where(html:not([data-sys="credit"])) .fb-readonly :is(.btn, .vch-pick-btn, .bud-act, button:not([class])):not(.seg-btn):not([data-view-ok]),
+:where(html:not([data-sys="credit"])) .rcv-lock :is(.btn, .vch-pick-btn, .bud-act, button:not([class])):not(.seg-btn):not([data-view-ok]),
+:where(html:not([data-sys="credit"])) .rcv-lock label.btn { display: none !important; }
+:where(html:not([data-sys="credit"])) .fb-readonly input[type="checkbox"],
+:where(html:not([data-sys="credit"])) .rcv-lock input[type="checkbox"] { opacity: .7; cursor: default; }
+:where(html:not([data-sys="credit"])) .ec-cond-row > *,
+:where(html:not([data-sys="credit"])) .ec-cond-g3 > * { min-width: 0; }
+
+/* ══ ซิงค์ 2026-11-22 จาก eb456609 — กฎใหม่ของต้นทาง ══ */
+:where(html:not([data-sys="credit"])) .tabs-bar .tab:focus { outline: none; }
+:where(html:not([data-sys="credit"])) .tabs-bar .tab:focus-visible { outline: none; color: var(--primary); }
+:where(html:not([data-sys="credit"])) .tabs-bar .tab::-moz-focus-inner { border: 0; }
+:where(html:not([data-sys="credit"])) .dep-editacc-tabs .tab { border-left: 0; border-right: 0; border-top: 0; }
+:where(html:not([data-sys="credit"])) .dep-editacc-tabs .tab.active:focus-visible { box-shadow: inset 0 -2px 0 var(--brand, #237450); }
+:where(html:not([data-sys="credit"])) .dpc-srow .ssel-control { height: 32px; min-height: 32px; box-sizing: border-box; }
+:where(html:not([data-sys="credit"])) .ssel-list .ssel-opt.hi, :where(html:not([data-sys="credit"])) .ssel-list .ssel-opt.hi.selected { background: #1967d2; background: SelectedItem; color: #fff; color: SelectedItemText; }
+:where(html:not([data-sys="credit"])) .ssel-list .ssel-opt.hi .ssel-opt-sub, :where(html:not([data-sys="credit"])) .ssel-list .ssel-opt.hi > svg { color: inherit; }
+:where(html:not([data-sys="credit"])) .ssel .ssel-clear:hover { background: var(--bg-hover); }
+:where(html:not([data-sys="credit"])) .dat-tabs-body .l2-inwrap > .l2-select { flex: 0 0 88px; min-width: 0; padding: 0 22px 0 8px; text-overflow: ellipsis; }
+:where(html:not([data-sys="credit"])) .sr-detail-hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: 18px;
+  background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 18px 20px; margin-bottom: 14px; align-items: center; }
+:where(html:not([data-sys="credit"])) .tt-del-btn.tt-del-ico { width: 28px; height: 28px; padding: 0; justify-content: center; color: var(--danger, #ff4d4f); }
+:where(html:not([data-sys="credit"])) .dat-tabs-body .l2-ctrl > .dt-stack { max-width: 210px; margin-left: auto; }
+:where(html:not([data-sys="credit"])) .dat-tabs-body .l2-ctrl > .dt-stack > .l2-input { width: 100%; }
+
+/* ══ อนุมัติสินเชื่อ / อนุมัติจ่ายสินเชื่อ › รายละเอียดใบคำขอกู้ — จัดวางเป็นระเบียบ (เฉพาะโหมดดูเพื่ออนุมัติ: .lrq-apv) ══
+   ข้อมูล/ลำดับการ์ดเดิม — กริด 4 คอลัมน์ ช่องกว้างเท่ากัน ตรงแนว ไม่ล้นจอ */
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-top-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left { padding: 0 0 16px; border: 0; border-bottom: 1px solid var(--divider); }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-right { padding: 16px 0 0; border: 0; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3,
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(1) { order: 1; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(2) { order: 2; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(6) { order: 3; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(8) { order: 4; grid-column: auto; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(4) { order: 5; grid-column: span 2; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(5) { order: 6; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(10) { order: 7; grid-column: auto; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(3) { order: 8; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(7) { order: 9; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(9) { order: 10; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-checklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 28px; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-chk-summary { grid-column: 1 / -1; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-rr { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-rr > :first-child { padding-right: 0; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-rr-pay { padding-left: 0; border-left: 0; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-rr .lrq-grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-rr .lrq-grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-two { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-items: start; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-two > .search-card { min-width: 0; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-two .lrq-tbl .cfg-input { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-two .lrq-tbl th, :where(html:not([data-sys="credit"])) .lrq-apv .lrq-two .lrq-tbl td { padding-left: 6px; padding-right: 6px; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-two .lrq-tbl td:nth-child(2) { white-space: normal; }
+:where(html:not([data-sys="credit"])) .lrq-apv .lrq-two .lrq-tbl td.mono { white-space: nowrap; }
+@media (max-width: 1100px) {
+  :where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3, :where(html:not([data-sys="credit"])) .lrq-apv .lrq-grid.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :where(html:not([data-sys="credit"])) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(4) { grid-column: 1 / -1; }
+  :where(html:not([data-sys="credit"])) .lrq-apv .lrq-checklist, :where(html:not([data-sys="credit"])) .lrq-apv .lrq-rr, :where(html:not([data-sys="credit"])) .lrq-apv .lrq-two { grid-template-columns: minmax(0, 1fr) !important; }
+}
+/* อนุมัติจ่ายสินเชื่อ › รายละเอียด — หัวเรื่อง+ปุ่มติดด้านบนขณะเลื่อน · การ์ดรายละเอียดการจ่ายแบบกระชับ */
+:where(html:not([data-sys="credit"])) .ld-detail .lrq-topbar { position: sticky; top: -16px; z-index: 30; margin: -16px 0 0; padding: 16px 0 10px; background: var(--bg-page, #F4F6F8); box-shadow: 0 6px 6px -6px rgba(0,0,0,.08); }
+:where(html:not([data-sys="credit"])) .ld-detail .ld-pay-card { margin: 0 0 12px; padding-top: 12px; padding-bottom: 14px; }
+:where(html:not([data-sys="credit"])) .ld-detail .ld-pay-card .section-head { margin-bottom: 10px; }
+:where(html:not([data-sys="credit"])) .ld-pay-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, 1.3fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px 0; }
+:where(html:not([data-sys="credit"])) .ld-pay-grid > div { min-width: 0; padding: 2px 16px; border-left: 1px solid var(--divider); }
+:where(html:not([data-sys="credit"])) .ld-pay-grid > div:first-child { padding-left: 0; border-left: 0; }
+:where(html:not([data-sys="credit"])) .ld-pay-k { font-size: var(--font-xs, 12px); color: var(--text-muted); }
+:where(html:not([data-sys="credit"])) .ld-pay-src { font-size: 11px; color: var(--text-tertiary, rgba(0,0,0,.4)); margin-left: 4px; }
+:where(html:not([data-sys="credit"])) .ld-pay-v { margin-top: 4px; font-size: 13.5px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
+:where(html:not([data-sys="credit"])) .ld-pay-v.hl { color: var(--primary); font-weight: 700; font-size: 15px; }
+@media (max-width: 1100px) { :where(html:not([data-sys="credit"])) .ld-pay-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } :where(html:not([data-sys="credit"])) .ld-pay-grid > div { border-left: 0; padding-left: 0; } }
+/* วิธีจ่าย/วิธีรับเงิน ในตารางอนุมัติจ่าย — เลขบัญชีขึ้นก่อน (ตัวปกติ) · บรรทัดล่างไอคอน+วิธีจ่ายตัวเล็ก */
+:where(html:not([data-sys="credit"])) .pay2 { min-width: 0; }
+:where(html:not([data-sys="credit"])) .pay2-num { font-size: 13px; color: var(--text); white-space: nowrap; }
+:where(html:not([data-sys="credit"])) .pay2-sub { margin-top: 2px; font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+:where(html:not([data-sys="credit"])) .pay2-sub svg { flex: none; }
+/* หลักประกัน — ความกว้างคอลัมน์ขั้นต่ำ (เลื่อนในการ์ดแทนการบีบ) · เลขที่อ้างอิงกว้างเท่ากันทุกแถว */
+:where(html:not([data-sys="credit"])) .lrq-coll-tbl td .cfg-input, :where(html:not([data-sys="credit"])) .lrq-coll-tbl td select.cfg-input { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
+:where(html:not([data-sys="credit"])) .lrq-refrow { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+:where(html:not([data-sys="credit"])) .lrq-refrow > :first-child { flex: 1 1 auto; min-width: 0; }
+:where(html:not([data-sys="credit"])) .lrq-refrow .lrq-coll-member { min-width: 0; }
+:where(html:not([data-sys="credit"])) .lrq-refrow-gap { width: 28px; flex: none; }
+/* ช่องติ๊ก ลด%เงินเดือนคงเหลือ — ให้อยู่ระดับเดียวกับช่องกรอก */
+:where(html:not([data-sys="credit"])) .lrq-reduce-cell .lrq-reduce-check { min-height: 32px; display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; }
+/* ปุ่มดู / ปุ่มลบ (ไอคอนอย่างเดียว) — มาตรฐานเดียวทั้งระบบ:
+   ปกติ 28×28 มุมมน 4px พื้นขาว ขอบเทา (ดู = ไอคอนเขียว · ลบ = ไอคอนแดง) · hover ดู = พื้นเขียวอ่อน ขอบเขียว · ลบ = พื้นแดงอ่อน ขอบแดง */
+:where(html:not([data-sys="credit"])) .lrq-page .lrq-eyebtn, :where(html:not([data-sys="credit"])) .lrq-page .lrq-delbtn, :where(html:not([data-sys="credit"])) body .erp-att-btn.view, :where(html:not([data-sys="credit"])) body .erp-att-btn.del,
+:where(html:not([data-sys="credit"])) [data-screen-label="หน้าทะเบียนครุภัณฑ์"] .bud-act[title="ดูรายละเอียด"], :where(html:not([data-sys="credit"])) [data-screen-label="หน้าทะเบียนครุภัณฑ์"] .bud-act.danger {
+  width: 28px; height: 28px; min-width: 28px; padding: 0; border-radius: 4px; background: #fff; border: 1px solid var(--border-strong, #d9d9d9); /* ขอบเทาเดียวกับมาตรฐานปุ่มลบ (.del-ico) */
+}
+:where(html:not([data-sys="credit"])) .lrq-page .lrq-eyebtn, :where(html:not([data-sys="credit"])) body .erp-att-btn.view, :where(html:not([data-sys="credit"])) [data-screen-label="หน้าทะเบียนครุภัณฑ์"] .bud-act[title="ดูรายละเอียด"] { color: var(--primary, #237450); }
+:where(html:not([data-sys="credit"])) .lrq-page .lrq-delbtn, :where(html:not([data-sys="credit"])) body .erp-att-btn.del, :where(html:not([data-sys="credit"])) [data-screen-label="หน้าทะเบียนครุภัณฑ์"] .bud-act.danger { color: var(--danger, #ff4d4f); }
+:where(html:not([data-sys="credit"])) .lrq-page .lrq-eyebtn:hover, :where(html:not([data-sys="credit"])) body .erp-att-btn.view:hover, :where(html:not([data-sys="credit"])) [data-screen-label="หน้าทะเบียนครุภัณฑ์"] .bud-act[title="ดูรายละเอียด"]:hover { background: var(--brand-100, #EAFEF2); color: var(--primary, #237450); border-color: var(--primary, #237450); }
+:where(html:not([data-sys="credit"])) .lrq-page .lrq-delbtn:hover, :where(html:not([data-sys="credit"])) body .erp-att-btn.del:hover, :where(html:not([data-sys="credit"])) [data-screen-label="หน้าทะเบียนครุภัณฑ์"] .bud-act.danger:hover { background: var(--danger-50, #fff1f0); color: var(--danger, #ff4d4f); border-color: var(--danger, #ff4d4f); }
+/* ปุ่มดูที่ติดกับช่องกรอก (%คงเหลือ ฯลฯ) — คงรูปทรงติดช่องเดิม */
+:where(html:not([data-sys="credit"])) .lrq-page .lrq-member > .lrq-eyebtn { width: 32px; min-width: 32px; height: auto; border-radius: 0 var(--radius) var(--radius) 0; border: 1px solid var(--border); border-left: 0; background: #fff; color: var(--primary, #237450); }
+:where(html:not([data-sys="credit"])) .lrq-page .lrq-member > .lrq-eyebtn:hover { background: var(--brand-100, #EAFEF2); border-color: var(--primary, #237450); }
+/* ใบสำคัญจ่าย: ซ่อนแถบหัวข้อซ้ำ · popup ดูตัวอย่างเอกสารอยู่เหนือ topbar */
+:where(html:not([data-sys="credit"])) [data-screen-label="หน้าสร้าง/แก้ไขใบสำคัญจ่าย"] .vch-sec-head .head-bar { display: none; }
+:where(html:not([data-sys="credit"])) .modal-backdrop:has(+ .rcs-modal) { z-index: 1099; }
+:where(html:not([data-sys="credit"])) .rcs-modal { z-index: 1100; max-height: calc(100vh - 32px); }

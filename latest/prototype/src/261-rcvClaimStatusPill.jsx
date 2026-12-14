@@ -24,7 +24,7 @@ function RcvClaimSearchModal({ onPick, onClose }) {
   return (
     <>
       <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card gc-modal" style={{ width: 720 }}>
+      <div className="modal-card list-modal gc-modal" style={{ width: 880 }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="guarantee" /></div>
           <div style={{ minWidth: 0 }}>
@@ -291,7 +291,7 @@ function RcvRefDocModal({ current, onPick, onClose }) {
   return (
     <>
       <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card gc-modal" role="dialog" aria-modal="true" style={{ width: 940, maxWidth: '96vw' }}>
+      <div className="modal-card gc-modal" role="dialog" aria-modal="true" style={{ width: 880, maxWidth: '96vw' }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="search" /></div>
           <div style={{ minWidth: 0 }}>
@@ -347,7 +347,7 @@ function RcvRefDocModal({ current, onPick, onClose }) {
             </span>
           </div>
           <div className="table-wrap"><div className="table-scroll" style={{ maxHeight: 340 }}>
-            <table className="tbl cs-tbl">
+            <table className="tbl cs-tbl cs-hov-grey">
               <thead>
                 <tr>
                   <th style={{ width: 170 }}>เลขที่เอกสาร</th>
@@ -376,7 +376,7 @@ function RcvRefDocModal({ current, onPick, onClose }) {
                       </td>
                     </tr>
                     {g.items.map(it => (
-                      <tr key={g.member.code + '/' + it.id} className="clickable cs-crow" onClick={() => onPick(it)}>
+                      <tr key={g.member.code + '/' + it.id} className="clickable" onClick={() => onPick(it)}>
                         <td className="mono"><span className="cs-indent" />{it.id}</td>
                         <td><span className="chip">{it.type}</span></td>
                         <td className="muted">{it.desc}</td>

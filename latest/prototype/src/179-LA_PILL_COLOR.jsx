@@ -66,7 +66,7 @@ function LaRejectModal({ items, onClose, onConfirm }) {
             <div className="muted" style={{ fontSize: 11.5, marginTop: 1 }}>
               {multi
                 ? `${items.length} ใบคำขอ · รวม ฿${window.fmt.money(total, 0)}`
-                : `${items[0].id} · ${items[0].memberName} · ฿${window.fmt.money(items[0].amount, 0)}`}
+                : `${items[0].crmRef || items[0].id} · ${items[0].memberName} · ฿${window.fmt.money(items[0].amount, 0)}`}
             </div>
           </div>
           <button className="close-btn" onClick={onClose}><Icon name="close" /></button>
@@ -137,7 +137,7 @@ function LaApproveModal({ items, initialLot, onClose, onConfirm }) {
               <tbody>
                 {items.map(r => (
                   <tr key={r.id}>
-                    <td className="mono">{r.id}</td>
+                    <td className="mono">{r.crmRef || r.id}</td>
                     <td>{r.memberName}</td>
                     <td className="num mono">{window.fmt.money(r.amount, 0)}</td>
                     <td className="center">{laChecksPill(r)}</td>
@@ -181,7 +181,7 @@ function LaDetailDoc({ rec, onClose, onApprove, onReject }) {
           <div className="gc-modal-ico"><Icon name="loans" /></div>
           <div style={{ minWidth: 0 }}>
             <h2>รายละเอียดใบคำขอกู้เงิน</h2>
-            <div className="muted mono" style={{ fontSize: 11, marginTop: 1 }}>{rec.id} · ดึงจาก CRM {rec.crmRef}</div>
+            <div className="muted mono" style={{ fontSize: 11, marginTop: 1 }}>เลขที่ใบขอกู้ {rec.crmRef || rec.id} · ดึงจาก CRM {rec.crmRef}</div>
           </div>
           <span className={'pill ' + laStatusDisplay(rec).pill} style={{ marginLeft: 'auto' }}>{laStatusDisplay(rec).l}</span>
           <button className="close-btn" onClick={onClose}><Icon name="close" /></button>
@@ -297,11 +297,11 @@ function LaDetailDoc({ rec, onClose, onApprove, onReject }) {
 }
 
 // ════════════════════════════════════════════════════════════════════
-//  Modal — ยิงบาร์โค้ดเลขใบคำขอกู้เงิน แล้วอนุมัติ/ไม่อนุมัติทั้งหมด
+//  Modal — สแกน QR Code เลขใบคำขอกู้เงิน แล้วอนุมัติ/ไม่อนุมัติทั้งหมด
 // ════════════════════════════════════════════════════════════════════
 function LaBarcodeModal({ pool, onClose, onApprove, onReject }) {
   const [code, setCode] = useState('');
-  const [scanned, setScanned] = useState([]);   // pending items ที่ยิงเข้ามา
+  const [scanned, setScanned] = useState([]);   // pending items ที่สแกนเข้ามา
   const [msg, setMsg] = useState(null);          // { kind:'ok'|'warn'|'err', text }
   const [payLot, setPayLot] = useState('pending');
   const inputRef = React.useRef(null);
@@ -316,10 +316,10 @@ function LaBarcodeModal({ pool, onClose, onApprove, onReject }) {
     if (!v) return;
     const rec = pool.find(x => norm(x.id) === v || norm(x.crmRef) === v);
     if (!rec) { setMsg({ kind: 'err', text: `ไม่พบใบคำขอเลขที่ ${v}` }); return; }
-    if (rec.status !== 'waitapprove' && rec.status !== 'special') { setMsg({ kind: 'warn', text: `${rec.id} ถูกพิจารณาแล้ว (${window.laReqStatus(rec.status).l}) — ข้าม` }); return; }
-    if (scanned.some(x => x.id === rec.id)) { setMsg({ kind: 'warn', text: `${rec.id} ถูกยิงไปแล้ว` }); return; }
+    if (rec.status !== 'waitapprove' && rec.status !== 'special') { setMsg({ kind: 'warn', text: `${rec.crmRef || rec.id} ถูกพิจารณาแล้ว (${window.laReqStatus(rec.status).l}) — ข้าม` }); return; }
+    if (scanned.some(x => x.id === rec.id)) { setMsg({ kind: 'warn', text: `${rec.crmRef || rec.id} ถูกสแกนไปแล้ว` }); return; }
     setScanned(s => [...s, rec]);
-    setMsg({ kind: 'ok', text: `เพิ่ม ${rec.id} · ${rec.memberName}` });
+    setMsg({ kind: 'ok', text: `เพิ่ม ${rec.crmRef || rec.id} · ${rec.memberName}` });
   };
 
   const removeItem = (id) => setScanned(s => s.filter(x => x.id !== id));
@@ -331,19 +331,19 @@ function LaBarcodeModal({ pool, onClose, onApprove, onReject }) {
       <div className="modal-backdrop" onClick={onClose} />
       <div className="modal-card" style={{ width: 600, maxWidth: '95vw' }}>
         <div className="modal-head">
-          <div className="gc-modal-ico"><Icon name="barcode" /></div>
+          <div className="gc-modal-ico"><Icon name="scan" /></div>
           <div style={{ minWidth: 0 }}>
-            <h2>อนุมัติด้วยบาร์โค้ด</h2>
-            <div className="muted" style={{ fontSize: 11.5, marginTop: 1 }}>ยิงบาร์โค้ดเลขที่ใบคำขอกู้เงิน — ระบบจะรวบรวมรายการเพื่ออนุมัติ/ไม่อนุมัติพร้อมกัน</div>
+            <h2>อนุมัติด้วย QR Code</h2>
+            <div className="muted" style={{ fontSize: 11.5, marginTop: 1 }}>สแกน QR Code เลขที่ใบคำขอกู้เงิน — ระบบจะรวบรวมรายการเพื่ออนุมัติ/ไม่อนุมัติพร้อมกัน</div>
           </div>
           <button className="close-btn" onClick={onClose}><Icon name="close" /></button>
         </div>
 
         <div className="modal-body">
           <div className="la-scan-box">
-            <Icon name="barcode" size={20} />
+            <Icon name="scan" size={20} />
             <input ref={inputRef} className="cfg-input la-scan-input" value={code}
-                   placeholder="ยิงบาร์โค้ด หรือพิมพ์เลขที่ใบคำขอ แล้วกด Enter"
+                   placeholder="สแกน QR Code หรือพิมพ์เลขที่ใบคำขอ แล้วกด Enter"
                    onChange={(e) => { setCode(e.target.value); setMsg(null); }}
                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); scan(); } }} />
             <button className="btn primary sm" onClick={scan}>เพิ่ม</button>
@@ -351,12 +351,12 @@ function LaBarcodeModal({ pool, onClose, onApprove, onReject }) {
           {msg && <div className="la-scan-msg" style={{ color: msgColor }}><Icon name={msg.kind === 'ok' ? 'check' : 'info'} size={12} /> {msg.text}</div>}
 
           <div className="dba-sec-head" style={{ margin: '14px 0 8px' }}>
-            รายการที่ยิงแล้ว <span className="muted" style={{ fontWeight: 400 }}>({scanned.length} รายการ · รวม ฿{window.fmt.money(total, 0)})</span>
+            รายการที่สแกนแล้ว <span className="muted" style={{ fontWeight: 400 }}>({scanned.length} รายการ · รวม ฿{window.fmt.money(total, 0)})</span>
           </div>
           {scanned.length === 0 ? (
             <div className="empty-state" style={{ padding: '22px 0' }}>
-              <div style={{ marginBottom: 4 }}><Icon name="barcode" size={22} /></div>
-              ยังไม่มีรายการ — ยิงบาร์โค้ดเลขที่ใบคำขอกู้เงินเพื่อเริ่ม
+              <div style={{ marginBottom: 4 }}><Icon name="scan" size={22} /></div>
+              ยังไม่มีรายการ — สแกน QR Code เลขที่ใบคำขอกู้เงินเพื่อเริ่ม
             </div>
           ) : (
             <div className="table-wrap"><div className="table-scroll" style={{ maxHeight: 240 }}>
@@ -367,7 +367,7 @@ function LaBarcodeModal({ pool, onClose, onApprove, onReject }) {
                     const rp = window.laReqProduct(r);
                     return (
                     <tr key={r.id}>
-                      <td className="mono">{r.id}</td>
+                      <td className="mono">{r.crmRef || r.id}</td>
                       <td>{r.memberName}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>{rp.code} — {rp.name}</td>
                       <td className="num mono">{window.fmt.money(r.amount, 0)}</td>
@@ -435,7 +435,7 @@ function LaResultModal({ result, onClose }) {
                 {items.map((r, i) => (
                   <tr key={r.id}>
                     <td className="center mono">{i + 1}</td>
-                    <td className="mono">{r.id}</td>
+                    <td className="mono">{r.crmRef || r.id}</td>
                     <td>{r.memberName}<div className="muted mono" style={{ fontSize: 10.5 }}>{r.memberCode}</div></td>
                     <td className="num mono">{window.fmt.money(r.amount, 0)}</td>
                   </tr>
@@ -467,7 +467,7 @@ function LoanApprovalPage({ onToast }) {
   const [rejectItems, setRejectItems] = useState(null);
   const [approveItems, setApproveItems] = useState(null);
   const [approveLot, setApproveLot] = useState('pending');
-  const [barcode, setBarcode] = useState(false);   // เปิดหน้าต่างยิงบาร์โค้ด
+  const [barcode, setBarcode] = useState(false);   // เปิดหน้าต่างสแกน QR Code
   const [result, setResult] = useState(null);       // ผลการทำรายการสำเร็จ
 
   const today = new Date().toISOString().slice(0, 10);
@@ -514,7 +514,7 @@ function LoanApprovalPage({ onToast }) {
     reload(); clearSel(); setApproveItems(null); setViewRec(null); setBarcode(false);
     audit.log && audit.log({
       action: 'approve', module: 'สินเชื่อ — อนุมัติสินเชื่อ',
-      target: items.length > 1 ? `${items.length} ใบคำขอ` : `${items[0].id} · ${items[0].memberName}`,
+      target: items.length > 1 ? `${items.length} ใบคำขอ` : `${items[0].crmRef || items[0].id} · ${items[0].memberName}`,
       summary: `อนุมัติใบคำขอกู้ ${items.length} รายการ · รวม ฿${window.fmt.money(items.reduce((s, x) => s + Number(x.amount || 0), 0), 0)}`,
       changes: items.map(it => ({ field: it.id, before: 'รออนุมัติ', after: 'อนุมัติแล้ว · ฿' + window.fmt.money(it.amount, 0) })),
     });
@@ -534,7 +534,7 @@ function LoanApprovalPage({ onToast }) {
     const dispLabel = disposition === 'closed' ? 'ปิดการทำงาน' : 'ส่งกลับให้ผู้ทำรายการแก้ไข';
     audit.log && audit.log({
       action: 'reject', module: 'สินเชื่อ — อนุมัติสินเชื่อ',
-      target: items.length > 1 ? `${items.length} ใบคำขอ` : `${items[0].id} · ${items[0].memberName}`,
+      target: items.length > 1 ? `${items.length} ใบคำขอ` : `${items[0].crmRef || items[0].id} · ${items[0].memberName}`,
       summary: `ไม่อนุมัติใบคำขอกู้ ${items.length} รายการ · ${dispLabel}`,
       changes: [
         { field: 'ผลการพิจารณา', before: 'รออนุมัติ', after: 'ไม่อนุมัติ · ' + dispLabel },
@@ -599,7 +599,7 @@ function LoanApprovalPage({ onToast }) {
         </div>
         <span className="spacer" />
         <button className="btn" onClick={() => setBarcode(true)}>
-          <Icon name="barcode" /> ยิงบาร์โค้ด
+          <Icon name="scan" /> สแกน QR Code
         </button>
         <button className="btn primary" disabled={pendingRows.length === 0}
                 onClick={() => setApproveItems(pendingRows)}>
@@ -644,6 +644,7 @@ function LoanApprovalPage({ onToast }) {
                          onChange={(e) => setSel(e.target.checked ? new Set(pendingRows.map(r => r.id)) : new Set())} />
                 </th>
                 <th>เลขที่ใบคำขอ</th>
+                <th style={{ whiteSpace: 'nowrap' }}>วันที่</th>
                 <th>โครงการเงินกู้</th>
                 <th>สมาชิก</th>
                 <th className="num">วงเงินขอกู้ / สิทธิ์</th>
@@ -654,7 +655,7 @@ function LoanApprovalPage({ onToast }) {
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <tr><td colSpan="8" className="empty-state">
+                <tr><td colSpan="9" className="empty-state">
                   <div style={{ marginBottom: 4 }}><Icon name="check" size={24} /></div>
                   ไม่มีใบคำขอที่ตรงกับเงื่อนไข
                 </td></tr>
@@ -667,16 +668,16 @@ function LoanApprovalPage({ onToast }) {
                     <td className="center" onClick={(e) => e.stopPropagation()}>
                       {isPending && <input type="checkbox" className="wa-chk" checked={sel.has(r.id)} onChange={() => toggleSel(r.id)} />}
                     </td>
-                    <td>
-                      <div className="mono">{r.id}</div>
-                      <div className="muted mono" style={{ fontSize: 10.5 }}>{r.crmRef}</div>
-                      <div className="muted mono" style={{ fontSize: 10.5 }}>{(() => {
-                        const m = String(r.submittedAt || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/);
-                        if (!m) return r.submittedAt;
-                        const MO = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-                        return m[3] + '/' + MO[Number(m[2]) - 1] + '/' + (Number(m[1]) + 543) + (m[4] ? ' ' + m[4] + ' น.' : '');
-                      })()}</div>
-                    </td>
+                    {/* เลขที่ใบคำขอ = เลข CRM */}
+                    <td><div className="mono" style={{ whiteSpace: 'nowrap' }}>{r.crmRef || r.id}</div></td>
+                    {/* วันที่ยื่นคำขอ + เวลา */}
+                    <td style={{ whiteSpace: 'nowrap' }}>{(() => {
+                      const m = String(r.submittedAt || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/);
+                      if (!m) return <span className="mono">{r.submittedAt || '—'}</span>;
+                      return (
+                        <span className="mono">{m[3] + '/' + m[2] + '/' + (Number(m[1]) + 543) + (m[4] ? ' ' + m[4] + ' น.' : '')}</span>
+                      );
+                    })()}</td>
                     <td>
                       {(() => {
                         const c = window.lpjListCell({ key: r.crmRef || r.id, productId: p.id, projectId: r.lpjProjectId, roundId: r.lpjRoundId });

@@ -1,105 +1,131 @@
 // ════════════════════════════════════════════════════════════════════
-//  ระบบงานบัญชี — สูตรกระดาษทำการงบการเงินกระแสเงินสด
-//  (Cash Flow Statement Working-Paper Formula)
+//  ระบบงานบัญชี — สูตรกระดาษทำการกระแสเงินสด (Cash Flow Working-Paper Formula)
 //
-//  แต่ละแถว = รายการในกระดาษทำการงบกระแสเงินสด กำหนดว่าจะดึงยอด
-//  เคลื่อนไหวของบัญชีมาลงด้าน "เดบิต / เครดิต" อย่างไร และบัญชีใดเป็น
-//  "ยอดยกมา" ต้นงวด — เพื่อวิเคราะห์การเปลี่ยนแปลงเงินสดสุทธิ
+//  แต่ละรายการ = บัญชีในงบฐานะการเงิน กำหนดว่า
+//    · เดบิต / เครดิต  ดึงยอดเคลื่อนไหวของบัญชีใด (คิดยอดแบบไหน)
+//    · ยกมา           บัญชีที่ใช้หายอดยกมาต้นงวด
+//  ใช้ทำงบกระแสเงินสดแบบวิธีทางอ้อม
 //
-//  ไวยากรณ์สูตร (คั่นแต่ละพจน์ด้วย ,):
-//    +drcr(111101)          ยอดเดบิตสุทธิ (เดบิต − เครดิต) ของบัญชี
-//    +crdr(111101)          ยอดเครดิตสุทธิ (เครดิต − เดบิต) ของบัญชี
-//    +dr(141100)            ยอดด้านเดบิตของบัญชี
-//    +cr(510390)            ยอดด้านเครดิตของบัญชี
-//    +drcr(111210-111300)   ช่วงรหัสบัญชี (รวมทุกบัญชีในช่วง)
-//    เครื่องหมาย +/- นำหน้าแต่ละพจน์ · คอลัมน์ "ยกมา" ใส่เฉพาะรหัส/ช่วง
+//  รูปแบบที่เก็บ (คั่นด้วย ,): +drcr(110101)  -crdr(110200)  +dr(..)  +cr(..)  ช่วง 110111-110112
+//    drcr = เดบิต − เครดิต · crdr = เครดิต − เดบิต · dr = ยอดเดบิต · cr = ยอดเครดิต
+//  บัญชีคุม = รวมบัญชีย่อยทั้งหมดใต้บัญชีนั้น
 // ════════════════════════════════════════════════════════════════════
 
-// ─── ประเภททำการ / ด้านยอดยกมา ─────────────────────────────────────
-window.CFW_TXN_TYPES = ['เดบิต,เครดิต', 'เดบิต', 'เครดิต'];
-window.CFW_CARRY_SIDES = ['เดบิต', 'เครดิต'];
-
-// ─── ค่าตั้งต้น (seed) — กระดาษทำการงบกระแสเงินสด มาตรฐานสหกรณ์ ──────
-window.CFW_ROWS_SEED = window.CFW_ROWS_SEED || [
-  { id: 'CFW-1',  name: 'เงินสด, เงินฝากธนาคารและสหกรณ์', debit: '+drcr(111101),+drcr(111210-111300)', credit: '+crdr(111101),+crdr(111210-111300)', carry: '111101,111210-111300' },
-  { id: 'CFW-2',  name: 'เงินลงทุน',                       debit: '+drcr(115401),+drcr(120100)',       credit: '+crdr(115401),+crdr(120100)',       carry: '115401,120100,120200' },
-  { id: 'CFW-3',  name: 'ลูกหนี้เงินกู้',                   debit: '+drcr(115100),+drcr(115200)',       credit: '+crdr(115100),+crdr(115200)',       carry: '115100,115200,131010' },
-  { id: 'CFW-4',  name: 'ลูกหนี้ระหว่างดำเนินคดี',          debit: '+drcr(115301),+drcr(131030)',       credit: '+crdr(115301),+crdr(131030)',       carry: '115301,131030' },
-  { id: 'CFW-5',  name: 'ลูกหนี้ตามคำพิพากษา',             debit: '+drcr(115302),+drcr(131040)',       credit: '+crdr(115302),+crdr(131040)',       carry: '115302,131040' },
-  { id: 'CFW-6',  name: 'ลูกหนี้ตัวแทนรอหักส่ง',           debit: '+drcr(115403)',                     credit: '+crdr(115403)',                     carry: '115403' },
-  { id: 'CFW-7',  name: 'ลูกหนี้ตัวแทนรอเรียกคืน',         debit: '+drcr(115604)',                     credit: '+crdr(115604)',                     carry: '115604' },
-  { id: 'CFW-8',  name: 'ลูกหนี้กองทุนสงเคราะห์เจ้าหน้าที่', debit: '+drcr(115402)',                   credit: '+crdr(115402)',                     carry: '115402' },
-  { id: 'CFW-9',  name: 'ดอกเบี้ยเงินให้กู้ค้างรับ',        debit: '+drcr(116100)',                     credit: '+crdr(116100)',                     carry: '116100' },
-  { id: 'CFW-10', name: 'วัสดุคงเหลือ',                     debit: '+drcr(117100)',                     credit: '+crdr(117100)',                     carry: '117100' },
-  { id: 'CFW-11', name: 'เงินทดรองจ่ายดำเนินคดี',           debit: '+drcr(191100)',                     credit: '+crdr(191100)',                     carry: '191100' },
-  { id: 'CFW-12', name: 'ที่ดินรอการจำหน่าย',              debit: '+drcr(119301)',                     credit: '+crdr(119301)',                     carry: '119301' },
-  { id: 'CFW-13', name: 'ค่าเบี้ยประกันภัยจ่ายล่วงหน้า',    debit: '+drcr(115501)',                     credit: '+crdr(115501)',                     carry: '115501' },
-  { id: 'CFW-14', name: 'ค่าใช้จ่ายจ่ายล่วงหน้า',           debit: '+drcr(115504),+drcr(115505)',       credit: '+crdr(115504),+crdr(115505)',       carry: '115504,115505,115506' },
-  { id: 'CFW-15', name: 'ดอกเบี้ยตั๋วแลกเงินค้างรับ',       debit: '+drcr(119102)',                     credit: '+crdr(119102)',                     carry: '119102' },
-  { id: 'CFW-16', name: 'ดอกเบี้ยเงินฝากธนาคารค้างรับ',     debit: '+drcr(119101)',                     credit: '+crdr(119101)',                     carry: '119101' },
-  { id: 'CFW-17', name: 'รายได้ค้างรับ',                    debit: '+drcr(119103-119110)',              credit: '+crdr(119103-119110)',              carry: '119103-119110' },
-  { id: 'CFW-18', name: 'เงินเฉลี่ยคืนคลาดเคลื่อน',         debit: '+drcr(119202)',                     credit: '+crdr(119202)',                     carry: '119202' },
-  { id: 'CFW-19', name: 'เงินปันผลคลาดเคลื่อน',             debit: '+drcr(119201)',                     credit: '+crdr(119201)',                     carry: '119201' },
-  { id: 'CFW-20', name: 'เครื่องใช้สำนักงาน',               debit: '+dr(141100)',                       credit: '+dr(510390)',                       carry: '141100' },
-  // ── หน้า 2 — หนี้สิน / ทุน / รายการปรับปรุง ──
-  { id: 'CFW-21', name: 'เงินเบิกเกินบัญชีธนาคาร',          debit: '+drcr(211100)',                     credit: '+crdr(211100)',                     carry: '211100' },
-  { id: 'CFW-22', name: 'เงินรับฝาก',                       debit: '+drcr(214000-214999)',              credit: '+crdr(214000-214999)',              carry: '214000-214999' },
-  { id: 'CFW-23', name: 'เจ้าหนี้อื่น',                     debit: '+drcr(215100)',                     credit: '+crdr(215100)',                     carry: '215100' },
-  { id: 'CFW-24', name: 'เงินกู้ยืม',                       debit: '+drcr(213100),+drcr(213200)',       credit: '+crdr(213100),+crdr(213200)',       carry: '213100,213200' },
-  { id: 'CFW-25', name: 'ค่าใช้จ่ายค้างจ่าย',              debit: '+drcr(218100)',                     credit: '+crdr(218100)',                     carry: '218100' },
-  { id: 'CFW-26', name: 'ภาษีเงินได้หัก ณ ที่จ่ายค้างจ่าย', debit: '+drcr(219707-219710)',             credit: '+crdr(219707-219710)',              carry: '219707-219710' },
-  { id: 'CFW-27', name: 'ทุนเรือนหุ้น',                     debit: '+drcr(311100)',                     credit: '+crdr(311100)',                     carry: '311100' },
-  { id: 'CFW-28', name: 'ทุนสำรอง',                         debit: '+drcr(321100)',                     credit: '+crdr(321100)',                     carry: '321100' },
-  { id: 'CFW-29', name: 'ทุนสะสมตามข้อบังคับ',              debit: '+drcr(322100-322900)',              credit: '+crdr(322100-322900)',              carry: '322100-322900' },
-  { id: 'CFW-30', name: 'กำไร (ขาดทุน) สุทธิประจำปี',        debit: '+drcr(331100)',                     credit: '+crdr(331100)',                     carry: '331100' },
+window.CFW_FN = [
+  { v: 'drcr', l: 'เดบิต − เครดิต', s: 'Dr−Cr' },
+  { v: 'crdr', l: 'เครดิต − เดบิต', s: 'Cr−Dr' },
+  { v: 'dr',   l: 'ยอดเดบิต',       s: 'Dr' },
+  { v: 'cr',   l: 'ยอดเครดิต',      s: 'Cr' },
 ];
 
-// ─── localStorage ───────────────────────────────────────────────────
-window.cfwLoad = function () {
-  try {
-    const saved = localStorage.getItem('acct_cfworksheet_v1');
-    if (saved) return JSON.parse(saved);
-  } catch (e) {}
-  return (window.CFW_ROWS_SEED || []).map(r => ({ ...r }));
+// ─── ค่าตั้งต้น — อ้างอิงรหัสในผังบัญชีของระบบ ─────────────────────────
+const _cfwRow = (id, name, code) => ({ id, name, debit: '+drcr(' + code + ')', credit: '+crdr(' + code + ')', carry: code, enabled: true });
+window.CFW_ROWS_SEED = [
+  _cfwRow('CFW-1',  'เงินสดและรายการเทียบเท่าเงินสด', '110100'),
+  _cfwRow('CFW-2',  'ลูกหนี้เงินให้กู้',                '110200'),
+  _cfwRow('CFW-3',  'ดอกเบี้ยค้างรับ',                 '110300'),
+  _cfwRow('CFW-4',  'ที่ดิน อาคารและอุปกรณ์',           '120100'),
+  _cfwRow('CFW-5',  'สินทรัพย์ไม่มีตัวตน',              '120200'),
+  _cfwRow('CFW-6',  'เงินรับฝาก',                      '210100'),
+  _cfwRow('CFW-7',  'เจ้าหนี้และค่าใช้จ่ายค้างจ่าย',      '210200'),
+  _cfwRow('CFW-8',  'หนี้สินไม่หมุนเวียน',              '220000'),
+  _cfwRow('CFW-9',  'ทุนเรือนหุ้น',                    '310000'),
+  _cfwRow('CFW-10', 'ทุนสำรอง',                        '320000'),
+  _cfwRow('CFW-11', 'ทุนสะสมตามข้อบังคับ',              '330000'),
+  _cfwRow('CFW-12', 'กำไร (ขาดทุน) สะสม',               '340000'),
+];
+
+// ─── ชุดกระดาษทำการ (ประเภททำการ) ────────────────────────────────────
+//  เดบิต,เครดิต = ชุดรวม · แยกกิจกรรม = ดำเนินงาน / กิจกรรมลงทุน / กิจกรรมจัดหาเงิน (แต่ละชุดมีรายการของตัวเอง)
+window.CFW_TXN_TYPES = ['เดบิต,เครดิต', 'แยกกิจกรรม'];
+window.CFW_SUB = { 'เดบิต,เครดิต': ['เดบิต', 'เครดิต'], 'แยกกิจกรรม': ['ดำเนินงาน', 'กิจกรรมลงทุน', 'กิจกรรมจัดหาเงิน'] };
+window.cfwSetKey = (type, sub) => type === 'แยกกิจกรรม' ? ({ 'ดำเนินงาน': 'op', 'กิจกรรมลงทุน': 'inv', 'กิจกรรมจัดหาเงิน': 'fin' })[sub] || 'op' : 'all';
+window.CFW_SET_LABEL = { all: 'เดบิต,เครดิต', op: 'แยกกิจกรรม · ดำเนินงาน', inv: 'แยกกิจกรรม · กิจกรรมลงทุน', fin: 'แยกกิจกรรม · กิจกรรมจัดหาเงิน' };
+
+// ─── ค่าตั้งต้นของแต่ละชุด (ชุดรวม = ทุกรายการ · แยกกิจกรรม = เฉพาะบัญชีของกิจกรรมนั้น) ──
+//  การจัดกลุ่มตามหลักงบกระแสเงินสดวิธีทางอ้อม — รอสหกรณ์ยืนยัน (เช่น เงินรับฝาก)
+const CFW_SET_CODES = {
+  op:  ['110200', '110300', '210100', '210200', '340000'],
+  inv: ['120100', '120200'],
+  fin: ['220000', '310000', '320000', '330000'],
 };
-window.cfwSave = function (rows) {
-  try { localStorage.setItem('acct_cfworksheet_v1', JSON.stringify(rows)); } catch (e) {}
+const _cfwSeedRows = (k) => window.CFW_ROWS_SEED
+  .filter(r => !k || k === 'all' || (CFW_SET_CODES[k] || []).includes(r.carry))
+  .map(r => ({ ...r, id: window.cfwUid() }));
+
+// ─── เก็บข้อมูล (รุ่น 4: แยกตามชุด และค่าตั้งต้นต่างกันตามกิจกรรม) ─────────
+const CFW_KEY4 = 'acct_cfworksheet_v4';
+window.cfwLoadSets = function () {
+  let s = null;
+  try { const raw = localStorage.getItem(CFW_KEY4); if (raw) s = JSON.parse(raw); } catch (e) {}
+  if (!s) {
+    s = {};
+    try { const v3 = localStorage.getItem('acct_cfworksheet_v3'); if (v3) { const o = JSON.parse(v3); if (Array.isArray(o.all)) s.all = o.all; } } catch (e) {}
+    try { if (!s.all) { const v2 = localStorage.getItem('acct_cfworksheet_v2'); if (v2) s.all = JSON.parse(v2); } } catch (e) {}
+  }
+  ['all', 'op', 'inv', 'fin'].forEach(k => { if (!Array.isArray(s[k])) s[k] = _cfwSeedRows(k); });
+  return s;
 };
+window.cfwSaveSets = function (s) { try { localStorage.setItem(CFW_KEY4, JSON.stringify(s)); } catch (e) {} };
+window.cfwSeedSet = _cfwSeedRows;
 let _cfwSeq = 0;
 window.cfwUid = () => 'CFW-' + Date.now().toString(36) + '-' + (++_cfwSeq);
 
-// ════════════════════════════════════════════════════════════════════
-//  ยอดเคลื่อนไหวบัญชี (GL movement) — จำลองแบบคงที่ (deterministic)
-//  ในระบบจริงยอดเหล่านี้อ่านจากบัญชีแยกประเภทของงวด/ปีบัญชี
-// ════════════════════════════════════════════════════════════════════
-function _cfwHash(s) {
-  let h = 2166136261;
-  s = String(s);
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
-const _cfwMoveCache = {};
-window.cfwMovement = function (code) {
-  code = String(code);
-  if (_cfwMoveCache[code]) return _cfwMoveCache[code];
-  const h = _cfwHash(code);
-  const opening = ((h % 14000) + 600) * 1000;             // 0.6 – 14.6 ลบ.
-  const dr = (((h >> 5) % 9000) + 200) * 1000;            // 0.2 – 9.2 ลบ.
-  const cr = Math.round(dr * (0.35 + (((h >> 9) % 60) / 100)));  // 35–95% ของ dr
-  const m = { opening, dr, cr };
-  _cfwMoveCache[code] = m;
-  return m;
+// ─── ผังบัญชี ──────────────────────────────────────────────────────
+window.cfwAccounts = function () {
+  return (window.coaFlatAccounts ? window.coaFlatAccounts() : []).filter(a => a.enabled !== false && /^\d+$/.test(String(a.code)));
+};
+window.cfwAcctName = function (arg) {
+  arg = String(arg || '');
+  if (arg.includes('-')) { const [a, b] = arg.split('-'); return 'ช่วงรหัส ' + a + ' – ' + b; }
+  const a = window.cfwAccounts().find(x => String(x.code) === arg);
+  return a ? a.name : '';
+};
+// รหัสลงรายการที่อยู่ใต้ arg (รหัสเดี่ยว · บัญชีคุม = ทุกบัญชีย่อย · ช่วงรหัส)
+window.cfwCodesInArg = function (arg) {
+  arg = String(arg).replace(/\s/g, '');
+  const accts = window.cfwAccounts();
+  if (arg.includes('-')) {
+    const [lo, hi] = arg.split('-').map(Number);
+    return accts.filter(a => a.kind !== 'control' && Number(a.code) >= lo && Number(a.code) <= hi).map(a => String(a.code));
+  }
+  const tree = (window.coaLoadTree ? window.coaLoadTree(window.COA_CURRENT_YEAR) : null) || window.COA_SEED || [];
+  let hit = null;
+  const find = (ns) => (ns || []).forEach(n => { if (hit) return; if (String(n.code) === arg) hit = n; else find(n.children); });
+  find(tree);
+  if (!hit) return [arg];
+  const out = [];
+  const walk = (n) => { if (!(n.children || []).length) out.push(String(n.code)); (n.children || []).forEach(walk); };
+  walk(hit);
+  return out.length ? out : [arg];
+};
+window.cfwArgValid = function (arg) {
+  arg = String(arg || '').replace(/\s/g, '');
+  if (!/^\d+(-\d+)?$/.test(arg)) return false;
+  if (arg.includes('-')) { const [a, b] = arg.split('-').map(Number); return a <= b; }
+  return window.cfwAccounts().some(a => String(a.code) === arg);
 };
 
-// รหัสบัญชีที่ลงรายการได้ทั้งหมด (สำหรับขยายช่วงรหัส)
-window.cfwAllCodes = function () {
-  const all = window.coaFlatAccounts ? window.coaFlatAccounts() : [];
-  return all.filter(a => a.kind === 'posting' && /^\d+$/.test(String(a.code))).map(a => String(a.code));
+// ─── ตรวจแถว (ตอนบันทึก) → { name, debit, credit, carry } ข้อความผิดของแต่ละช่อง ──
+window.cfwRowErrors = function (row) {
+  const e = {};
+  const fCheck = (col, label) => {
+    const raw = String(row[col] || '').trim(); if (!raw) return;
+    for (const t of window.cfwParseTerms(raw)) {
+      if (t.bad) { e[col] = label + ': รูปแบบสูตรไม่ถูกต้อง “' + t.raw + '”'; return; }
+      if (!window.cfwArgValid(t.arg)) { e[col] = label + ': ไม่พบรหัสบัญชี ' + t.arg + ' ในผังบัญชี'; return; }
+    }
+  };
+  if (!String(row.name || '').trim()) e.name = 'ยังไม่ได้ระบุชื่อบัญชี';
+  fCheck('debit', 'เดบิต'); fCheck('credit', 'เครดิต');
+  for (const a of window.cfwSplitCarry(row.carry)) {
+    if (!window.cfwArgValid(a)) { e.carry = 'ยกมา: ' + (/^\d+(-\d+)?$/.test(a) ? 'ไม่พบรหัสบัญชี ' + a + ' ในผังบัญชี' : 'รูปแบบรหัสไม่ถูกต้อง “' + a + '”'); break; }
+  }
+  return e;
 };
+window.cfwRowBlank = (r) => !String(r.name || '').trim() && !String(r.debit || '').trim() && !String(r.credit || '').trim() && !String(r.carry || '').trim();
 
-// ════════════════════════════════════════════════════════════════════
-//  ตัวแปลสูตร (parser) + ตัวประมวลผล (evaluator)
-// ════════════════════════════════════════════════════════════════════
+// ─── แปลง สูตร ⇄ รายการองค์ประกอบ ──────────────────────────────────
 window.cfwParseTerms = function (formula) {
   if (!formula) return [];
   return String(formula).split(',').map(t => t.trim()).filter(Boolean).map(t => {
@@ -108,80 +134,42 @@ window.cfwParseTerms = function (formula) {
     return { sign: m[1] === '-' ? -1 : 1, fn: m[2].toLowerCase(), arg: m[3].replace(/\s/g, ''), raw: t };
   });
 };
+window.cfwJoinTerms = (terms) => (terms || []).map(t => (t.sign < 0 ? '-' : '+') + t.fn + '(' + t.arg + ')').join(',');
+window.cfwSplitCarry = (s) => String(s || '').split(',').map(x => x.replace(/\s/g, '')).filter(Boolean);
 
-// ขยาย argument (รหัสเดี่ยว หรือช่วง) เป็นรายการรหัสบัญชี
-window.cfwCodesInArg = function (arg) {
-  arg = String(arg).replace(/\s/g, '');
-  if (arg.includes('-')) {
-    const [lo, hi] = arg.split('-');
-    const L = Number(lo), H = Number(hi);
-    const found = window.cfwAllCodes().filter(c => { const n = Number(c); return n >= L && n <= H; });
-    return found.length ? found : [lo, hi];   // ไม่พบในผังบัญชี → ใช้ปลายช่วง
-  }
-  return [arg];
-};
-
-function _cfwEvalTerm(term) {
-  if (term.bad) return 0;
-  let dr = 0, cr = 0;
-  window.cfwCodesInArg(term.arg).forEach(c => { const m = window.cfwMovement(c); dr += m.dr; cr += m.cr; });
-  let v = 0;
-  if (term.fn === 'drcr') v = dr - cr;
-  else if (term.fn === 'crdr') v = cr - dr;
-  else if (term.fn === 'dr') v = dr;
-  else v = cr;
-  return term.sign * v;
+// ─── ยอดจริง: ยอดยกมาต้นปี + รายการบัญชีที่ผ่านรายการแล้ว ───────────────
+let _cfwBal = null;
+window.cfwResetBalances = () => { _cfwBal = null; };
+function _cfwBalances() {
+  if (_cfwBal) return _cfwBal;
+  const move = {}, open = {};
+  (window.jvLoad ? window.jvLoad() : []).filter(v => v.status === 'posted').forEach(v => (v.lines || []).forEach(l => {
+    const k = String(l.acct || ''); if (!k) return;
+    const m = move[k] || (move[k] = { dr: 0, cr: 0 });
+    m.dr += Number(l.dr || 0); m.cr += Number(l.cr || 0);
+  }));
+  (window.obBuildRows ? window.obBuildRows() : []).forEach(r => { open[String(r.code)] = Number(r.closeDr || 0) - Number(r.closeCr || 0); });
+  _cfwBal = { move, open };
+  return _cfwBal;
 }
-window.cfwEvalFormula = function (f) {
-  return window.cfwParseTerms(f).reduce((s, t) => s + _cfwEvalTerm(t), 0);
+window.cfwEvalTerm = function (term) {
+  if (!term || term.bad) return 0;
+  const b = _cfwBalances();
+  let dr = 0, cr = 0;
+  window.cfwCodesInArg(term.arg).forEach(c => { const m = b.move[c]; if (m) { dr += m.dr; cr += m.cr; } });
+  const v = term.fn === 'drcr' ? dr - cr : term.fn === 'crdr' ? cr - dr : term.fn === 'dr' ? dr : cr;
+  return (term.sign < 0 ? -1 : 1) * v;
 };
-window.cfwEvalOpening = function (str) {
-  if (!str) return 0;
-  let sum = 0;
-  String(str).split(',').map(s => s.trim()).filter(Boolean).forEach(a => {
-    window.cfwCodesInArg(a).forEach(c => { sum += window.cfwMovement(c).opening; });
-  });
-  return sum;
+window.cfwEvalFormula = (f) => window.cfwParseTerms(f).reduce((s, t) => s + window.cfwEvalTerm(t), 0);
+window.cfwEvalOpeningArg = function (arg) {
+  const b = _cfwBalances();
+  return window.cfwCodesInArg(arg).reduce((s, c) => s + (b.open[c] || 0), 0);
 };
-
-// คำนวณค่าของแถว → { opening, debit, credit, change, ending }
+window.cfwEvalOpening = (str) => window.cfwSplitCarry(str).reduce((s, a) => s + window.cfwEvalOpeningArg(a), 0);
 window.cfwComputeRow = function (row) {
   const debit = window.cfwEvalFormula(row.debit);
   const credit = window.cfwEvalFormula(row.credit);
   const opening = window.cfwEvalOpening(row.carry);
   const change = debit - credit;
   return { opening, debit, credit, change, ending: opening + change };
-};
-
-// ── สร้างสูตร เดบิต/เครดิต จากรหัสบัญชี "ยกมา" ตามประเภททำการ ──
-window.cfwDerive = function (carry, txnType) {
-  const terms = String(carry || '').split(',').map(s => s.trim()).filter(Boolean);
-  const mk = (fn) => terms.map(t => '+' + fn + '(' + t + ')').join(',');
-  if (!terms.length) return { debit: null, credit: null };
-  if (txnType === 'เดบิต')  return { debit: mk('dr'),   credit: null };
-  if (txnType === 'เครดิต') return { debit: null,        credit: mk('cr') };
-  return { debit: mk('drcr'), credit: mk('crdr') };   // เดบิต,เครดิต
-};
-
-// ── ตรวจสอบสูตรของแถว → รายการปัญหา (issues) ──
-window.cfwValidateRow = function (row) {
-  const issues = [];
-  const coa = new Set(window.cfwAllCodes());
-  const checkCol = (col, label) => {
-    const raw = row[col];
-    if (raw == null || String(raw).trim() === '') return;
-    window.cfwParseTerms(raw).forEach(t => {
-      if (t.bad) { issues.push(`${label}: รูปแบบสูตรไม่ถูกต้อง “${t.raw}”`); return; }
-      if (!t.arg.includes('-') && !coa.has(t.arg))
-        issues.push(`${label}: ไม่พบรหัสบัญชี ${t.arg} ในผังบัญชี`);
-    });
-  };
-  checkCol('debit', 'เดบิต');
-  checkCol('credit', 'เครดิต');
-  String(row.carry || '').split(',').map(s => s.trim()).filter(Boolean).forEach(a => {
-    a = a.replace(/\s/g, '');
-    if (!/^[0-9]+(-[0-9]+)?$/.test(a)) issues.push(`ยกมา: รูปแบบรหัสไม่ถูกต้อง “${a}”`);
-    else if (!a.includes('-') && !coa.has(a)) issues.push(`ยกมา: ไม่พบรหัสบัญชี ${a} ในผังบัญชี`);
-  });
-  return issues;
 };

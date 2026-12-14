@@ -46,6 +46,10 @@ const Icon = ({ name, size = 16 }) => {
     column: "M3 3h3v10H3zM10 3h3v10h-3z",
     refresh: "M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3",
     barcode: "M2.5 4v8M4.5 4v8M6 4v8M8 4v8M10 4v8M11.5 4v8M13.5 4v8",
+    // แบบ Ant Design QrcodeOutlined — กรอบ finder 3 มุม + จุดข้อมูล
+    qrcode: "M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM4 4h1v1H4zM11 4h1v1h-1zM4 11h1v1H4zM9.5 9.5h1.5v1.5H9.5zM12 9.5h1.5M12 12h1.5v1.5M9.5 12.5v1",
+    // แบบ Ant Design ScanOutlined — กรอบมุมสแกน + เส้นสแกน
+    scan: "M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3M2.5 8h11",
     lock: "M4.5 7V5a3.5 3.5 0 0 1 7 0v2M3.5 7h9v6.5h-9zM8 9.5v2",
     unlock: "M4.5 7V5a3.5 3.5 0 0 1 6.9-.8M3.5 7h9v6.5h-9zM8 9.5v2",
     wallet: "M2.5 4.5h11v8h-11zM2.5 7h11M11 9.5h1.5",
@@ -195,23 +199,20 @@ const NAV_SYSTEMS = [
         { id: 'dp-md-salary',      label: 'ฝากเงินเดือนเจ้าหน้าที่', route: { view: 'deposit', page: 'md-salary' } },
         { id: 'dp-md-dividend',    label: 'ฝากปันผล', route: { view: 'deposit', page: 'md-dividend' } },
         { id: 'dp-md-meeting',     label: 'ฝากโอนเบี้ยประชุมและเลือกตั้ง', route: { view: 'deposit', page: 'md-meeting' } },
-        { id: 'dp-proc-open',      label: 'ประมวลผลเปิดบัญชีเงินฝาก', route: { view: 'deposit', page: 'proc-open' } },
+        { id: 'dp-md-loan',        label: 'ฝากเงินกู้', route: { view: 'deposit', page: 'md-loan' } },
       ] },
       { id: 'dp-other', label: 'งานอื่นๆ', children: [
         { id: 'dp-poontawee', label: 'ประมวลผลตัดหุ้นพูนทวี', route: { view: 'deposit', page: 'poontawee' } },
         { id: 'dp-tax-pnd2', label: 'ข้อมูลภาษีส่งสรรพากร (ภ.ง.ด.2)', route: { view: 'deposit', page: 'pnd2' } },
         { id: 'dp-default', label: 'ประมวลผิดนัดการฝาก', route: { view: 'deposit', page: 'default-process' } },
         { id: 'dp-cutoff',  label: 'ประมวลผลตัดยอดเงินฝาก', route: { view: 'deposit', page: 'cutoff' } },
+        { id: 'dp-proc-open',      label: 'ประมวลผลเปิดบัญชีเงินฝาก', route: { view: 'deposit', page: 'proc-open' } },
       ] },
-    ] },
-    { kind: 'work', label: 'ฝากหลายประเภท', items: [
-      { id: 'dp-md-loan',        label: 'ฝากเงินกู้', route: { view: 'deposit', page: 'md-loan' } },
     ] },
     { kind: 'work', label: '', items: [
       { id: 'dp-int-group', label: 'ดอกเบี้ย', children: [
         { id: 'dp-int-accrued-calc', label: 'คำนวณดอกเบี้ยค้าง', route: { view: 'deposit', page: 'interest-accrued-calc' } },
         { id: 'dp-int-pay',     label: 'จ่ายดอกเบี้ย', route: { view: 'deposit', page: 'interest-pay' } },
-        { id: 'dp-rate-change', label: 'เปลี่ยนแปลงอัตราดอกเบี้ย', route: { view: 'deposit', page: 'rate-change' } },
         { id: 'dp-int-proj', label: 'ประมาณการดอกเบี้ย', route: { view: 'deposit', page: 'interest-projection' } },
         { id: 'dp-int-advance', label: 'ประมาณการจ่ายดอกเบี้ยล่วงหน้า', route: { view: 'deposit', page: 'interest-advance' } },
       ] },
@@ -258,7 +259,7 @@ const NAV_SYSTEMS = [
   { id: 'process', icon: 'receipt', label: 'ประมวลผลและจัดเก็บ', groups: [
     { kind: 'work', items: [
       { id: 'pc-credit-group', label: 'สินเชื่อ', children: [
-        { id: 'pc-cd-ban', label: 'ห้ามกู้', route: { view: 'loan', page: 'ban' } },
+        { id: 'pc-cd-ban', label: 'ห้ามกู้', route: { view: 'loan', page: 'ban' } }, // คืนกลับเมนูประมวลผลตามต้นทาง (2026-12-11 · ระบบสินเชื่อไม่มีเมนูนี้)
         { id: 'pc-cd-legal-status', label: 'เปลี่ยนแปลงสถานะทางกฎหมาย', route: { view: 'process', page: 'legal-status' } },
         { id: 'pc-cd-contract-change', label: 'ปรับปรุงรายละเอียดสัญญา', route: { view: 'process', page: 'collateral-change' } },
         { id: 'pc-cd-accrued-int', label: 'ปรับยอดดอกเบี้ยสะสม', route: { view: 'process', page: 'accrued-interest-adjust' } },
@@ -267,6 +268,15 @@ const NAV_SYSTEMS = [
         { id: 'pc-cd-collect-stop', label: 'ใบคำขอหยุดเก็บหนี้', route: { view: 'process', page: 'collect-stop' } },
         { id: 'pc-cd-inst-change-req', label: 'ใบคำขอเปลี่ยนแปลงงวดชำระ', route: { view: 'process', page: 'inst-change-req' } },
         { id: 'pc-cd-inst-approve', label: 'อนุมัติเปลี่ยนแปลงงวดชำระ', route: { view: 'process', page: 'inst-approve' } },
+        // ── หน้าใหม่ (ต้นแบบ · เพิ่ม 2026-11-19 · ทางเข้าชั่วคราวเฉพาะต้นแบบ) ──
+        { id: 'pc-cd-deduct-entry', label: 'หักเงินฝากชำระหนี้ — บันทึกรายการ', route: { view: 'process', page: 'deposit-deduct-entry' } },
+        { id: 'pc-cd-deduct-approve', label: 'หักเงินฝากชำระหนี้ — อนุมัติ', route: { view: 'process', page: 'deposit-deduct-approve' } },
+        { id: 'pc-cd-interest-refund', label: 'รายการคืนดอกเบี้ย/ส่วนต่าง', route: { view: 'process', page: 'interest-refund-list' } },
+        { id: 'pc-cd-special-excess', label: 'ส่วนเกินอ้างอิงของรายการชำระพิเศษ', route: { view: 'process', page: 'special-pay-excess' } },
+        { id: 'pc-cd-default-count', label: 'รายงานจำนวนครั้งผิดนัดต่อสมาชิก', route: { view: 'process', page: 'default-count-report' } },
+        { id: 'pc-cd-default-cancel', label: 'ยกเลิกเหตุการณ์ผิดนัด', route: { view: 'process', page: 'default-event-cancel' } },
+        { id: 'pc-cd-back-assess', label: 'รายชื่อเกิน N จากการประเมินย้อนหลัง', route: { view: 'process', page: 'back-assess-over-n' } },
+        { id: 'pc-cd-restructure-cancel', label: 'บันทึก/เพิกถอนการยกเลิกการปรับโครงสร้างหนี้', route: { view: 'process', page: 'restructure-cancel' } },
       ] },
       { id: 'pc-close-group', label: 'ประมวลผล', children: [
         { id: 'pc-cl-day', label: 'ปิดงานประจำวัน', route: { view: 'process', page: 'day-close-run' } },
@@ -280,11 +290,18 @@ const NAV_SYSTEMS = [
         { id: 'pc-cl-year-debt', label: 'ประมวลผลปิดสิ้นปี (หนี้)', route: { view: 'process', page: 'year-close-debt' } },
         { id: 'pc-cl-year-share', label: 'ประมวลผลปิดสิ้นปี (หุ้น)', route: { view: 'process', page: 'year-close-share' } },
         { id: 'pc-cl-meeting-fee', label: 'ค่าเบี้ยประชุมค้างจ่าย', route: { view: 'process', page: 'meeting-fee' } },
+        // ── หน้าใหม่ (ต้นแบบ · เพิ่ม 2026-11-19 · ทางเข้าชั่วคราวเฉพาะต้นแบบ) ──
+        { id: 'pc-cl-legacy-review', label: 'คิวตรวจแถวย้ายข้อมูลระบบเดิม', route: { view: 'process', page: 'legacy-row-review' } },
+        { id: 'pc-cl-loan-submit-queue', label: 'คิวส่งสินเชื่อ', route: { view: 'process', page: 'loan-submit-queue' } },
       ] },
       { id: 'pc-dividend-group', label: 'ปันผล–เฉลี่ยคืน', children: [
         { id: 'pc-dv-estimate', label: 'ประมาณปันผล', route: { view: 'process', page: 'dividend-estimate' } },
         { id: 'pc-dv-process', label: 'ประมวลปันผล', route: { view: 'process', page: 'dividend-process' } },
         { id: 'pc-dv-key', label: 'ประมวลตั้งค่าคีย์ปันผลเฉลี่ยคืน', route: { view: 'process', page: 'dividend-key-setup' } },
+        // ── หน้าใหม่ (ต้นแบบ · เพิ่ม 2026-11-19 · ทางเข้าชั่วคราวเฉพาะต้นแบบ) ──
+        { id: 'pc-dv-member-result', label: 'ผลปันผล/เงินเฉลี่ยคืนรายสมาชิก', route: { view: 'process', page: 'dividend-member-result' } },
+        { id: 'pc-dv-diff-report', label: 'รายงานผลต่าง R1/R2', route: { view: 'process', page: 'dividend-diff-report' } },
+        { id: 'pc-dv-hold-release', label: 'ปลดการกันยอดจ่ายปันผล/เฉลี่ยคืน', route: { view: 'process', page: 'dividend-hold-release' } },
       ] },
       { id: 'pc-cancel-group', label: 'ยกเลิก', children: [
         { id: 'pc-cx-share-withdraw', label: 'ยกเลิกถอนหุ้น', route: { view: 'process', page: 'cancel-share-withdraw' } },
@@ -292,6 +309,7 @@ const NAV_SYSTEMS = [
         { id: 'pc-cx-monthly-receipt', label: 'ยกเลิกใบเสร็จรับเงินรายเดือน', route: { view: 'process', page: 'cancel-monthly-receipt' } },
         { id: 'pc-cx-receipt-return', label: 'ยกเลิกคืนใบเสร็จ', route: { view: 'process', page: 'cancel-receipt-return' } },
         { id: 'pc-cx-loan-payout', label: 'ยกเลิกการจ่ายเงินกู้', route: { view: 'process', page: 'cancel-loan-payout' } },
+        { id: 'pc-cx-resign', label: 'ยกเลิกการลาออก', route: { view: 'process', page: 'cancel-resign' } }, // เพิ่มทางเข้า 2026-11-18 (หน้ามีอยู่แล้วในระบบสินเชื่อ)
         { id: 'pc-cx-special-order', label: 'ยกเลิกใบสั่งชำระพิเศษ', route: { view: 'loan', page: 'cancel-special-order' } },
         { id: 'pc-cx-special-pay', label: 'ยกเลิกชำระพิเศษ', route: { view: 'loan', page: 'cancel-special-pay' } },
       ] },
@@ -304,6 +322,8 @@ const NAV_SYSTEMS = [
         { id: 'pc-mb-share-change-form', label: 'ใบเปลี่ยนแปลงค่าหุ้น', route: { view: 'process', page: 'share-change-form' } },
         { id: 'pc-mb-share-partial', label: 'ถอนหุ้นบางส่วน', route: { view: 'process', page: 'share-partial-withdraw' } },
         { id: 'pc-mb-share-refund', label: 'คืนค่าหุ้น', route: { view: 'process', page: 'share-refund-pay' } },
+        { id: 'pc-mb-member-status', label: 'แจ้งเปลี่ยนสถานะ', route: { view: 'process', page: 'member-status' } }, // เพิ่มทางเข้า 2026-11-18 · แก้ 2026-11-19 ให้เปิดใต้ #process/ (ตัวหน้าเดียวกับปุ่ม "แจ้งเปลี่ยนสถานะ" ของระบบงานทะเบียนและติดตามหนี้)
+        { id: 'pc-mb-cremation', label: 'สมาชิก สสอร. / สส.ชสอ.', route: { view: 'process', page: 'cremation-members' } }, // เพิ่มทางเข้า 2026-11-18 · แก้ 2026-11-19 ให้เปิดใต้ #process/ (ตัวหน้าเดียวกับในระบบขอสินไหม)
       ] },
       { id: 'pc-monthly-group', label: 'รายเดือน', children: [
         { id: 'pc-mo-member-payout', label: 'จ่ายเงินให้สมาชิก', route: { view: 'process', page: 'member-payout' } },
@@ -313,6 +333,8 @@ const NAV_SYSTEMS = [
         { id: 'pc-mo-other', label: 'รายการเรียกเก็บอื่น ๆ', route: { view: 'process', page: 'collect-other' } },
         { id: 'pc-mo-cutoff-disk', label: 'ตัดยอดเรียกเก็บจากแผ่น', route: { view: 'process', page: 'collect-cutoff-disk' } },
         { id: 'pc-mo-receipt-return', label: 'คืนใบเสร็จ', route: { view: 'process', page: 'receipt-return' } },
+        // ── หน้าใหม่ (ต้นแบบ · เพิ่ม 2026-11-19 · ทางเข้าชั่วคราวเฉพาะต้นแบบ) ──
+        { id: 'pc-mo-review-queue', label: 'คิวตรวจใบเรียกเก็บ', route: { view: 'process', page: 'collect-review-queue' } },
       ] },
       { id: 'pc-tax-cert', label: 'ส่งข้อมูลหนังสือรับรองดอกเบี้ยให้สรรพากร', route: { view: 'process', page: 'tax-cert' } },
     ] },
@@ -325,9 +347,17 @@ const NAV_SYSTEMS = [
         { id: 'pc-cd-agent-affil', label: 'กำหนดสังกัดลูกหนี้ตัวแทน', route: { view: 'process', page: 'agent-affil' } },
         { id: 'pc-cfg-share', label: 'ข้อกำหนดประเภทหุ้น', route: { view: 'process', page: 'share-terms' } },
         { id: 'pc-cfg-approval', label: 'กำหนดระดับการอนุมัติ', route: { view: 'process', page: 'approval-level' } },
+        // ── หน้าใหม่ (ต้นแบบ · เพิ่ม 2026-11-19 · ทางเข้าชั่วคราวเฉพาะต้นแบบ) ──
+        { id: 'pc-cfg-setting-registry', label: 'ทะเบียนค่าตั้ง', route: { view: 'process', page: 'setting-registry' } },
+        { id: 'pc-cfg-deposit-consent', label: 'ธงความยินยอมให้หักเงินฝาก รายประเภท/แบบสัญญา', route: { view: 'process', page: 'deposit-consent-flag' } },
+        // ข้อเสนอการออกแบบ 4 หน้า (รอทีมออกแบบทบทวน) — โค้ดอยู่ที่ src/482-process_const_proposal.js
+        { id: 'pc-cfg-entryfee', label: 'อัตราค่าธรรมเนียมแรกเข้า', route: { view: 'process', page: 'const-entry-fee' } },
+        { id: 'pc-cfg-debtorclass', label: 'เกณฑ์จัดชั้นลูกหนี้', route: { view: 'process', page: 'const-debtor-class' } },
+        { id: 'pc-cfg-cancellevel', label: 'สิทธิ์ผู้ยกเลิกรายการ', route: { view: 'process', page: 'const-cancel-level' } },
+        { id: 'pc-cfg-closestep', label: 'ทะเบียนขั้นปิดงาน', route: { view: 'process', page: 'const-close-step' } },
       ] },
       { id: 'pc-const-item-group', label: 'ค่าคงที่ประเภทรายการ', children: [
-        { id: 'pc-ci-keep', label: 'ประเภทคู่บัญชี (Keep)', route: { view: 'process', page: 'const-keep' } },
+        // [ซ่อนไว้ — เก็บไว้ใช้ภายหลัง · 2026-11-18 ตามผลตัดสินถอดเมนู Keep ออกจากชุดส่ง Dev] { id: 'pc-ci-keep', label: 'ประเภทคู่บัญชี (Keep)', route: { view: 'process', page: 'const-keep' } },
         { id: 'pc-ci-keepitem', label: 'รหัสรายการ (KeepItem)', route: { view: 'process', page: 'const-keepitem' } },
       ] },
       { id: 'pc-const-member-group', label: 'ค่าคงที่ระบบสมาชิก', children: [
@@ -373,21 +403,10 @@ const NAV_SYSTEMS = [
         { id: 'fn-rc-fin', label: 'ใบเสร็จการเงิน', route: { view: 'finance', page: 'receipt-fin' } },
         { id: 'fn-rc-wht', label: 'ใบหักภาษี ณ ที่จ่าย', route: { view: 'finance', page: 'receipt-wht' } },
         { id: 'fn-rc-status', label: 'ใบสถานะการเงิน', route: { view: 'finance', page: 'receipt-status' } },
-        { id: 'fn-rc-history', label: 'ปริ้นใบเสร็จย้อนหลัง', route: { view: 'finance', page: 'receipt-history' } },
       ] },
-      { id: 'fn-cheque-issue', label: 'ออกเช็ค', children: [
-        { id: 'fn-chq-unified', label: 'ออกเช็ค (รวมทุกรูปแบบ)', route: { view: 'finance', page: 'chq-unified' } },
-        { id: 'fn-chq-multi-slip-cbt', label: 'ออกเช็ค 1 ใบ จากหลาย Slip cbt', route: { view: 'finance', page: 'chq-multi-slip-cbt' } },
-        { id: 'fn-chq-multi-slip', label: 'ออกเช็ค 1 ใบ จากหลาย Slip', route: { view: 'finance', page: 'chq-multi-slip' } },
-        { id: 'fn-chq-many-from-slip', label: 'ออกเช็คหลายใบ จาก 1 Slip', route: { view: 'finance', page: 'chq-many-from-slip' } },
-        { id: 'fn-chq-loan', label: 'ออกเช็คเงินกู้', route: { view: 'finance', page: 'chq-loan' } },
-        { id: 'fn-chq-deposit', label: 'ออกเช็คเงินฝาก', route: { view: 'finance', page: 'chq-deposit' } },
-        { id: 'fn-chq-split', label: '1 Slip แตกเช็คหลายใบ', route: { view: 'finance', page: 'chq-split' } },
-      ] },
+      { id: 'fn-chq-issue-print', label: 'ออกเช็ค & พิมพ์เช็ค', route: { view: 'finance', page: 'chq-issue-print' } },
       { id: 'fn-cheque-manage', label: 'จัดการเช็ค', children: [
-        { id: 'iv-cheque-book', label: 'นำเข้าเล่มเช็ค', route: { view: 'invest', page: 'cheque-book' } },
-        { id: 'fn-chq-print', label: 'พิมพ์เช็ค', route: { view: 'finance', page: 'chq-print' } },
-        { id: 'iv-cheque-pay', label: 'จ่ายเงินด้วยเช็ค', route: { view: 'invest', page: 'cheque-pay' } },
+        { id: 'iv-cheque-book', label: 'ลงรับเล่มเช็ค', route: { view: 'invest', page: 'cheque-book' } },
         { id: 'fn-chq-cancel', label: 'ยกเลิกเช็ค', route: { view: 'finance', page: 'chq-cancel' } },
         { id: 'fn-chq-cancel-remit', label: 'ยกเลิกนำส่งเช็ค', route: { view: 'finance', page: 'chq-cancel-remit' } },
         { id: 'fn-chq-status', label: 'เปลี่ยนสถานะเช็ค', route: { view: 'finance', page: 'chq-status' } },
@@ -395,14 +414,44 @@ const NAV_SYSTEMS = [
       { id: 'fn-bank-mo-group', label: 'ธนาคาร / ธนาณัติ', children: [
         { id: 'fn-bank-txn', label: 'บันทึกทำรายการธนาคาร', route: { view: 'finance', page: 'bank-txn' } },
         { id: 'iv-bank-file', label: 'สร้างไฟล์โอนธนาคาร', route: { view: 'invest', page: 'bank-file' } },
-        { id: 'fn-money-order', label: 'ธนาณัติ', route: { view: 'finance', page: 'money-order' } },
         { id: 'fn-mo-receive', label: 'ลงรับธนาณัติ', route: { view: 'finance', page: 'mo-receive' } },
+        { id: 'fn-money-order', label: 'ธนาณัติ', route: { view: 'finance', page: 'money-order' } },
       ] },
       { id: 'iv-agent-remit', label: 'บันทึกเงินจากตัวแทน', route: { view: 'invest', page: 'agent-remit' } },
     ] },
     { kind: 'report', label: '', items: [
       { id: 'fn-rpt-group', label: 'รายงาน', children: [
-        { id: 'iv-rpt-cashflow', label: 'รายงานกระแสเงินสด' },
+        { id: 'fn-rpt-finance', label: 'รายงานการเงิน', children: [
+          { id: 'fn-rpt-fin-sp-notice', label: 'ใบแจ้งการชำระหนี้ - หุ้นพิเศษ', route: { view: 'finance', page: 'rpt-sp-debt-notice' } },
+          { id: 'fn-rpt-fin-chq-no', label: 'รายงานทะเบียนการจ่ายเช็ค[new] ค้นหาจากเลขเช็ค', route: { view: 'finance', page: 'rpt-chq-by-no' } },
+          { id: 'fn-rpt-fin-chq-bank', label: 'รายงานทะเบียนการจ่ายเช็ค[new]แยกธนาคาร', route: { view: 'finance', page: 'rpt-chq-by-bank' } },
+          { id: 'fn-rpt-fin-rcv-pay', label: 'รายงานการรับ จ่ายเงิน', route: { view: 'finance', page: 'rpt-receive-pay' } },
+          { id: 'fn-rpt-fin-bank-bal', label: 'รายงานธนาคารคงเหลือ', route: { view: 'finance', page: 'rpt-bank-balance' } },
+          { id: 'fn-rpt-fin-chq-reg', label: 'รายงานทะเบียนการจ่ายเช็ค', route: { view: 'finance', page: 'rpt-chq-register' } },
+          { id: 'fn-rpt-fin-tax', label: 'รายงานภาษีส่งสรรพากร', route: { view: 'finance', page: 'rpt-tax' } },
+          { id: 'fn-rpt-fin-tax-sum', label: 'รายงานภาษีส่งสรรพากร แบบรวม', route: { view: 'finance', page: 'rpt-tax-summary' } },
+          { id: 'fn-rpt-fin-cash', label: 'รายงานสถานะเงินสด', route: { view: 'finance', page: 'rpt-cash-status' } },
+          { id: 'fn-rpt-fin-chq-send', label: 'รายงานนำเช็คส่งธนาคาร', route: { view: 'finance', page: 'rpt-chq-to-bank' } },
+          { id: 'fn-rpt-fin-bank-pass', label: 'รายงานผ่านรายการธนาคาร', route: { view: 'finance', page: 'rpt-bank-pass' } },
+          { id: 'fn-rpt-fin-cash-wd', label: 'รายงานเบิกจ่ายเงินสด', route: { view: 'finance', page: 'rpt-cash-withdraw' } },
+          { id: 'fn-rpt-fin-mo-rcv', label: 'รายงานลงรับธนาณัติ', route: { view: 'finance', page: 'rpt-mo-receive' } },
+          { id: 'fn-rpt-fin-mo-cancel', label: 'รายงานยกเลิกธนาณัติ', route: { view: 'finance', page: 'rpt-mo-cancel' } },
+          { id: 'fn-rpt-fin-mo-cash', label: 'รายงานการขึ้นเงิน/ยกเลิกขึ้นเงินธนาณัติ', route: { view: 'finance', page: 'rpt-mo-cash' } },
+          { id: 'fn-rpt-fin-mo-use', label: 'รายงานการเรียกใช้ธนาณัติ', route: { view: 'finance', page: 'rpt-mo-use' } },
+          { id: 'fn-rpt-fin-rp-detail', label: 'รายงานการรายการรับ-จ่ายการเงิน รายละเอียด', route: { view: 'finance', page: 'rpt-rp-detail' } },
+          { id: 'fn-rpt-fin-rp-agent', label: 'รายงานรายการรับ-จ่าย เฉพาะลูกหนี้ตัวแทน', route: { view: 'finance', page: 'rpt-rp-agent' } },
+          { id: 'fn-rpt-fin-rp-trf', label: 'รายงานรายการรับ-จ่าย โอนธนาคารและเช็ค', route: { view: 'finance', page: 'rpt-rp-transfer' } },
+          { id: 'fn-rpt-fin-chq-clear', label: 'รายงานการผ่านรายการของ CHQ', route: { view: 'finance', page: 'rpt-chq-clearing' } },
+          { id: 'fn-rpt-fin-chq-pend', label: 'รายงานการ รอตัดของ CHQ', route: { view: 'finance', page: 'rpt-chq-pending' } },
+          { id: 'fn-rpt-fin-chq-book', label: 'รายงานทะเบียนคุมเช็ค', route: { view: 'finance', page: 'rpt-chq-book' } },
+          { id: 'fn-rpt-fin-chq-remain', label: 'สรุปจำนวนเช็คคงเหลือที่ยังไม่ได้ใช้งาน', route: { view: 'finance', page: 'rpt-chq-remain' } },
+          { id: 'fn-rpt-fin-dep-letter', label: 'รายงาน -นำเงินเข้าบัญชีสมาชิกสหกรณ์', route: { view: 'finance', page: 'rpt-member-deposit-letter' } },
+          { id: 'fn-rpt-fin-agm-acct', label: 'รายงาน ลงทะเบียนเลขที่บัญชีสมาชิกรับเงินประชุมใหญ่', route: { view: 'finance', page: 'rpt-agm-account' } },
+          { id: 'fn-rpt-fin-excel', label: 'ฐานข้อมูล Excel', route: { view: 'finance', page: 'rpt-excel-db' } },
+        ] },
+        { id: 'fn-rpt-daily', label: 'รายงานการเงิน (ประจำวัน)' },
+        { id: 'fn-rpt-monthly', label: 'รายงานการเงิน (ประจำเดือน)' },
+        { id: 'fn-rpt-atm-other', label: 'รายงานการเงิน (ATM - อื่นๆ)' },
       ] },
     ] },
     { kind: 'config', items: [
@@ -414,6 +463,7 @@ const NAV_SYSTEMS = [
       { id: 'dp-cs-expgroup', label: 'กลุ่มค่าใช้จ่าย', route: { view: 'deposit', page: 'const-expgroup' } },
       { id: 'fn-cfg-exp-cat', label: 'หมวดค่าใช้จ่าย', route: { view: 'finance', page: 'expense-category' } },
       { id: 'fn-cfg-cheque-format', label: 'จัดการแบบเช็ค', route: { view: 'finance', page: 'cheque-format' } },
+      { id: 'dp-cs-chqcancelpay', label: 'เหตุผลการยกเลิกเช็คจ่าย', route: { view: 'deposit', page: 'const-chqcancelpay' } },
     ] },
   ] },
   { id: 'invest', icon: 'shares', label: 'การลงทุน', groups: [
@@ -427,15 +477,50 @@ const NAV_SYSTEMS = [
       { id: 'iv-sell',        label: 'ขายเงินลงทุนก่อนครบกำหนด', route: { view: 'invest', page: 'sell' } },
       { id: 'iv-cashflow',    label: 'Cash Flow คาดการณ์', route: { view: 'invest', page: 'cashflow' } },
       { id: 'iv-limit-check', label: 'ตรวจสอบวงเงินลงทุน', route: { view: 'invest', page: 'limit-check' } },
+      { id: 'ivx-approval-inbox', label: 'รออนุมัติ', route: { view: 'invest', page: 'approval-inbox' } },
+      { id: 'ivx-edit-cancel', label: 'แก้ไข / ยกเลิกรายการลงทุน', route: { view: 'invest', page: 'edit-cancel' } },
+      { id: 'ivx-return-reversal', label: 'กลับรายการ / ยกเลิกการรับผลตอบแทน', route: { view: 'invest', page: 'return-reversal' } },
+      { id: 'ivx-rollover', label: 'ฝากต่อ / ปิดบัญชี', route: { view: 'invest', page: 'rollover' } },
+      { id: 'ivx-yield-builder', label: 'ตารางรับผลตอบแทนและตั้งค้างรับ', route: { view: 'invest', page: 'iv-yield-builder' } },
+      { id: 'ivx-opening-balance', label: 'ย้ายยอดยกมา', route: { view: 'invest', page: 'iv-opening-balance' } },
+      { id: 'ivx-plan', label: 'แผนการลงทุน', route: { view: 'invest', page: 'iv-plan' } },
+      { id: 'ivx-forecast', label: 'ประมาณการรับ–จ่ายและกำไรสุทธิ', route: { view: 'invest', page: 'iv-forecast' } },
+      { id: 'ivx-ratio-coop', label: 'ข้อมูลสหกรณ์อื่นเพื่อวิเคราะห์อัตราส่วน', route: { view: 'invest', page: 'iv-ratio-coop' } },
+      { id: 'ivx-ratio-analysis', label: 'วิเคราะห์อัตราส่วนทางการเงิน', route: { view: 'invest', page: 'iv-ratio-analysis' } },
+      { id: 'ivx-cashflow-coop', label: 'Cash Flow ของสหกรณ์', route: { view: 'invest', page: 'iv-cashflow-coop' } },
+      { id: 'ivx-change-history', label: 'ประวัติการทำรายการ', route: { view: 'invest', page: 'change-history' } },
+      { id: 'ivx-coop-group', label: 'สหกรณ์อื่น', children: [
+        { id: 'ivx-coop-loan', label: 'สัญญาเงินให้สหกรณ์อื่นกู้', route: { view: 'invest', page: 'coop-loan' } },
+        { id: 'ivx-coop-loan-payment', label: 'รับชำระเงินให้สหกรณ์อื่นกู้', route: { view: 'invest', page: 'coop-loan-payment' } },
+        { id: 'ivx-coop-loan-receipt', label: 'ใบเสร็จรับเงิน (เงินให้สหกรณ์อื่นกู้)', route: { view: 'invest', page: 'coop-loan-receipt' } },
+        { id: 'ivx-coop-deposit', label: 'เงินฝากสหกรณ์อื่น', route: { view: 'invest', page: 'coop-deposit' } },
+        { id: 'ivx-coop-share', label: 'หุ้นสหกรณ์อื่น / ชุมนุมสหกรณ์', route: { view: 'invest', page: 'coop-share' } },
+        { id: 'ivx-guarantee', label: 'ภาระค้ำประกัน', route: { view: 'invest', page: 'guarantee' } },
+        { id: 'ivx-credit-criteria', label: 'เกณฑ์ประเมินสหกรณ์อื่น', route: { view: 'invest', page: 'credit-criteria' } },
+      ] },
     ] },
     { kind: 'report', items: [
       { id: 'iv-rpt-invest',   label: 'รายงานการลงทุน' },
+      { id: 'iv-rpt-return',   label: 'รายงานผลตอบแทน', route: { view: 'invest', page: 'rpt-return' } },
+      { id: 'ivx-reports', label: 'รายงานการลงทุน (8.1–8.6)', route: { view: 'invest', page: 'iv-reports' } },
     ] },
     { kind: 'config', items: [
       { id: 'iv-cfg-asset-type', label: 'ประเภทสินทรัพย์ลงทุน', route: { view: 'invest', page: 'asset-type' } },
       { id: 'iv-cfg-issuer', label: 'ผู้ออกหลักทรัพย์ / คู่สัญญา', route: { view: 'invest', page: 'issuer' } },
       { id: 'iv-cfg-limit', label: 'วงเงินลงทุนประจำปี', route: { view: 'invest', page: 'limit' } },
       { id: 'iv-cfg-fund-tag', label: 'แหล่งเงิน / Tagging', route: { view: 'invest', page: 'fund-tag' } },
+      { id: 'ivx-cfg-system', label: 'ค่าตั้งระบบลงทุน', route: { view: 'invest', page: 'iv-cfg-system' } },
+      { id: 'ivx-cfg-warning', label: 'เกณฑ์เตือนการลงทุน', route: { view: 'invest', page: 'iv-cfg-warning' } },
+      { id: 'ivx-cfg-authority', label: 'ผู้มีอำนาจอนุมัติ', route: { view: 'invest', page: 'iv-cfg-authority' } },
+      { id: 'ivx-cfg-instrument', label: 'ค่าตั้งตราสาร', route: { view: 'invest', page: 'iv-cfg-instrument' } },
+      { id: 'ivx-cfg-formula', label: 'สูตรตัดจำหน่ายและสูตรคำนวณ', route: { view: 'invest', page: 'iv-cfg-formula' } },
+      { id: 'ivx-cfg-issuer-type', label: 'ประเภทผู้ออก / คู่สัญญา', route: { view: 'invest', page: 'iv-cfg-issuer-type' } },
+      { id: 'ivx-cfg-asset-group', label: 'กลุ่มประเภทสินทรัพย์', route: { view: 'invest', page: 'iv-cfg-asset-group' } },
+      { id: 'ivx-cfg-market-cat', label: 'หมวดราคาตลาด', route: { view: 'invest', page: 'iv-cfg-market-cat' } },
+      { id: 'ivx-coop-loan-setting', label: 'ค่าตั้งเงินให้สหกรณ์อื่นกู้', route: { view: 'invest', page: 'coop-loan-setting' } },
+      { id: 'ivx-cfg-acct-group', label: 'กลุ่มรหัสบัญชี Cash Flow / ประมาณการ', route: { view: 'invest', page: 'iv-cfg-acct-group' } },
+      { id: 'ivx-ratio-std', label: 'ค่ามาตรฐานอัตราส่วน / ขนาดสหกรณ์', route: { view: 'invest', page: 'iv-ratio-std' } },
+      { id: 'ivx-report-registry', label: 'ทะเบียนรายงาน', route: { view: 'invest', page: 'iv-report-registry' } },
     ] },
   ] },
   { id: 'debt', icon: 'guarantee', label: 'ทะเบียนและติดตามหนี้', groups: [
@@ -565,7 +650,6 @@ const NAV_SYSTEMS = [
       { id: 'ac-cfg-acctcat', label: 'หมวดบัญชี', route: { view: 'account', page: 'account-category' } },
       { id: 'ac-cfg-syscode', label: 'กำหนดชื่อระบบ', route: { view: 'account', page: 'system-code' } },
       { id: 'ac-cfg-acct-type', label: 'ประเภทบัญชี', route: { view: 'account', page: 'account-type' } },
-      { id: 'ac-cfg-catconst', label: 'หมวดบัญชี (ค่าคงที่)', route: { view: 'account', page: 'category-const' } },
       { id: 'ac-cfg-jbook', label: 'ประเภทสมุดรายวัน', route: { view: 'account', page: 'journal-book' } },
       { id: 'ac-cfg-fyear', label: 'ปีบัญชี', route: { view: 'account', page: 'fiscal-year' } },
       { id: 'ac-cfg-coa', label: 'ผังบัญชี', route: { view: 'account', page: 'coa' } },
@@ -751,9 +835,35 @@ function routeToActiveId(r) {
   if (r.view === 'process' && r.page === 'cancel-monthly-receipt') return 'pc-cx-monthly-receipt';
   if (r.view === 'process' && r.page === 'cancel-receipt-return') return 'pc-cx-receipt-return';
   if (r.view === 'process' && r.page === 'cancel-loan-payout') return 'pc-cx-loan-payout';
+  if (r.view === 'process' && r.page === 'cancel-loan-contract') return 'pc-cx-loan-contract';
+  if (r.view === 'process' && r.page === 'cancel-resign') return 'pc-cx-resign';
+  if (r.view === 'process' && r.page === 'cancel-special-order') return 'pc-cx-special-order';
+  if (r.view === 'process' && r.page === 'cancel-special-pay') return 'pc-cx-special-pay';
+  if (r.view === 'process' && r.page === 'member-status') return 'pc-mb-member-status';
+  if (r.view === 'process' && r.page === 'cremation-members') return 'pc-mb-cremation';
   if (r.view === 'process' && r.page === 'approval-level') return 'pc-cfg-approval';
+  if (r.view === 'process' && r.page === 'deposit-deduct-entry') return 'pc-cd-deduct-entry';
+  if (r.view === 'process' && r.page === 'deposit-deduct-approve') return 'pc-cd-deduct-approve';
+  if (r.view === 'process' && r.page === 'interest-refund-list') return 'pc-cd-interest-refund';
+  if (r.view === 'process' && r.page === 'special-pay-excess') return 'pc-cd-special-excess';
+  if (r.view === 'process' && r.page === 'default-count-report') return 'pc-cd-default-count';
+  if (r.view === 'process' && r.page === 'default-event-cancel') return 'pc-cd-default-cancel';
+  if (r.view === 'process' && r.page === 'back-assess-over-n') return 'pc-cd-back-assess';
+  if (r.view === 'process' && r.page === 'restructure-cancel') return 'pc-cd-restructure-cancel';
+  if (r.view === 'process' && r.page === 'legacy-row-review') return 'pc-cl-legacy-review';
+  if (r.view === 'process' && r.page === 'loan-submit-queue') return 'pc-cl-loan-submit-queue';
+  if (r.view === 'process' && r.page === 'dividend-member-result') return 'pc-dv-member-result';
+  if (r.view === 'process' && r.page === 'dividend-diff-report') return 'pc-dv-diff-report';
+  if (r.view === 'process' && r.page === 'dividend-hold-release') return 'pc-dv-hold-release';
+  if (r.view === 'process' && r.page === 'collect-review-queue') return 'pc-mo-review-queue';
+  if (r.view === 'process' && r.page === 'setting-registry') return 'pc-cfg-setting-registry';
+  if (r.view === 'process' && r.page === 'deposit-consent-flag') return 'pc-cfg-deposit-consent';
   if (r.view === 'process' && r.page === 'const-unit') return 'pc-cfg-unit';
   if (r.view === 'process' && r.page === 'const-zone') return 'pc-cfg-zone';
+  if (r.view === 'process' && r.page === 'const-entry-fee') return 'pc-cfg-entryfee';
+  if (r.view === 'process' && r.page === 'const-debtor-class') return 'pc-cfg-debtorclass';
+  if (r.view === 'process' && r.page === 'const-cancel-level') return 'pc-cfg-cancellevel';
+  if (r.view === 'process' && r.page === 'const-close-step') return 'pc-cfg-closestep';
   if (r.view === 'process' && r.page === 'const-keep') return 'pc-ci-keep';
   if (r.view === 'process' && r.page === 'const-keepitem') return 'pc-ci-keepitem';
   if (r.view === 'process' && r.page === 'const-prefix') return 'pc-cm-prefix';
@@ -778,12 +888,13 @@ function routeToActiveId(r) {
   if (r.view === 'invest' && r.page === 'agent-remit') return 'iv-agent-remit';
   if (r.view === 'finance' && r.page === 'cheque-format') return 'fn-cfg-cheque-format';
   if (r.view === 'invest' && r.page === 'cheque-book') return 'iv-cheque-book';
-  if (r.view === 'invest' && r.page === 'cheque-pay') return 'iv-cheque-pay';
+  if (r.view === 'invest' && r.page === 'cheque-pay') return 'fn-chq-issue-print';   // จ่ายเงินด้วยเช็ค รวมเข้า ออกเช็ค & พิมพ์เช็ค
   if (r.view === 'invest' && r.page === 'bank-file') return 'iv-bank-file';
   if (r.view === 'invest' && r.page === 'asset-type') return 'iv-cfg-asset-type';
   if (r.view === 'invest' && r.page === 'issuer') return 'iv-cfg-issuer';
   if (r.view === 'invest' && r.page === 'limit') return 'iv-cfg-limit';
   if (r.view === 'invest' && r.page === 'fund-tag') return 'iv-cfg-fund-tag';
+  if (r.view === 'invest' && window.IV_EXTRA_MENU_IDS && window.IV_EXTRA_MENU_IDS[r.page]) return window.IV_EXTRA_MENU_IDS[r.page];
   if (r.view === 'debt' && r.page === 'notice') return 'dt-rg-notice';
   if (r.view === 'debt' && r.page === 'follow') return 'dt-follow';
   if (r.view === 'debt' && r.page === 'org-request') return 'dt-org-request';
@@ -866,11 +977,12 @@ function routeToActiveId(r) {
   if (r.view === 'deposit' && r.page === 'interest-projection') return 'dp-int-proj';
   if (r.view === 'deposit' && r.page === 'passbook') return 'dp-passbook';
   if (r.view === 'deposit' && r.page === 'book-register') return 'dp-book-reg';
+  if (r.view === 'deposit' && r.page === 'book-cancel') return 'dp-book-cancel';
   if (r.view === 'deposit' && r.page === 'tax-cert') return 'dp-tax-cert';
   if (r.view === 'deposit' && r.page === 'import') return 'dp-import';
   if (r.view === 'deposit' && r.page === 'bank-file') return 'dp-bank-file';
   if (r.view === 'deposit' && r.page === 'freeze') return 'dp-freeze';
-  if (r.view === 'deposit' && r.page === 'rate-change') return 'dp-rate-change';
+  if (r.view === 'deposit' && r.page === 'rate-change') return 'dp-cfg-inttable';   // เมนูเปลี่ยนแปลงอัตราดอกเบี้ย รวมเข้า อัตราดอกเบี้ยเงินฝาก
   if (r.view === 'deposit' && r.page === 'close') return 'dp-counter';
   if (r.view === 'deposit' && r.page === 'cancel') return 'dp-cancel';
   if (r.view === 'deposit' && r.page === 'md-dividend') return 'dp-md-dividend';
@@ -902,7 +1014,6 @@ function routeToActiveId(r) {
   if (r.view === 'finance' && r.page === 'receipt-fin') return 'fn-rc-fin';
   if (r.view === 'finance' && r.page === 'receipt-wht') return 'fn-rc-wht';
   if (r.view === 'finance' && r.page === 'receipt-status') return 'fn-rc-status';
-  if (r.view === 'finance' && r.page === 'receipt-history') return 'fn-rc-history';
   if (r.view === 'finance' && r.page === 'scholarship-pay') return 'fn-scholar-pay';
   if (r.view === 'finance' && r.page === 'loan-disbursement') return 'fn-loan-pay';
   if (r.view === 'finance' && r.page === 'voucher-approval') return 'fn-voucher-appr';
@@ -914,7 +1025,9 @@ function routeToActiveId(r) {
   if (r.view === 'finance' && r.page === 'chq-loan') return 'fn-chq-loan';
   if (r.view === 'finance' && r.page === 'chq-deposit') return 'fn-chq-deposit';
   if (r.view === 'finance' && r.page === 'chq-split') return 'fn-chq-split';
-  if (r.view === 'finance' && r.page === 'chq-print') return 'fn-chq-print';
+  if (r.view === 'finance' && r.page === 'chq-print') return 'fn-chq-issue-print';   // เมนูพิมพ์เช็ครวมเข้า ออกเช็ค & พิมพ์เช็ค
+  if (r.view === 'finance' && r.page === 'chq-issue-print') return 'fn-chq-issue-print';
+  if (r.view === 'finance' && r.page === 'chq-unified') return 'fn-chq-issue-print';   // เมนูออกเช็คเดิม รวมเข้า ออกเช็ค & พิมพ์เช็ค
   if (r.view === 'finance' && r.page === 'chq-cancel-remit') return 'fn-chq-cancel-remit';
   if (r.view === 'finance' && r.page === 'chq-status') return 'fn-chq-status';
   if (r.view === 'finance' && r.page === 'share-refund') return 'fn-share-refund';
@@ -953,7 +1066,7 @@ function routeToActiveId(r) {
   if (r.view === 'account' && r.page === 'account-category') return 'ac-cfg-acctcat';
   if (r.view === 'account' && r.page === 'system-code') return 'ac-cfg-syscode';
   if (r.view === 'account' && r.page === 'account-type') return 'ac-cfg-acct-type';
-  if (r.view === 'account' && r.page === 'category-const') return 'ac-cfg-catconst';
+  if (r.view === 'account' && r.page === 'category-const') return 'ac-cfg-acctcat';
   if (r.view === 'account' && r.page === 'journal-book') return 'ac-cfg-jbook';
   if (r.view === 'account' && r.page === 'fiscal-year') return 'ac-cfg-fyear';
   if (r.view === 'account' && r.page === 'budget') return 'ac-cfg-budget';

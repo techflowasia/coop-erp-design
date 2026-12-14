@@ -94,7 +94,7 @@
 
     const emptyRow = (
       <tr key="la-empty">
-        <td colSpan="8" style={{ textAlign: 'center', color: 'rgba(0,0,0,.45)', padding: '28px 12px', fontSize: 13 }}>
+        <td colSpan="9" style={{ textAlign: 'center', color: 'rgba(0,0,0,.45)', padding: '28px 12px', fontSize: 13 }}>
           ไม่พบข้อมูล
         </td>
       </tr>
@@ -195,8 +195,6 @@
             <ErpDate value={to} onChange={(v) => ((e) => { setTo(e.target.value); setPage(1); })({ target: { value: v } })} style={{ width: 186 }} />
             </span>
           </span>
-
-          <span style={{ flex: '1 1 auto' }} />
 
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
             <button type="button" style={btnStyle(true)} onClick={() => setPage(1)}>ค้นหา</button>

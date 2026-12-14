@@ -87,6 +87,10 @@ function Lp2Form({ rec, list, onClose, onSave }) {
               {isEdit ? rec.code + ' · ' + rec.name : 'ใช้เป็นตัวเลือกวัตถุประสงค์ในใบคำขอกู้เงิน'}
             </div>
           </div>
+          {/* × ปิดทันที (ไม่ถามทิ้งการแก้ไข — ถามเฉพาะปุ่มยกเลิก) */}
+          <button type="button" onClick={onClose} aria-label="ปิด"
+                  style={{ marginLeft: 'auto', width: 28, height: 28, border: 0, background: 'transparent', cursor: 'pointer', borderRadius: 4,
+                           color: 'rgba(0,0,0,.45)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name="close" /></button>
         </div>
 
         <div style={{ padding: 20, display: 'grid', gap: 14 }}>
@@ -181,7 +185,7 @@ function Lp2Form({ rec, list, onClose, onSave }) {
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '14px 20px', borderTop: '1px solid ' + LP2_LINE, background: '#fafafa' }}>
-          <button type="button" style={lp2Btn(false)} onClick={onClose}>ยกเลิก</button>
+          <button type="button" data-discard={isEdit ? '1' : undefined} style={lp2Btn(false)} onClick={onClose}>ยกเลิก</button>
           <button type="button" style={lp2Btn(true)} onClick={submit}>
             {isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มวัตถุประสงค์'}
           </button>
@@ -229,7 +233,8 @@ function LoanPurposeConstPageV2({ onToast }) {
   const [only, setOnly] = lp2State('all');
   const [page, setPage] = lp2State(1);
   const [per, setPer] = lp2State(20);
-  const [form, setForm] = lp2State(null);          // { rec } | { rec: null }
+  const [form, setForm] = lp2State(null);
+  const [histRec, setHistRec] = lp2State(null);   // ประวัติการแก้ไข (modal แบบเดียวกับประเภทเงินกู้)          // { rec } | { rec: null }
   const [confirm, setConfirm] = lp2State(null);    // { rec, next }
   const [done, setDone] = lp2State(null);          // { title, detail }
 
@@ -330,8 +335,19 @@ function LoanPurposeConstPageV2({ onToast }) {
         </button>
       </div>
 
+      {/* แถบสรุป — แบบเดียวกับค่าคงที่วงเงินกู้กลุ่ม */}
+      <div className="lt-active-banner" style={{ marginTop: 14, marginBottom: 0 }}>
+        <div className="lt-ab-ico"><Icon name="loans" /></div>
+        <div>
+          <div className="lt-ab-label">วัตถุประสงค์การกู้ทั้งหมด</div>
+          <div className="lt-ab-name">{list.length} รายการ
+            <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}> · เปิดใช้งาน {list.filter(r => r.enabled).length} · ปิดใช้งาน {list.filter(r => !r.enabled).length}</span>
+          </div>
+        </div>
+      </div>
+
       <div style={{ background: '#fff', border: '1px solid rgba(0,0,0,.1)', borderRadius: 12,
-                    boxShadow: '0 1px 2px rgba(0,0,0,.03)', overflow: 'hidden', marginTop: 14 }}>
+                    boxShadow: '0 1px 2px rgba(0,0,0,.03)', overflow: 'hidden', marginTop: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '14px 16px 12px' }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, padding: '0 10px', background: '#fff',
                         border: '1px solid #d9d9d9', borderRadius: 2, minWidth: 300, flex: '0 1 340px' }}>
@@ -367,6 +383,7 @@ function LoanPurposeConstPageV2({ onToast }) {
                 <th style={{ ...LP2_TH, minWidth: 210 }}>วัตถุประสงค์การกู้</th>
                 <th style={{ ...LP2_TH, width: 150, textAlign: 'center' }}>หนังสือรับรองดอกเบี้ย</th>
                 <th style={{ ...LP2_TH, minWidth: 320 }}>รายละเอียดวัตถุประสงค์</th>
+                <th style={{ ...LP2_TH, width: 70, textAlign: 'center' }}>ประวัติ</th>
                 <th style={{ ...LP2_TH, width: 112, textAlign: 'center' }}>สถานะ</th>
                 <th style={{ ...LP2_TH, width: 60, textAlign: 'center' }}>ใช้งาน</th>
                 <th style={{ ...LP2_TH, width: 80, textAlign: 'center' }}></th>
@@ -405,6 +422,13 @@ function LoanPurposeConstPageV2({ onToast }) {
                     ) : <span style={{ color: 'rgba(0,0,0,.35)', fontSize: 12 }}>ไม่ต้องระบุ</span>}
                   </td>
                   <td style={{ ...LP2_TD, textAlign: 'center' }}>
+                    <button className="btn text sm" title="ดูประวัติการแก้ไข" aria-label="ดูประวัติการแก้ไข"
+                            style={{ border: 'none', background: 'transparent', padding: '0 6px' }}
+                            onClick={() => setHistRec(r)}>
+                      <Icon name="history" size={15} />
+                    </button>
+                  </td>
+                  <td style={{ ...LP2_TD, textAlign: 'center' }}>
                     {r.enabled ? <span className="pill ok">เปิดใช้งาน</span> : <span className="pill neutral">ปิดใช้งาน</span>}
                   </td>
                   <td style={{ ...LP2_TD, textAlign: 'center' }}>
@@ -419,17 +443,14 @@ function LoanPurposeConstPageV2({ onToast }) {
                     </button>
                   </td>
                   <td style={{ ...LP2_TD, textAlign: 'center' }}>
-                    <button type="button" onClick={() => setForm({ rec: r })}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 28, padding: '0 10px',
-                                     border: '1px solid #d9d9d9', background: '#fff', borderRadius: 4,
-                                     fontFamily: 'inherit', fontSize: 12, color: 'rgba(0,0,0,.65)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                      <Lp2Ico d={LP2_EDIT} s={13} /> แก้ไข
+                    <button type="button" className="btn sm" style={{ whiteSpace: 'nowrap' }} onClick={() => setForm({ rec: r })}>
+                      <Icon name="edit" size={13} /> แก้ไข
                     </button>
                   </td>
                 </tr>
               ))}
               {total === 0 && (
-                <tr><td colSpan={7} style={{ ...LP2_TD, textAlign: 'center', color: 'rgba(0,0,0,.45)', padding: '28px 12px' }}>ไม่พบข้อมูล</td></tr>
+                <tr><td colSpan={8} style={{ ...LP2_TD, textAlign: 'center', color: 'rgba(0,0,0,.45)', padding: '28px 12px' }}>ไม่พบข้อมูล</td></tr>
               )}
             </tbody>
           </table>
@@ -468,6 +489,14 @@ function LoanPurposeConstPageV2({ onToast }) {
       {done && (window.StatusModal
         ? <window.StatusModal variant="success" title={done.title} detail={done.detail} onClose={() => setDone(null)} />
         : <Lp2Success title={done.title} detail={done.detail} onClose={() => setDone(null)} />)}
+
+      {histRec && window.LpHistoryModal && (
+        <window.LpHistoryModal title="ประวัติการเพิ่ม/แก้ไขวัตถุประสงค์การกู้" createLabel="สร้างวัตถุประสงค์การกู้"
+          record={{ code: histRec.code, name: histRec.name,
+                    history: window.constHistRows(audit.entries || window.AUDIT_SEED || [], LP2_MODULE, histRec,
+                      `สร้างวัตถุประสงค์การกู้ “${histRec.name}”`) }}
+          onClose={() => setHistRec(null)} />
+      )}
 
       {form && <Lp2Form rec={form.rec} list={list} onClose={() => setForm(null)} onSave={doSave} />}
 

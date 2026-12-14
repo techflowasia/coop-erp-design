@@ -45,11 +45,22 @@ function DepCloseAccountPage({ onToast }) {
     setAccounts(nextAcc); window.depTxnSaveAccounts(nextAcc);
     const ledger = window.depTxnLoadLedger();
     const txId = window.depTxnNextId();
-    window.depTxnSaveLedger([{ id: txId, date: closeDate, accNo: cur.accNo, member: cur.member, type: 'withdraw', channel: 'ปิดบัญชี', amount: netPay, balance: 0, ref: 'CLOSE', by: CLOSE_USER }, ...ledger]);
+    window.depTxnSaveLedger([{ id: txId, date: closeDate, accNo: cur.accNo, member: cur.member, type: 'withdraw', channel: 'ปิดบัญชี', amount: netPay, balance: 0, ref: 'CLOSE', by: CLOSE_USER, payMethod: method,
+      intGross: accrued, intTax: wht, intTaxRate: accrued ? wht / accrued : 0 }, ...ledger]);
+    // บัญชีที่ผูก KTB อยู่ → ยกเลิกการผูกอัตโนมัติ (เก็บประวัติ + ลงทะเบียนคำขอ)
+    const ktbWas = window.depAtmBound && window.depAtmBound(cur) ? window.depAtmKtb(cur) : '';
+    if (ktbWas) {
+      const by = window.depOpsUser ? window.depOpsUser() : CLOSE_USER;
+      const reqId = 'ATC' + String(Date.now()).slice(-6);
+      window.depAtmSaveAcc(cur.accNo, { ...cur.atm, status: 'unbound', unbindReqNo: reqId, unbindDate: closeDate, unbindBy: by, unbindReason: 'ปิดบัญชีเงินฝาก (ยกเลิกการผูกอัตโนมัติ)' });
+      window.depAtmReqAdd({ id: reqId, kind: 'unbind', auto: true, accNo: cur.accNo, member: cur.member, name: cur.name, ktbAcc: ktbWas, reason: 'ปิดบัญชีเงินฝาก (ยกเลิกการผูกอัตโนมัติ)', date: closeDate, by, at: new Date().toISOString() });
+      setAccounts(window.depTxnLoadAccounts());
+    }
 
     audit.log({ action: 'update', module: 'เงินฝาก — ปิดบัญชี', target: `${cur.member} · ${cur.name}`,
       summary: `ปิดบัญชี ${cur.accNo} (${cur.type}) จ่ายสุทธิ ${fmt.money(netPay, 2)} บาท`,
-      changes: [{ field: 'สถานะบัญชี', before: 'ใช้งาน', after: 'ปิดบัญชี' }, { field: 'ยอดจ่ายสุทธิ', before: '—', after: fmt.money(netPay, 2) }] });
+      changes: [{ field: 'สถานะบัญชี', before: 'ใช้งาน', after: 'ปิดบัญชี' }, { field: 'ยอดจ่ายสุทธิ', before: '—', after: fmt.money(netPay, 2) },
+        ...(ktbWas ? [{ field: 'บัญชีกรุงไทย (ผูก KTB)', before: ktbWas, after: 'ยกเลิกการผูกอัตโนมัติ' }] : [])] });
 
     setSlip({
       title: 'ใบปิดบัญชีเงินฝาก', sub: `เลขที่รายการ ${txId} · ${fmt.date(closeDate)}`,
@@ -65,6 +76,7 @@ function DepCloseAccountPage({ onToast }) {
         { k: 'ยอดจ่ายสุทธิ', v: fmt.money(netPay, 2) + ' บาท', mono: true, strong: true },
         { k: 'ช่องทางจ่ายเงิน', v: window.DEP_WITHDRAW_METHODS.find(m => m.id === method)?.label },
         { k: 'เหตุผลการปิดบัญชี', v: reason.trim() },
+        ...(ktbWas ? [{ k: 'การผูกบัญชีกรุงไทย', v: 'ยกเลิกการผูก ' + ktbWas + ' อัตโนมัติ' }] : []),
       ],
       foot: 'เปลี่ยนสถานะบัญชีเป็น “ปิด” และส่งข้อมูลบัญชีไป GL แล้ว',
     });
@@ -96,6 +108,12 @@ function DepCloseAccountPage({ onToast }) {
               <div className="dep-acc-f"><span className="k">ดอกเบี้ยค้างรับ</span><span className="v mono">{fmt.money(accrued, 2)}</span></div>
             </>} />
 
+            {window.depAtmBound && window.depAtmBound(cur) && (
+              <div className="dat-warn" style={{ marginTop: 12 }}>
+                <Icon name="info" size={14} />
+                <span>บัญชีนี้<b>ผูกบัญชีกรุงไทย <span className="mono">{window.depAtmKtb(cur)}</span></b> อยู่ — เมื่อปิดบัญชี ระบบจะยกเลิกการผูกให้อัตโนมัติ</span>
+              </div>
+            )}
             {cur.payrollLinked && (
               <div className="dat-warn" style={{ marginTop: 12, background: payrollBlock ? 'var(--danger-50)' : 'var(--warning-50)', borderColor: payrollBlock ? 'color-mix(in srgb, var(--danger) 28%, transparent)' : undefined, color: payrollBlock ? 'var(--danger)' : undefined }}>
                 <Icon name="info" size={14} />

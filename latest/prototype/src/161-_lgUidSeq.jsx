@@ -86,7 +86,7 @@ function LgFormModal({ list, editRec, onClose, onSubmit }) {
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
           <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
+            <button type="button" className="btn" data-discard={isEdit ? '1' : undefined} style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
             <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
               <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มวงเงินกู้กลุ่ม'}
             </button>
@@ -172,6 +172,7 @@ function LgDeleteModal({ target, onClose, onConfirm }) {
 // ════════════════════════════════════════════════════════════════════
 function LoanGroupConfigPage({ onToast }) {
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
+  const [histRec, setHistRec] = useState(null);   // ประวัติการแก้ไข (modal แบบเดียวกับประเภทเงินกู้)
   const [list, setList] = useState(lgLoad);
   const [form, setForm] = useState(null);          // { editRec } | { } (add)
   const [toggleTarget, setToggleTarget] = useState(null);
@@ -268,6 +269,7 @@ function LoanGroupConfigPage({ onToast }) {
                 <th style={{ width: 120 }}>รหัส</th>
                 <th style={{ minWidth: 240 }}>ชื่อวงเงินกู้กลุ่ม</th>
                 <th className="right" style={{ width: 160 }}>วงเงินกู้สูงสุด</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th>
                 <th className="center" style={{ width: 100 }}>สถานะ</th>
                 <th className="center" style={{ width: 90 }}>ใช้งาน</th>
                 <th className="center" style={{ width: 100 }} />
@@ -282,6 +284,13 @@ function LoanGroupConfigPage({ onToast }) {
                     {r.note && <div className="lt-row-note muted">{r.note}</div>}
                   </td>
                   <td className="right mono"><b>{fmt.money(Number(r.maxAmount || 0), 2)}</b></td>
+                  <td className="center">
+                    <button className="btn text sm" title="ดูประวัติการแก้ไข" aria-label="ดูประวัติการแก้ไข"
+                            style={{ border: 'none', background: 'transparent', padding: '0 6px' }}
+                            onClick={() => setHistRec(r)}>
+                      <Icon name="history" size={15} />
+                    </button>
+                  </td>
                   <td className="center">
                     {r.enabled ? <span className="pill ok">เปิดใช้งาน</span> : <span className="pill neutral">ปิดใช้งาน</span>}
                   </td>
@@ -314,6 +323,13 @@ function LoanGroupConfigPage({ onToast }) {
         <Icon name="info" size={12} /> วงเงินกู้กลุ่มใช้ควบคุมยอดหนี้รวมต่อสมาชิกในแต่ละกลุ่มเงินกู้ — กำหนดในแท็บ “วงเงินกู้” ของแต่ละประเภทเงินกู้
       </div>
 
+      {histRec && window.LpHistoryModal && (
+        <window.LpHistoryModal title="ประวัติการเพิ่ม/แก้ไขวงเงินกู้กลุ่ม" createLabel="สร้างวงเงินกู้กลุ่ม"
+          record={{ code: histRec.code, name: histRec.name,
+                    history: window.constHistRows(audit.entries || window.AUDIT_SEED || [], 'สินเชื่อ — ค่าคงที่วงเงินกู้กลุ่ม', histRec,
+                      `สร้างวงเงินกู้กลุ่ม “${histRec.name}” (เพดาน ${fmt.money(Number(histRec.maxAmount || 0), 2)} บาท)`) }}
+          onClose={() => setHistRec(null)} />
+      )}
       {form && <LgFormModal list={list} editRec={form.editRec} onClose={() => setForm(null)} onSubmit={handleSubmit} />}
       {toggleTarget && <LgToggleModal target={toggleTarget.rec} turningOn={toggleTarget.turningOn}
                                       onClose={() => setToggleTarget(null)} onConfirm={applyToggle} />}

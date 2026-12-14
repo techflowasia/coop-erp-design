@@ -127,7 +127,7 @@
   const stampLabel = (ts) => {
     const s = String(ts || '');
     const d = s.slice(0, 10).split('-');
-    const date = d.length === 3 ? Number(d[2]) + ' ' + (TH_MON[Number(d[1]) - 1] || d[1]) + ' ' + d[0] : s;
+    const date = d.length === 3 ? d[2] + '/' + d[1] + '/' + d[0] : s;   // dd/mm/yyyy (พ.ศ.)
     return date + ' ' + s.slice(11, 16) + ' น.';
   };
   const ROW_LABELS = { memberType: 'ประเภทสมาชิก', memberFrom: 'ช่วงสมาชิก ≥', memberTo: 'ช่วงสมาชิก ≤',
@@ -339,7 +339,7 @@
           {!editing && <button className="btn primary sm" onClick={startEdit}><Icon name="edit" /> แก้ไขจำนวนคนค้ำ</button>}
           {editing && (
             <React.Fragment>
-              <button className="btn sm" data-discard="1" onClick={cancelEdit}>ละทิ้ง</button>
+              <button className="btn sm" data-discard="1" onClick={cancelEdit}>ยกเลิก</button>
               <button className="btn primary sm" onClick={save}><Icon name="check" /> บันทึก</button>
             </React.Fragment>
           )}

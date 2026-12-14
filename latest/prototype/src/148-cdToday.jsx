@@ -83,6 +83,21 @@ function cdSlipsOf(member) {
 }
 
 // ─── ฟิลด์ (label เล็กด้านบน) ────────────────────────────────────────
+// ── ประวัติการยกเลิก (งานยกเลิก) — ดึงจาก Audit Trail ของเมนู · เฉพาะสมาชิก/สัญญาที่ค้นหา ──
+//   แสดงรูปแบบเดียวกับประวัติการเพิ่ม/แก้ไข (LpHistoryModal) · ไอคอนกากบาทสีแดง
+function CxCancelHistoryModal({ module, match, title, subtitle, actionLabel, onClose }) {
+  const ctx = React.useContext(window.AuditContext || React.createContext({ entries: [] }));
+  const all = (ctx && ctx.entries) || window.AUDIT_SEED || [];
+  const hist = all
+    .filter((e) => e.module === module && (!match || match(e)))
+    .sort((a, b) => String(b.ts).localeCompare(String(a.ts)))
+    .map((e) => ({ label: actionLabel || 'ยกเลิกรายการ', icon: 'close', color: 'var(--danger)',
+                   ts: String(e.ts || '').replace('T', ' '), summary: e.summary, user: e.user, changes: e.changes }));
+  if (!window.LpHistoryModal) return null;
+  return <window.LpHistoryModal title={title} subtitle={subtitle} record={{ history: hist }} onClose={onClose} />;
+}
+window.CxCancelHistoryModal = CxCancelHistoryModal;
+
 function CdFld({ label, w, grow, fill, span, required, children }) {
   const style = fill ? { minWidth: 0, gridColumn: span ? `span ${span}` : undefined } : grow ? { flex: '1 1 0', minWidth: w || 120 } : { width: w || 150 };
   return (
@@ -117,6 +132,7 @@ function CdFormScreen({ onToast, audit }) {
   const today = cdToday();
 
   const [member, setMember]   = useState(null);
+  const [histOpen, setHistOpen] = useState(false);
   const [slips, setSlips]     = useState([]);
   const [fromDate, setFrom]   = useState(cdAddDays(today, -2));
   const [toDate, setTo]       = useState(today);
@@ -183,6 +199,8 @@ function CdFormScreen({ onToast, audit }) {
 
   return (
     <div data-screen-label="ยกเลิกการจ่ายเงินกู้ประจำวัน">
+      {histOpen && member && <CxCancelHistoryModal module="สินเชื่อ — ยกเลิกการจ่ายเงินกู้ประจำวัน" match={(e) => String(e.target || '').startsWith(member.code)}
+        title="ประวัติการยกเลิกจ่ายเงินประจำวัน" subtitle={member.code + ' · ' + member.name} actionLabel="ยกเลิกการจ่ายเงินกู้" onClose={() => setHistOpen(false)} />}
       {/* ── หัวเรื่อง + ปุ่มคำสั่ง ── */}
       <div className="icr-form-head">
         <div className="icr-form-title">
@@ -192,9 +210,9 @@ function CdFormScreen({ onToast, audit }) {
           </div>
         </div>
         <div className="icr-form-actions">
-          <button className="btn danger sm" onClick={doCancel}><Icon name="close" size={13} /> ยกเลิกการจ่าย</button>
-          <button className="btn sm" onClick={clearScreen}><Icon name="refresh" size={13} /> ล้างหน้าจอ</button>
-          <button className="btn sm" onClick={doPrint}><Icon name="print" size={13} /> พิมพ์</button>
+          <button className="btn sm" onClick={() => setHistOpen(true)} disabled={!member}><Icon name="history" size={13} /> ประวัติ</button>
+          <button className="btn sm" onClick={clearScreen} disabled={!member}><Icon name="refresh" size={13} /> ล้างหน้าจอ</button>
+          <button className="btn danger sm" onClick={doCancel} disabled={!member}><Icon name="close" size={13} /> ยกเลิกการจ่าย</button>
         </div>
       </div>
 
@@ -233,7 +251,7 @@ function CdFormScreen({ onToast, audit }) {
         <div className="search-card icr-sec" style={{ marginBottom: 0 }}>
           <div className="section-head"><span className="head-bar" /><h3>รายการ Slip</h3>
             <span className="muted" style={{ fontSize: 11.5, marginLeft: 'auto' }}>
-              {loaded ? `พบ ${visibleSlips.length} รายการในช่วงวันที่ · เลือกยกเลิก ${checkedSlips.length}` : '— ค้นหาสมาชิกเพื่อแสดงรายการจ่าย —'}
+              {loaded ? `พบ ${visibleSlips.length} รายการในช่วงวันที่ · เลือกยกเลิก ${checkedSlips.length}` : ''}
             </span>
           </div>
           <div className="table-wrap"><div className="table-scroll">

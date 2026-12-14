@@ -92,6 +92,7 @@ function DepMultiAmountPage({ mode: mode0 = 'deposit', onToast }) {
   const [ledger, setLedger] = useState(window.depTxnLoadLedger);
   const [accPick, setAccPick] = useState(false);
   const [cur, setCur] = useState(null);
+  window.useEbHist && window.useEbHist({ acct: cur && cur.accNo, label: cur ? cur.accNo + ' · ' + (cur.name || '') : '' });
   const [branch, setBranch] = useState('000');
   const [cash, setCash] = useState([{ k: 1, amount: '' }]);
   const [chqs, setChqs] = useState([]);

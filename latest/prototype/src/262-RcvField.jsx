@@ -4,6 +4,46 @@
 //  · คู่บัญชีเดบิต/เครดิต (auto จาก Mapping) · สรุปยอด · แนบ · ใบเสร็จ · อนุมัติ
 // ════════════════════════════════════════════════════════════════════
 
+// ── ข้อมูลจริงจากหน้าอื่น ────────────────────────────────────────────
+//  • บัญชีรับเงินของสหกรณ์ = เงินสด + ทะเบียนบัญชีธนาคารสหกรณ์ (ระบบการเงิน)
+//  • ผู้ชำระประเภทตัวแทน = ทะเบียนสังกัดตัวแทน (ระบบลูกหนี้ตัวแทน)
+//  • ดึงจากระบบเงินฝาก = บัญชีเงินฝากจริง (เปิดอยู่ · ไม่ใช่ฝากประจำ)
+(function rcvLinkRealData() {
+  const banks = window.COOP_BANK_ACCOUNTS || [];
+  const oldAcc = (window.RCV_COOP_ACCOUNTS || []).slice();
+  if (banks.length) {
+    const cash = oldAcc.find(a => a.v === 'cash') || { v: 'cash', gl: '110101', l: 'เงินสดในมือ · บัญชีเงินสดสำนักงาน' };
+    window.RCV_COOP_ACCOUNTS = [cash, ...banks.map(b => ({ v: b.id, gl: b.gl || b.glCode || '110111',
+      l: `${b.bank}${b.branch ? ' สาขา' + b.branch : ''} · ${b.accountNo}${b.type ? ' (' + b.type + ')' : ''}` }))];
+    window.rcvCoopAccount = (v) => window.RCV_COOP_ACCOUNTS.find(a => a.v === v) || oldAcc.find(a => a.v === v) || null;
+  }
+  // ประเภทผู้ชำระ "อื่น ๆ (ระบุ)" — ไม่อยู่ในทะเบียน พิมพ์ชื่อ/ที่อยู่เอง
+  if (window.RCV_PAYER_TYPES && !window.RCV_PAYER_TYPES.some(t => t.v === 'other')) window.RCV_PAYER_TYPES.push({ v: 'other', l: 'อื่น ๆ (ระบุ)' });
+  const basePayersByType = window.rcvPayersByType;
+  window.rcvAgentPayers = () => {
+    let list = [];
+    try { list = window.__agentStore ? window.__agentStore('coop_agent_affil_v1', window.AGENT_AFFIL_SEED || []).load() : (window.AGENT_AFFIL_SEED || []); } catch (e) {}
+    return (list || []).filter(a => a.enabled !== false).map(a => ({ id: 'RA-AG-' + a.code, type: 'agent', code: 'AG-' + a.code, name: a.name,
+      dept: 'สังกัดตัวแทน ' + a.code, memberNo: '', taxId: window.rcvMockTaxId ? window.rcvMockTaxId('AG-' + a.code) : '', phone: '', address: a.name }));
+  };
+  window.rcvPayersByType = (t) => {
+    if (t === 'agent') { const l = window.rcvAgentPayers(); if (l.length) return l; }
+    return basePayersByType ? basePayersByType(t) : [];
+  };
+  // รายการค้างตัวอย่างของลูกหนี้ตัวแทน → ผูกกับรหัสตัวแทนจริง (ตัวที่ 1, 2, …)
+  window.rcvAgentDue = () => {
+    const ag = window.rcvAgentPayers(); const map = {}; let i = 0;
+    return (window.RCV_AGENT_DUE || []).map(d => { if (!(d.agentCode in map)) map[d.agentCode] = ag[i++] ? ag[i - 1].code : d.agentCode; return { ...d, agentCode: map[d.agentCode] }; });
+  };
+  window.rcvDepositAccounts = (memberNo) => {
+    const dg = (x) => String(x || '').replace(/\D/g, '').replace(/^0+/, '');
+    const m = dg(memberNo);
+    const accs = window.depTxnLoadAccounts ? window.depTxnLoadAccounts() : [];
+    return accs.filter(a => a.status !== 'closed' && !/ประจำ/.test(a.type || '') && (!m || dg(a.member) === m))
+      .map(a => ({ acctNo: a.accNo, memberNo: a.member, name: a.name, kind: a.type, balance: a.balance }));
+  };
+})();
+
 function RcvField({ label, hint, required, full, children }) {
   return (
     <div className={"vch-field" + (full ? ' full' : '')}>
@@ -52,34 +92,47 @@ function rcvLeafGroups(leaves) {
 //  Popup — ค้นหาผู้ชำระเงิน (ตามประเภท)
 // ════════════════════════════════════════════════════════════════════
 function RcvPayerSearchModal({ payerType, onPick, onClose }) {
-  const all = window.rcvPayersByType(payerType);
-  const typeLabel = window.rcvPayerTypeLabel(payerType);
+  // ค้นหารวมทุกประเภท (ยกเว้น "อื่น ๆ" ที่พิมพ์เอง)
+  //  เลือกประเภทผู้ชำระในฟอร์มแล้ว → แสดงเฉพาะประเภทนั้น (ไม่ระบุ/อื่น ๆ → แสดงทุกประเภท)
+  const types = (window.RCV_PAYER_TYPES || []).filter(t => t.v !== 'other');
+  const fixed = types.some(t => t.v === payerType) ? payerType : '';
+  const every = React.useMemo(() => types.filter(t => !fixed || t.v === fixed).reduce((a, t) => a.concat(window.rcvPayersByType(t.v).map(p => ({ ...p, type: p.type || t.v }))), []), []);
+  const [ptype, setPtype] = useState(fixed || 'all');
+  const showType = !fixed;
   const [c, setC] = useState({ code: '', name: '', dept: '' });
+  const all = every;
   const [rows, setRows] = useState(all);
   const [dirty, setDirty] = useState(false);
   const set = (k, v) => setC(p => ({ ...p, [k]: v }));
   const norm = (s) => String(s ?? '').toLowerCase().replace(/\s/g, '');
   const run = () => {
     const cd = norm(c.code), nm = norm(c.name), dp = norm(c.dept);
-    setRows(all.filter(p =>
+    setRows(all.filter(p => (ptype === 'all' || p.type === ptype) &&
       (!cd || norm(p.code).includes(cd) || norm(p.memberNo).includes(cd)) &&
       (!nm || norm(p.name).includes(nm)) &&
       (!dp || norm(p.dept).includes(dp))));
     setDirty(true);
   };
-  const reset = () => { setC({ code: '', name: '', dept: '' }); setRows(all); setDirty(false); };
+  const reset = () => { setPtype(fixed || 'all'); setC({ code: '', name: '', dept: '' }); setRows(all); setDirty(false); };
   const enter = (e) => e.key === 'Enter' && run();
   return (
     <>
       <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card gc-modal" role="dialog" aria-modal="true" style={{ width: 900 }}>
+      <div className="modal-card list-modal gc-modal" role="dialog" aria-modal="true" style={{ width: 880 }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="search" /></div>
-          <h2>ค้นหาผู้ชำระเงิน — {typeLabel}</h2>
+          <h2>ค้นหาผู้ชำระเงิน{fixed ? ' — ' + window.rcvPayerTypeLabel(fixed) : ''}</h2>
           <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
         </div>
         <div className="modal-body">
-          <div className="gc-search-grid rcv-payer-grid">
+          <div className="gc-search-grid rcv-payer-grid" style={showType ? { gridTemplateColumns: '170px repeat(3, minmax(0, 1fr)) auto' } : undefined}>
+            {showType && <label className="gc-sf">
+              <span>ประเภท</span>
+              <select value={ptype} onChange={(e) => setPtype(e.target.value)}>
+                <option value="all">ทั้งหมด</option>
+                {types.map(t => <option key={t.v} value={t.v}>{t.l}</option>)}
+              </select>
+            </label>}
             <label className="gc-sf">
               <span>1. รหัส / เลขทะเบียนสมาชิก</span>
               <input value={c.code} onChange={(e) => set('code', e.target.value)} onKeyDown={enter}
@@ -104,11 +157,12 @@ function RcvPayerSearchModal({ payerType, onPick, onClose }) {
           <div className="gc-sub-title" style={{ marginTop: 4 }}>
             รายชื่อผู้ชำระเงิน <span className="muted" style={{ fontWeight: 400 }}>· พบ {rows.length} รายการ</span>
           </div>
-          <div className="table-wrap"><div className="table-scroll" style={{ maxHeight: 360 }}>
-            <table className="tbl cs-tbl">
+          <div className="table-wrap" key={'p' + rows.length + ptype}><div className="table-scroll" style={{ maxHeight: 360 }}>
+            <table className="tbl cs-tbl cs-hov-grey">
               <thead>
                 <tr>
                   <th style={{ width: 140 }}>รหัส</th>
+                  {showType && <th className="center" style={{ width: 130 }}>ประเภท</th>}
                   <th>ชื่อผู้ชำระเงิน</th>
                   <th>หน่วยงาน / สังกัด</th>
                   <th style={{ width: 40 }} />
@@ -116,12 +170,13 @@ function RcvPayerSearchModal({ payerType, onPick, onClose }) {
               </thead>
               <tbody>
                 {rows.length === 0 ? (
-                  <tr><td colSpan="4" className="empty-state">
+                  <tr><td colSpan={showType ? 5 : 4} className="empty-state">
                     {dirty ? 'ไม่พบผู้ชำระเงินที่ตรงกับเงื่อนไข' : 'ไม่พบข้อมูล'}
                   </td></tr>
                 ) : rows.map(p => (
-                  <tr key={p.id} className="clickable cs-crow" onClick={() => onPick(p)}>
+                  <tr key={p.id} className="clickable" onClick={() => onPick(p)}>
                     <td className="mono">{p.code}</td>
+                    {showType && <td className="center"><span className="chip info">{window.rcvPayerTypeLabel(p.type)}</span></td>}
                     <td>{p.name}</td>
                     <td className="muted">{p.dept || '—'}</td>
                     <td className="center">
@@ -157,15 +212,15 @@ function RcvPullModal({ source, payer, onApply, onClose }) {
     });
   }
   if (source === 'agent' || source === 'search') {
-    (window.RCV_AGENT_DUE || []).filter(a => !payer || payer.type !== 'agent' || a.agentCode === payer.code).forEach(a => {
+    (window.rcvAgentDue ? window.rcvAgentDue() : (window.RCV_AGENT_DUE || [])).filter(a => !payer || payer.type !== 'agent' || a.agentCode === payer.code).forEach(a => {
       items.push({ key: 'agent-' + a.ref, kind: 'agent', title: a.ref + ' · ' + a.label,
         sub: 'ลูกหนี้ตัวแทน ' + a.agentCode, total: a.outstanding, data: a });
     });
   }
   if (source === 'deposit') {
-    (window.RCV_DEPOSIT_DUE || []).filter(c => !memberNo || c.memberNo === memberNo).forEach(c => {
+    (window.rcvDepositAccounts ? window.rcvDepositAccounts(memberNo) : []).forEach(c => {
       items.push({ key: 'dep-' + c.acctNo, kind: 'deposit', title: c.acctNo + ' · ' + c.name,
-        sub: 'บัญชี' + c.kind + ' · ยอดคงเหลือ ' + fmt.money(c.balance, 0), total: 0, data: c });
+        sub: c.kind + ' · ยอดคงเหลือ ' + fmt.money(c.balance, 2) + ' บาท', total: 0, data: c });
     });
   }
   if (source === 'share') {
@@ -189,7 +244,7 @@ function RcvPullModal({ source, payer, onApply, onClose }) {
         out.push({ recvType: rt, srcSystem: 'agent', contractNo: d.ref, desc: d.label, outstanding: d.outstanding,
           amount: d.outstanding, discount: 0, budgetCode: '—', costCenter: 'CC-02 ฝ่ายสินเชื่อ', refDoc: d.ref });
       } else if (it.kind === 'deposit') {
-        out.push({ recvType: 'deposit', srcSystem: 'deposit', contractNo: d.acctNo, desc: 'รับฝากเข้าบัญชี' + d.kind,
+        out.push({ recvType: 'deposit', srcSystem: 'deposit', contractNo: d.acctNo, depMember: d.memberNo, desc: 'รับฝากเข้าบัญชี' + d.kind + ' ' + d.acctNo,
           outstanding: 0, amount: '', discount: 0, budgetCode: '—', costCenter: 'CC-03 ฝ่ายเงินฝาก', refDoc: d.acctNo });
       } else if (it.kind === 'share') {
         out.push({ recvType: 'share', srcSystem: 'share', contractNo: '', desc: d.desc, outstanding: 0,
@@ -297,11 +352,16 @@ function ReceiptForm({ receipt, receipts, structure, onSave, onCancel, onPrintRe
 
   // ── ผู้ชำระเงิน ──
   const pickPayer = (p) => {
-    setD(prev => ({ ...prev, payer: { ...prev.payer, payerId: p.id, code: p.code, name: p.name,
+    setD(prev => ({ ...prev, payer: { ...prev.payer, type: p.type || prev.payer.type, payerId: p.id, code: p.code, name: p.name,
       memberNo: p.memberNo || '', dept: p.dept || '', taxId: p.taxId || '', address: p.address || '', phone: p.phone || '' } }));
     setPayerModal(false);
   };
   const setPayer = (patch) => setD(p => ({ ...p, payer: { ...p.payer, ...patch } }));
+  // 1 ใบ = 1 ผู้ชำระเงิน — ต้องเลือกผู้ชำระก่อนจึงดึงรายการค้างชำระได้
+  const openPull = (src) => {
+    if (!String(d.payer.name || '').trim()) { onToast && onToast('กรุณาเลือกผู้ชำระเงินก่อน — ระบบจะดึงเฉพาะรายการของผู้ชำระเงินรายนี้'); return; }
+    setPullModal(src);
+  };
 
   // ── รายการรับเงิน ──
   const lines = d.lines || [];
@@ -376,12 +436,8 @@ function ReceiptForm({ receipt, receipts, structure, onSave, onCancel, onPrintRe
   const balanced = Math.abs(diff) < 0.005 && (eTotals.debit > 0 || eTotals.credit > 0);
 
   // ── ไฟล์แนบ ──
-  const onFiles = (e) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length) setD(p => ({ ...p, files: [...(p.files || []), ...files.map(f => ({
-      name: f.name, type: window.RCV_FILE_TYPES[0], size: (f.size / 1024).toFixed(0) + ' KB',
-      date: new Date().toISOString().slice(0, 10), by: d.createdBy })) ] }));
-    e.target.value = '';
+  const onFiles = (list) => {
+    window.erpAttachRead(list).then(metas => setD(p => ({ ...p, files: [...(p.files || []), ...metas.map(m => ({ ...m, by: d.createdBy || m.by }))] })));
   };
   const setFile = (i, patch) => setD(p => ({ ...p, files: p.files.map((f, idx) => idx === i ? { ...f, ...patch } : f) }));
   const removeFile = (i) => setD(p => ({ ...p, files: p.files.filter((_, idx) => idx !== i) }));
@@ -435,8 +491,8 @@ function ReceiptForm({ receipt, receipts, structure, onSave, onCancel, onPrintRe
   return (
     <div data-screen-label="หน้าสร้าง/แก้ไขใบสำคัญรับ">
       <div className="page-actions">
-        <button className="btn ghost sm" onClick={onCancel}><Icon name="chevLeft" /> กลับสู่รายการ</button>
-        <span className="mono" style={{ fontWeight: 600, marginLeft: 4 }}>{d.id}</span>
+        <button className="btn sm lrq-back" data-keep-top="" style={{ marginTop: 0 }} title="กลับสู่รายการ" aria-label="กลับสู่รายการ" onClick={onCancel}><Icon name="chevLeft" /></button>
+        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ใบสำคัญรับ <span className="mono">{d.id}</span></h1>
         <span className={"pill " + st.pill}>{st.l}</span>
         <span className="spacer" />
         {!editing && receiptIssued && (
@@ -473,20 +529,15 @@ function ReceiptForm({ receipt, receipts, structure, onSave, onCancel, onPrintRe
           <RcvField label="งวดบัญชี" hint="(รอบเดือนของวันที่บันทึกบัญชี)">
             <input className="cfg-input mono" value={d.period || '—'} readOnly /></RcvField>
           <RcvField label="ประเภทใบสำคัญรับ" required>
-            {d.docType === '__other' ? (
-              <div style={{ display: 'flex', gap: 4 }}>
-                <input className="cfg-input" autoFocus value={d.docTypeOther || ''} style={{ flex: 1, minWidth: 0 }}
-                       placeholder="ระบุประเภทใบสำคัญรับ" onChange={(e) => set('docTypeOther', e.target.value)} />
-                <button className="bud-act" type="button" title="เลือกจากรายการ"
-                        onClick={() => setD(p => ({ ...p, docType: window.RCV_DOC_TYPES[0].v, docTypeOther: '' }))}>
-                  <Icon name="unordered-list" size={13} />
-                </button>
-              </div>
-            ) : (
-              <RcvSelect className="cfg-input" value={d.docType} onChange={(e) => set('docType', e.target.value)}>
-                {window.RCV_DOC_TYPES.map(t => <option key={t.v} value={t.v}>{t.l}</option>)}
-                <option value="__other">อื่น ๆ (ระบุ)</option>
-              </RcvSelect>
+            {/* ช่องเลือกอยู่ตลอด — เลือก "อื่น ๆ" แล้วมีช่องระบุต่อท้าย · เปลี่ยนใหม่ได้จากช่องเดิม */}
+            <RcvSelect className="cfg-input" value={d.docType}
+                       onChange={(e) => setD(p => ({ ...p, docType: e.target.value, docTypeOther: e.target.value === '__other' ? (p.docTypeOther || '') : '' }))}>
+              {window.RCV_DOC_TYPES.map(t => <option key={t.v} value={t.v}>{t.l}</option>)}
+              <option value="__other">อื่น ๆ (ระบุ)</option>
+            </RcvSelect>
+            {d.docType === '__other' && (
+              <input className="cfg-input" autoFocus value={d.docTypeOther || ''} style={{ marginTop: 6 }}
+                     placeholder="ระบุประเภทใบสำคัญรับ" onChange={(e) => set('docTypeOther', e.target.value)} />
             )}</RcvField>
           <RcvField label="แผนก / หน่วยงาน" required>
             <RcvSelect className="cfg-input" value={d.dept} onChange={(e) => set('dept', e.target.value)}>
@@ -497,7 +548,7 @@ function ReceiptForm({ receipt, receipts, structure, onSave, onCancel, onPrintRe
               <input className="cfg-input" style={{ paddingRight: 32 }} value={d.refNo} placeholder="พิมพ์หรือค้นหาจากระบบ" onChange={(e) => set('refNo', e.target.value)} />
               <button type="button" className="vch-pick-btn" title="ค้นหาเอกสารอ้างอิงจากระบบ" onClick={() => setRefModal(true)}><Icon name="search" size={13} /></button>
             </div></RcvField>
-          <RcvField label="หมายเหตุหัวเอกสาร" full>
+          <RcvField label="หมายเหตุ" full>
             <input className="cfg-input" value={d.headerNote} placeholder="ไม่บังคับ" onChange={(e) => set('headerNote', e.target.value)} /></RcvField>
         </div>
       </RcvSection>
@@ -511,6 +562,11 @@ function ReceiptForm({ receipt, receipts, structure, onSave, onCancel, onPrintRe
                     onChange={(e) => setPayer({ type: e.target.value, payerId: '', code: '', name: '', memberNo: '', dept: '', taxId: '', address: '', phone: '' })}>
               {window.RCV_PAYER_TYPES.map(t => <option key={t.v} value={t.v}>{t.l}</option>)}
             </RcvSelect></RcvField>
+          {d.payer.type === 'other' ? (
+          <RcvField label="ชื่อผู้ชำระเงิน" required>
+            <input className="cfg-input" value={d.payer.name} placeholder="พิมพ์ชื่อผู้ชำระเงิน" onChange={(e) => setPayer({ name: e.target.value, code: '', memberNo: '', payerId: '' })} />
+          </RcvField>
+          ) : (
           <RcvField label="เลขสมาชิก / รหัสผู้ชำระเงิน" required>
             <div className="vch-pick" onClick={() => setPayerModal(true)}>
               <input className="cfg-input vch-clickable mono" readOnly
@@ -518,6 +574,7 @@ function ReceiptForm({ receipt, receipts, structure, onSave, onCancel, onPrintRe
                      placeholder="คลิกเพื่อค้นหา" />
               <Icon name="search" size={13} />
             </div></RcvField>
+          )}
           <RcvField label="หน่วยงาน / สังกัด">
             <input className="cfg-input" value={d.payer.dept} placeholder="—" onChange={(e) => setPayer({ dept: e.target.value })} /></RcvField>
           <RcvField label="เลขบัตร ปชช. / ผู้เสียภาษี">
@@ -536,11 +593,11 @@ function ReceiptForm({ receipt, receipts, structure, onSave, onCancel, onPrintRe
                   sub="เพิ่มได้หลายรายการในใบเดียว — เลือกหมวดงบประมาณระดับหมวดย่อย (ระบบดึงรหัสผังบัญชี GL ให้อัตโนมัติ) และดึงรายการค้างชำระจากระบบต้นทางได้โดยตรง"
                   right={<button className="btn primary sm" onClick={addLine}><Icon name="plus" /> เพิ่มรายการ</button>}>
         <div className="rcv-pull-bar">
-          <button className="btn sm dashed" onClick={() => setPullModal('search')}><Icon name="search" /> ค้นหารายการค้างชำระ</button>
-          <button className="btn sm" onClick={() => setPullModal('loan')}>ดึงจากระบบเงินกู้</button>
-          <button className="btn sm" onClick={() => setPullModal('deposit')}>ดึงจากระบบเงินฝาก</button>
-          <button className="btn sm" onClick={() => setPullModal('share')}>ดึงจากระบบหุ้น</button>
-          <button className="btn sm" onClick={() => setPullModal('agent')}>ดึงจากลูกหนี้ตัวแทน</button>
+          <button className="btn sm dashed" onClick={() => openPull('search')}><Icon name="search" /> ค้นหารายการค้างชำระ</button>
+          <button className="btn sm" onClick={() => openPull('loan')}>ดึงจากระบบเงินกู้</button>
+          <button className="btn sm" onClick={() => openPull('deposit')}>ดึงจากระบบเงินฝาก</button>
+          <button className="btn sm" onClick={() => openPull('share')}>ดึงจากระบบหุ้น</button>
+          <button className="btn sm" onClick={() => openPull('agent')}>ดึงจากลูกหนี้ตัวแทน</button>
           <span className="spacer" style={{ flex: 1 }} />
           <button className="btn sm text" onClick={() => onToast && onToast('นำเข้า Excel — รองรับไฟล์ .xlsx ตามเทมเพลตรายการรับเงิน')}><Icon name="download" /> นำเข้า Excel</button>
         </div>
@@ -554,7 +611,7 @@ function ReceiptForm({ receipt, receipts, structure, onSave, onCancel, onPrintRe
                 <th style={{ width: 130 }}>เลขสัญญา / บัญชี</th>
                 <th style={{ minWidth: 170 }}>รายละเอียด</th>
                 <th style={{ minWidth: 200 }}>หมวดงบประมาณ (หมวดย่อย)</th>
-                <th style={{ width: 120 }}>GL</th>
+                <th style={{ width: 200, minWidth: 200 }}>GL</th>
                 <th className="right" style={{ width: 110 }}>ยอดค้างก่อนชำระ</th>
                 <th className="right" style={{ width: 110 }}>จำนวนเงินที่รับ</th>
                 <th className="right" style={{ width: 92 }}>ส่วนลด/ปรับ</th>
@@ -593,18 +650,30 @@ function ReceiptForm({ receipt, receipts, structure, onSave, onCancel, onPrintRe
                           </optgroup>
                         ))}
                       </RcvSelect></td>
-                    <td>
+                    <td style={{ minWidth: 200 }}>
                       {leaf && leaf.gl
-                        ? <span className="mono" style={{ fontSize: 12 }}>{leaf.gl}</span>
+                        ? <div style={{ minWidth: 0, lineHeight: 1.3 }} title={leaf.gl + ' · ' + (window.rcvAcctName(leaf.gl) || leaf.name || '')}>
+                            <div className="mono" style={{ fontSize: 12 }}>{leaf.gl}</div>
+                            <div className="muted" style={{ fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 184 }}>{window.rcvAcctName(leaf.gl) || leaf.name || ''}</div>
+                          </div>
                         : (
-                          <RcvSelect className="vch-cell-input mono" value={l.glManual || ''} onChange={(e) => setLine(i, { glManual: e.target.value })}>
-                            <option value="">— เลือก GL —</option>
-                            {glOptions.map(g => <option key={g.gl} value={g.gl}>{g.gl} · {g.name}</option>)}
-                          </RcvSelect>
+                          <div style={{ minWidth: 0 }}>
+                            <RcvSelect className="vch-cell-input mono" value={l.glManual || ''} style={{ width: '100%' }}
+                                       title={l.glManual ? l.glManual + ' · ' + ((glOptions.find(g => g.gl === l.glManual) || {}).name || window.rcvAcctName(l.glManual) || '') : ''}
+                                       onChange={(e) => setLine(i, { glManual: e.target.value })}>
+                              <option value="">— เลือก GL —</option>
+                              {glOptions.map(g => <option key={g.gl} value={g.gl}>{g.gl} · {g.name}</option>)}
+                            </RcvSelect>
+                            {l.glManual && (
+                              <div className="muted" style={{ fontSize: 11, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 190 }}>
+                                {(glOptions.find(g => g.gl === l.glManual) || {}).name || window.rcvAcctName(l.glManual) || ''}
+                              </div>
+                            )}
+                          </div>
                         )}
                     </td>
                     <td><input className="vch-cell-input num" type="number" value={l.outstanding} placeholder="0.00" onChange={(e) => setLine(i, { outstanding: e.target.value })} /></td>
-                    <td><input className="vch-cell-input num" type="number" value={l.amount} placeholder="0.00" onChange={(e) => setLine(i, { amount: e.target.value })} /></td>
+                    <td><input className="vch-cell-input num" type="number" value={l.amount} placeholder="0.00" disabled={!!l.depTxnId} title={l.depTxnId ? 'ลงรายการฝากเข้าบัญชีแล้ว (' + l.depTxnId + ') — แก้ยอดไม่ได้' : ''} onChange={(e) => setLine(i, { amount: e.target.value })} /></td>
                     <td><input className="vch-cell-input num" type="number" value={l.discount} placeholder="0" onChange={(e) => setLine(i, { discount: e.target.value })} /></td>
                     <td className="right mono vch-net">{Number(l.outstanding) > 0 ? fmt.money(remain, 2) : '—'}</td>
                     <td className="center"><span className={"pill " + stt.pill}>{stt.l}</span></td>
@@ -665,8 +734,7 @@ function ReceiptForm({ receipt, receipts, structure, onSave, onCancel, onPrintRe
             <input className="cfg-input mono num" type="number" inputMode="decimal"
                    value={grossManual != null ? grossManual : ''}
                    placeholder={fmt.money(computedGross, 2)}
-                   onChange={(e) => setReceive({ grossAmount: e.target.value })} />
-            <span className="vch-hint" style={{ display: 'block', marginTop: 3 }}>คำนวณจากรายการ {fmt.money(computedGross, 2)} — เว้นว่างเพื่อใช้ยอดอัตโนมัติ</span></RcvField>
+                   onChange={(e) => setReceive({ grossAmount: e.target.value })} /></RcvField>
           <RcvField label="ค่าธรรมเนียมธนาคาร">
             <input className="cfg-input mono num" type="number" value={d.receive.bankFee} placeholder="0.00" onChange={(e) => setReceive({ bankFee: e.target.value })} /></RcvField>
           <RcvField label="ยอดเงินสุทธิ" hint="(รับรวม − ค่าธรรมเนียม)">
@@ -755,38 +823,10 @@ function ReceiptForm({ receipt, receipts, structure, onSave, onCancel, onPrintRe
       </RcvSection>
 
       {/* 10 — เอกสารแนบ */}
-      <RcvSection title="เอกสารแนบ" sub="สลิปโอนเงิน / Statement / ใบแจ้งหนี้ / หนังสือแจ้งหักเงินเดือน"
-                  right={<label className="btn sm"><Icon name="attach" /> แนบไฟล์
-                    <input type="file" multiple accept="image/*,.pdf,.xlsx" style={{ display: 'none' }} onChange={onFiles} /></label>}>
-        {(d.files || []).length === 0 ? (
-          <div className="muted" style={{ fontSize: 12.5, padding: '4px 2px' }}>ยังไม่มีเอกสารแนบ — รองรับ PDF, JPG, PNG, XLSX</div>
-        ) : (
-          <div className="table-wrap rcv-lines-wrap" style={{ border: 0, overflowX: 'auto', maxWidth: '100%' }}>
-            <table className="tbl rcv-lines-tbl rcv-docs-tbl" style={{ minWidth: 760, width: '100%' }}>
-              <thead><tr><th>ชื่อไฟล์</th><th style={{ width: 200 }}>ประเภทเอกสาร</th><th style={{ width: 80 }}>ขนาด</th><th style={{ width: 110 }}>วันที่อัปโหลด</th><th style={{ width: 140 }}>ผู้อัปโหลด</th><th className="center" style={{ width: 100 }}>จัดการ</th></tr></thead>
-              <tbody>
-                {d.files.map((f, i) => (
-                  <tr key={i}>
-                    <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Icon name="attach" size={12} /> {f.name}</span></td>
-                    <td>
-                      <RcvSelect className="vch-cell-input" value={f.type} onChange={(e) => setFile(i, { type: e.target.value })}>
-                        {window.RCV_FILE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                      </RcvSelect></td>
-                    <td className="mono" style={{ fontSize: 12 }}>{f.size}</td>
-                    <td className="mono" style={{ fontSize: 12 }}>{fmt.date(f.date)}</td>
-                    <td style={{ fontSize: 12 }}>{f.by}</td>
-                    <td className="center">
-                      <div style={{ display: 'inline-flex', gap: 6 }}>
-                        <button className="btn sm rcv-dl-btn" title="ดาวน์โหลด" onClick={() => onToast && onToast('ดาวน์โหลด ' + f.name)}><Icon name="download" size={13} /></button>
-                        <button className="btn sm tt-del-btn" title="ลบไฟล์" onClick={() => removeFile(i)}><Icon name="trash" size={13} /></button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <RcvSection title={'เอกสารแนบ' + ((d.files || []).length ? ' (' + d.files.length + ')' : '')} sub="สลิปโอนเงิน / Statement / ใบแจ้งหนี้ / หนังสือแจ้งหักเงินเดือน"
+                  right={<ErpAttachBtn onAdd={onFiles} accept="image/*,.pdf,.xlsx" />}>
+        <ErpAttach files={d.files} onAdd={onFiles} onRemove={removeFile} onToast={onToast} button={false}
+          accept="image/*,.pdf,.xlsx" hint="รองรับ PDF, JPG, PNG, XLSX" />
       </RcvSection>
 
       </fieldset>
@@ -982,3 +1022,128 @@ function RcvSelect({ value, onChange, className, style, disabled, children }) {
 }
 
 Object.assign(window, { RcvThaiDate, RcvSelect });
+
+// ════════════════════════════════════════════════════════════════════
+//  ไฟล์แนบ — รูปแบบกลาง (ปุ่มแนบไฟล์ + รายการไฟล์)
+//  ปุ่ม "แนบไฟล์" + รายการไฟล์ · ใช้ทุกหน้าที่มีการแนบเอกสาร: ใบสำคัญรับ · ใบสำคัญจ่าย · ใบสำคัญจ่ายเงินรอจ่ายคืน · อายัดบัญชี · อนุมัติทำรายการ
+//  window.ErpAttach({ files, onAdd, onRemove, readOnly, disabled, disabledText, accept, hint, onToast })
+//  window.erpAttachRead(fileList, { keepData }) → Promise<meta[]>  (keepData: เก็บเนื้อไฟล์ ≤300 KB ไว้เปิดดูภายหลัง)
+// ════════════════════════════════════════════════════════════════════
+const ERP_ATT_MAX = 300 * 1024;
+const _erpAttUrls = {};   // id → object URL (เปิดดูไฟล์ที่เพิ่งแนบในรอบนี้)
+function erpAttNorm(f, i) {
+  if (!f) return { id: 'x' + i, name: '' };
+  if (typeof f === 'string') return { id: 's' + i + '-' + f, name: f };
+  return f.id ? f : { ...f, id: 'o' + i + '-' + f.name };
+}
+function erpAttExt(name) { const m = /\.([a-z0-9]{1,5})$/i.exec(name || ''); return m ? m[1].toUpperCase() : ''; }
+function erpAttSize(b) { return b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1024 / 1024).toFixed(1) + ' MB'; }
+function erpAttUser() { return window.DEP_OPS_USER || window.LC_USER || window.DN_USER || '—'; }
+function erpAttToday() {
+  if (window.finToday) return window.finToday();
+  if (window.DaySession && window.DaySession.todayISO) return window.DaySession.todayISO();
+  return new Date().toISOString().slice(0, 10);
+}
+function erpAttachRead(list, opt) {
+  const keep = !!(opt && opt.keepData);
+  return Promise.all(Array.from(list || []).map(f => new Promise(res => {
+    const now = new Date();
+    const meta = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), name: f.name, size: erpAttSize(f.size), bytes: f.size,
+      mime: f.type, date: erpAttToday(), time: now.toTimeString().slice(0, 5), by: erpAttUser() };
+    try { if (window.URL && URL.createObjectURL) _erpAttUrls[meta.id] = URL.createObjectURL(f); } catch (e) {}
+    if (keep && f.size <= ERP_ATT_MAX && window.FileReader) {
+      const rd = new FileReader();
+      rd.onload = () => res({ ...meta, data: rd.result });
+      rd.onerror = () => res(meta);
+      rd.readAsDataURL(f);
+    } else res(meta);
+  })));
+}
+function erpAttOpen(f, onToast) {
+  const go = (url) => { const w = window.open(url, '_blank'); if (!w) { const a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); } };
+  if (_erpAttUrls[f.id]) return go(_erpAttUrls[f.id]);
+  if (f.data) {
+    try { fetch(f.data).then(r => r.blob()).then(b => { const u = URL.createObjectURL(b); _erpAttUrls[f.id] = u; go(u); }); }
+    catch (e) { go(f.data); }
+    return;
+  }
+  onToast && onToast('เปิดไฟล์ ' + f.name + ' — ไฟล์นี้เก็บไว้เฉพาะชื่อไฟล์ (ไฟล์ขนาดใหญ่ / ข้อมูลตัวอย่าง)');
+}
+(function erpAttCss() {
+  if (typeof document === 'undefined' || document.getElementById('erp-att-css')) return;
+  const s = document.createElement('style'); s.id = 'erp-att-css';
+  s.textContent = [
+    '.erp-att{position:relative;border-radius:var(--radius,6px);transition:box-shadow .15s,background .15s}',
+    '.erp-att.over{box-shadow:0 0 0 2px var(--primary);background:var(--brand-100,#EAFEF2)}',
+    '.erp-att-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
+    '.erp-att-top+.erp-att-list,.erp-att-top+.erp-att-empty{margin-top:8px}',
+    '.erp-att-list{margin-top:10px;display:flex;flex-direction:column;gap:6px}',
+    '.erp-att-list:first-child{margin-top:0}',
+    '.erp-att-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius,6px);background:var(--surface,#fff)}',
+    '.erp-att-ico{color:var(--danger,#CF1322);display:inline-grid;place-items:center;flex:none}',
+    '.erp-att-main{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;column-gap:10px;row-gap:2px}',
+    '.erp-att-name{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--text)}',
+    '.erp-att-ext{flex:none;font-size:10.5px;font-weight:600;line-height:16px;padding:0 6px;border-radius:4px;background:var(--surface-muted,#f5f5f5);color:var(--text-muted);border:1px solid var(--border)}',
+    '.erp-att-meta{flex:none;font-size:11.5px;color:var(--text-muted);white-space:nowrap}',
+    '.erp-att-size{flex:none;font-size:11.5px;color:var(--text-muted);white-space:nowrap;margin-left:4px}',
+    '.erp-att-btn{flex:none;width:28px;height:28px;min-width:28px;padding:0;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#fff;cursor:pointer}',
+    '.erp-att-btn.view{border:1px solid var(--primary);color:var(--primary)}.erp-att-btn.view:hover{background:var(--brand-100,#EAFEF2)}',
+    '.erp-att-btn.del{border:1px solid var(--danger);color:var(--danger)}.erp-att-btn.del:hover{background:var(--danger-50,#fff1f0)}',
+    '.erp-att-empty{font-size:12.5px;color:var(--text-muted);padding:4px 2px}',
+    '.fb-readonly .erp-att-addbtn,.rcv-lock .erp-att-addbtn,.fb-readonly .erp-att-btn.del,.rcv-lock .erp-att-btn.del{display:none!important}',
+  ].join('\n');
+  document.head.appendChild(s);
+})();
+// ปุ่ม "แนบไฟล์" — วางที่หัวการ์ด (prop right) หรือใน ErpAttach เอง
+function ErpAttachBtn({ onAdd, accept, disabled }) {
+  const ref = React.useRef(null);
+  return (
+    <label className={'btn sm erp-att-addbtn' + (disabled ? ' disabled' : '')} style={disabled ? { opacity: .5, pointerEvents: 'none' } : { cursor: 'pointer' }}>
+      <Icon name="attach" size={13} /> แนบไฟล์
+      <input ref={ref} type="file" multiple accept={accept} hidden disabled={disabled}
+        onChange={(e) => { if (e.target.files && e.target.files.length && onAdd) onAdd(e.target.files); e.target.value = ''; }} />
+    </label>
+  );
+}
+// รายการไฟล์แนบ — ลากไฟล์มาวางบนพื้นที่นี้ได้ (ไม่มีกล่องเส้นประ) · button={false} เมื่อวางปุ่มไว้ที่หัวการ์ดแล้ว
+function ErpAttach({ files, onAdd, onRemove, readOnly, disabled, disabledText, accept, hint, onToast, emptyText, button = true }) {
+  const [over, setOver] = React.useState(false);
+  const list = (files || []).map(erpAttNorm);
+  const canDrop = !readOnly && !disabled && !!onAdd;
+  const fmtD = (d) => (window.fmt && window.fmt.date ? window.fmt.date(d) : d);
+  const empty = readOnly ? (emptyText || 'ไม่มีเอกสารแนบ')
+    : disabled ? (disabledText || 'ยังแนบไฟล์ไม่ได้')
+    : (emptyText || 'ยังไม่มีเอกสารแนบ — กด “แนบไฟล์” เพื่อเพิ่ม') + (hint ? ' (' + hint + ')' : '');
+  return (
+    <div className={'erp-att' + (over ? ' over' : '')}
+      onDragOver={canDrop ? (e) => { e.preventDefault(); if (!over) setOver(true); } : undefined}
+      onDragLeave={canDrop ? (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); } : undefined}
+      onDrop={canDrop ? (e) => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) onAdd(e.dataTransfer.files); } : undefined}>
+      {!readOnly && button && (
+        <div className="erp-att-top"><ErpAttachBtn onAdd={onAdd} accept={accept} disabled={disabled} /></div>
+      )}
+      {list.length > 0 ? (
+        <div className="erp-att-list">
+          {list.map((f, i) => {
+            const ext = erpAttExt(f.name);
+            const meta = [f.date ? 'แนบ ' + fmtD(f.date) + (f.time ? ' ' + f.time : '') : '', f.by].filter(Boolean).join(' · ');
+            return (
+              <div className="erp-att-row" key={f.id}>
+                <span className="erp-att-ico"><Icon name="attach" size={14} /></span>
+                <div className="erp-att-main">
+                  <span className="erp-att-name" title={f.name}>{f.name}</span>
+                  {ext && <span className="erp-att-ext">{ext}</span>}
+                  {meta && <span className="erp-att-meta">{meta}</span>}
+                </div>
+                {f.size && <span className="erp-att-size">{f.size}</span>}
+                <button type="button" className="erp-att-btn view" data-view-ok="1" title="ดูไฟล์" onClick={() => erpAttOpen(f, onToast)}><Icon name="eye" size={14} /></button>
+                {!readOnly && <button type="button" className="erp-att-btn del" title="ลบไฟล์" onClick={() => onRemove && onRemove(i, f)}><Icon name="trash" size={13} /></button>}
+              </div>
+            );
+          })}
+        </div>
+      ) : <div className="erp-att-empty">{empty}</div>}
+    </div>
+  );
+}
+Object.assign(window, { ErpAttach, ErpAttachBtn, erpAttachRead, erpAttOpen });

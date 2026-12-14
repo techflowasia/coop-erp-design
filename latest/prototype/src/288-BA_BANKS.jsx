@@ -117,6 +117,8 @@ function BankAccountPage({ onToast }) {
   const [dirty, setDirty] = baUseState(false);
 
   const acct = list.find(a => a.id === selId) || list[0];
+  const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
+  window.useEbHist && window.useEbHist({ acct: acct ? acct.acctNo : '', label: acct ? acct.acctNo + ' · ' + (acct.acctName || '') : '' });
   const filtered = list.filter(a =>
     (!onlyActive || a.status === 'ใช้งาน') &&
     (!q.trim() || (baBankName(a.bankCode) + a.acctNo + a.acctName + a.branch).toLowerCase().includes(q.trim().toLowerCase())));
@@ -127,7 +129,12 @@ function BankAccountPage({ onToast }) {
   const patch = (fn) => { setList(ls => ls.map(a => (a.id === acct.id ? fn(a) : a))); setDirty(true); };
   const set = (k, v) => patch(a => ({ ...a, [k]: v }));
 
-  const save = () => { baSave(list); setDirty(false); onToast && onToast(`บันทึกข้อมูลบัญชี ${acct.acctNo} เรียบร้อย`); };
+  const save = () => {
+    const old = (baLoad() || []).find(a => a.id === acct.id) || null;
+    const L = { bankCode: 'ธนาคาร', acctNo: 'เลขที่บัญชี', acctName: 'ชื่อบัญชี', branch: 'สาขา', status: 'สถานะ' };
+    const changes = old ? Object.keys(L).filter(k => String(old[k] == null ? '' : old[k]) !== String(acct[k] == null ? '' : acct[k])).map(k => ({ field: L[k], before: String(old[k] == null ? '' : old[k]), after: String(acct[k] == null ? '' : acct[k]) })) : [];
+    audit.log && audit.log({ action: old ? 'update' : 'create', module: 'การเงิน — รายการธนาคาร', target: acct.acctNo + ' · ' + (acct.acctName || ''), summary: (old ? 'แก้ไข' : 'เพิ่ม') + 'ข้อมูลบัญชีธนาคาร ' + acct.acctNo, changes });
+    baSave(list); setDirty(false); onToast && onToast(`บันทึกข้อมูลบัญชี ${acct.acctNo} เรียบร้อย`); };
   const addAcct = () => {
     const id = 'b' + Date.now().toString(36);
     const blank = { id, bankCode: '006', branchCode: '', branch: '', acctNo: '', acctName: '', type: 'ออมทรัพย์',
@@ -187,7 +194,7 @@ function BankAccountPage({ onToast }) {
               <button key={a.id} className={'ba-item' + (a.id === acct.id ? ' sel' : '')} onClick={() => setSelId(a.id)}>
                 <div className="ba-item-top">
                   <span className="ba-item-bank">{baBankName(a.bankCode)}</span>
-                  {a.status !== 'ใช้งาน' && <span className="pill neutral">ปิด</span>}
+                  <span className={'pill ' + (a.status === 'ใช้งาน' ? 'ok' : 'neutral')}>{a.status === 'ใช้งาน' ? 'ใช้งาน' : 'ปิด'}</span>
                 </div>
                 <div className="ba-item-acct mono">{a.acctNo || '— ยังไม่ระบุเลขที่บัญชี —'}</div>
                 <div className="ba-item-foot">

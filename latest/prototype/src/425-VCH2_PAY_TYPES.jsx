@@ -46,7 +46,7 @@ function V2GroupPickModal({ groups, onPick, onClose }) {
   return (
     <>
       <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card gc-modal" style={{ width: 640 }}>
+      <div className="modal-card gc-modal" style={{ width: 880 }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="members" /></div>
           <div style={{ minWidth: 0 }}>
@@ -126,7 +126,11 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
   const [payeeModal, setPayeeModal] = useState(null);
   const [groupModal, setGroupModal] = useState(false);
   const [refModal, setRefModal] = useState(false);
-  const [expanded, setExpanded] = useState({});
+  // หน้าอนุมัติ / เปิดดูใบที่บันทึกแล้ว: แสดงรายการแจกแจงของผู้รับเงินทุกรายที่มีรายการทันที
+  const [expanded, setExpanded] = useState(() => {
+    if (!approvalActions && !(vouchers || []).some(v => v.id === voucher.id)) return {};
+    const o = {}; (voucher.payees || []).forEach((p, i) => { if ((p.items || []).length) o[i] = true; }); return o;
+  });
   const PvrRecvSearchModal = window.PvrRecvSearchModal;
   const PayeeSearch = window.VchPayeeSearchModal;
   const GroupPick = V2GroupPickModal;
@@ -146,7 +150,7 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
   if (d0.current === null) d0.current = JSON.stringify(d);
   const isDirty = JSON.stringify(d) !== d0.current;
   const [askDiscard, setAskDiscard] = useState(false);
-  const [askSave, setAskSave] = useState(null); // { alsoPrint, rec } — popup ยืนยันก่อนบันทึก
+  const [askSave, setAskSave] = useState(null); // { alsoPrint, rec } — popup ยืนยันก่อนบันทึก (ของระบบรวม)
   const [printV, setPrintV] = useState(null);
   const printSelf = () => { setPrintV(d); setTimeout(() => window.printVoucher && window.printVoucher(onToast), 80); };
   const discardEdit = () => {
@@ -174,6 +178,8 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
       return { ...prev, refs: chosen, payees: nextPayees.length ? nextPayees : prev.payees };
     });
     setRefModal(false);
+    const nRef = window.pvrPayeesFromRefs(chosen).length;
+    setExpanded(() => { const o = {}; for (let k = 0; k < nRef; k++) o[k] = true; return o; });
     onToast && onToast(`อ้างอิงรายการรอจ่ายคืน ${chosen.length} รายการ — สร้างผู้รับเงินให้อัตโนมัติ`);
   };
   const removeRef = (id) => {
@@ -273,10 +279,8 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
   const balanced = Math.abs(balanceDiff) < 0.005;
 
   // ── ไฟล์แนบ ──
-  const onFiles = (e) => {
-    const names = Array.from(e.target.files || []).map(f => f.name);
-    if (names.length) setD(p => ({ ...p, files: [...(p.files || []), ...names] }));
-    e.target.value = '';
+  const onFiles = (list) => {
+    window.erpAttachRead(list).then(metas => setD(p => ({ ...p, files: [...(p.files || []), ...metas.map(m => ({ ...m, by: p.createdBy || m.by }))] })));
   };
   const removeFile = (i) => setD(p => ({ ...p, files: p.files.filter((_, idx) => idx !== i) }));
 
@@ -312,6 +316,15 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
   }, [d.lines, approved, vouchers, d.id, structure]);
   const anyOver = budgetRows.some(r => r.over);
 
+  // ข้อมูลผู้ถูกหักภาษี (50 ทวิ) — กรอก/ตรวจที่ใบสำคัญจ่าย · ค่าเริ่มต้นดึงจากทะเบียน
+  const whtParty = (p) => {
+    const info = window.vchPartyInfo ? window.vchPartyInfo({ ...p, taxId: '', address: '' }) : { taxId: '', address: '' };
+    return {
+      taxId: p.taxId !== undefined ? String(p.taxId || '') : info.taxId,
+      address: p.address !== undefined ? String(p.address || '') : info.address,
+      taxSrc: p.taxId !== undefined ? '' : info.taxSrc, addrSrc: p.address !== undefined ? '' : info.addrSrc,
+    };
+  };
   const validAndSave = (alsoPrint) => {
     if (!payees.some(p => p.name && Number(p.amount) > 0)) { onToast && onToast('กรุณาเพิ่มผู้รับเงินอย่างน้อย 1 คน พร้อมยอดเงิน'); return; }
     if (!derived.some(r => Number(r.amount) > 0)) { onToast && onToast('กรุณาแจกแจงรายการเบิกของผู้รับเงินอย่างน้อย 1 รายการ'); return; }
@@ -322,15 +335,35 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
       return;
     }
     if (d.payType === 'committee' && !String(d.committeeName || '').trim()) { onToast && onToast('กรุณาระบุชื่อคณะทำงาน'); return; }
+    // ผู้รับเงินที่หักภาษี ณ ที่จ่าย ต้องมีเลขผู้เสียภาษี 13 หลัก + ที่อยู่ (ใช้ออกหนังสือ 50 ทวิ)
+    const whtBad = payees.map((p, i) => ({ p, i })).filter(({ p }) => p.name && Number(p.amount) > 0 && window.vchWhtRate(p.wht) > 0)
+      .filter(({ p }) => { const w = whtParty(p); return String(w.taxId).replace(/\D/g, '').length !== 13 || !String(w.address).trim(); });
+    if (whtBad.length) {
+      onToast && onToast('ผู้รับเงินที่หักภาษี ณ ที่จ่าย ' + whtBad.length + ' คน ยังไม่มีเลขผู้เสียภาษี 13 หลัก/ที่อยู่: ' + whtBad.map(b => b.p.name).join(', '));
+      return;
+    }
     // ไม่มีสถานะ“ร่าง” — กดบันทึกแล้วเข้าสถานะรออนุมัติทันที
-    const nextStatus = (!d.status || d.status === 'draft' || d.status === 'pending_check')
+    const nextStatus = (!d.status || d.status === 'draft' || d.status === 'pending_check' || d.status === 'returned')
       ? (window.vchNoDraftStatus || 'pending_appr') : d.status;
     const cleanedPayees = payees.map(p => {
       const items = (p.items || []).filter(it => !itemBlank(it));
-      return (p.items || []).length === items.length ? p
+      const p2 = (p.items || []).length === items.length ? p
         : { ...p, items, amount: items.length ? items.reduce((s, it) => s + Number(it.amount || 0), 0) : p.amount };
+      if (window.vchWhtRate(p2.wht) > 0) { const w = whtParty(p2); return { ...p2, taxId: String(w.taxId).replace(/\D/g, ''), address: String(w.address).trim() }; }
+      return p2;
     });
-    setAskSave({ alsoPrint, rec: { ...d, payees: cleanedPayees, status: nextStatus } });
+    // ใบที่อนุมัติแล้ว: ถ้ายอดเงิน/ภาษีเปลี่ยน ต้องกลับไปรออนุมัติใหม่
+    let finalStatus = nextStatus;
+    if (d.status === 'approved') {
+      const moneySig = (v) => JSON.stringify((v.payees || []).map(p => [p.name || '', Number(p.amount || 0), String(p.wht || '0')]));
+      let before = null; try { before = JSON.parse(d0.current); } catch (e) {}
+      if (before && moneySig(before) !== moneySig({ payees: cleanedPayees })) {
+        finalStatus = window.vchNoDraftStatus || 'pending_appr';
+        const issued = window.vchCertIssueOf && (window.vchBuildCerts ? window.vchBuildCerts(before) : []).some(c => window.vchCertIssueOf(d.id, c));
+        onToast && onToast('ยอดเงิน/ภาษีมีการเปลี่ยนแปลง — ใบสำคัญจ่ายกลับไปรออนุมัติใหม่' + (issued ? ' · มีหนังสือ 50 ทวิ ที่ออกแล้ว ให้ยกเลิกและออกใหม่' : ''));
+      }
+    }
+    setAskSave({ alsoPrint, rec: { ...d, payees: cleanedPayees, status: finalStatus } });
   };
 
   const st = window.VCH_STATUS[d.status] || window.VCH_STATUS.draft;
@@ -383,10 +416,10 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
         };
         sc.addEventListener('scroll', on, { passive: true }); on();
       }}>
-        <button className="btn ghost sm" onClick={onCancel}><Icon name="chevLeft" /> กลับสู่รายการ</button>
+        <button className="btn sm lrq-back" data-keep-top="" style={{ marginTop: 0 }} title="กลับสู่รายการ" aria-label="กลับสู่รายการ" onClick={onCancel}><Icon name="chevLeft" /></button>
         {isSaved
-          ? <span className="mono" style={{ fontWeight: 600, marginLeft: 4 }}>{d.id}</span>
-          : <span className="muted" style={{ fontSize: 11.5, marginLeft: 4 }}>ยังไม่ออกเลขที่ — ระบบจะ run เลขให้เมื่อบันทึก</span>}
+          ? <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ใบสำคัญจ่าย <span className="mono">{d.id}</span></h1>
+          : <><h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>สร้างใบสำคัญจ่าย</h1><span className="muted" style={{ fontSize: 12 }}>ยังไม่ออกเลขที่ — ระบบจะ run เลขให้เมื่อบันทึก</span></>}
         <span className={"pill " + st.pill}>{st.l}</span>
         <span className="spacer" />
         {!editing && <>
@@ -396,8 +429,14 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
               <Icon name="receipt" /> หนังสือหัก ณ ที่จ่าย
             </button>
           )}
+          {/* หน้าอนุมัติ: แก้ไข (ปุ่มรอง) อยู่ก่อน ตีกลับ | อนุมัติ — ให้ “อนุมัติ” เป็นปุ่มหลักปุ่มเดียวขวาสุด */}
+          {approvalActions && !isClosed && (
+            <button className="btn sm" data-keep-top="" onClick={() => { d0.current = JSON.stringify(d); setEditing(true); }}>
+              <Icon name="edit" /> แก้ไข
+            </button>
+          )}
           {approvalActions}
-          {!isClosed && (
+          {!approvalActions && !isClosed && (
             <button className="btn primary sm" data-keep-top="" onClick={() => { d0.current = JSON.stringify(d); setEditing(true); }}>
               <Icon name="edit" /> แก้ไข
             </button>
@@ -408,6 +447,15 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
           <button className="btn primary sm" data-keep-top="" onClick={() => validAndSave(false)}><Icon name="check" /> บันทึกใบสำคัญจ่าย</button>
         </>}
       </div>
+
+      {/* ถูกตีกลับจากเมนูอนุมัติใบสำคัญจ่าย — แจ้งเหตุผลให้ผู้จัดทำแก้ไข */}
+      {d.status === 'returned' && d.rejectReason && (
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, margin: '0 0 12px', padding: '10px 14px', background: 'var(--danger-50, #fff2f0)', border: '1px solid var(--danger-200, #ffccc7)', borderRadius: 'var(--radius, 4px)', color: 'var(--danger, #ff4d4f)', fontSize: 13 }}>
+          <Icon name="info" size={14} />
+          <div><b>ถูกตีกลับ</b>{d.rejectedBy ? ' โดย ' + d.rejectedBy : ''}{d.rejectedAt ? ' · ' + fmt.date(d.rejectedAt) : ''} — {d.rejectReason}
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>แก้ไขแล้วกดบันทึก ใบสำคัญจะกลับไปรออนุมัติอีกครั้ง</div></div>
+        </div>
+      )}
 
       <div className={locked ? 'fb-readonly vch-view' : undefined}
            onFocusCapture={locked ? (e) => { const t = e.target; if (t && t.matches && t.matches('input, select, textarea, [contenteditable]') && !t.closest('[data-view-ok]')) t.blur(); } : undefined}
@@ -582,13 +630,14 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
                     {p.fromRef && <span className="pvr-ref-tag"><Icon name="receipt" size={10} /> จากค้างรับ</span>}
                   </td>
                   <td>
-                    <div className="vch-bankacct">
-                      <input className="vch-cell-input" value={p.bank ? `${p.bank} ${p.branch || ''}`.trim() : ''}
-                             placeholder="ธนาคาร / สาขา" onChange={(e) => setPayee(i, { bank: e.target.value, branch: '' })} />
+                    {(() => { const isCash = window.vchPayeeMethod(p, d) === 'cash'; return (
+                    <div className="vch-bankacct" title={isCash ? 'รับเงินสด — ไม่ใช้ข้อมูลธนาคาร' : undefined}>
+                      <input className="vch-cell-input" value={isCash ? '' : (p.bank ? `${p.bank} ${p.branch || ''}`.trim() : '')} readOnly={isCash}
+                             placeholder={isCash ? '—' : 'ธนาคาร / สาขา'} onChange={(e) => setPayee(i, { bank: e.target.value, branch: '' })} />
                       <span className="vch-bankacct-div" />
-                      <input className="vch-cell-input mono" value={p.acctNo} placeholder="เลขที่บัญชี"
+                      <input className="vch-cell-input mono" value={isCash ? '' : (p.acctNo || '')} readOnly={isCash} placeholder={isCash ? '—' : 'เลขที่บัญชี'}
                              onChange={(e) => setPayee(i, { acctNo: e.target.value })} />
-                    </div>
+                    </div>); })()}
                   </td>
                   <td>
                     <V2Select className="vch-cell-input" value={window.vchPayeeMethod(p, d)}
@@ -603,19 +652,27 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
                     <div className="vch-wht-cell">
                       <label className="vch-wht-chk" title="เลือกหักภาษี ณ ที่จ่ายสำหรับผู้รับเงินรายนี้">
                         <input type="checkbox" checked={window.vchWhtRate(p.wht) > 0}
-                               onChange={(e) => setPayee(i, e.target.checked ? { wht: '3', whtAmt: '' } : { wht: '0', whtAmt: '' })} />
+                               onChange={(e) => {
+                                 if (!e.target.checked) { setPayee(i, { wht: '0', whtCode: '', whtAmt: '' }); return; }
+                                 const rates = window.finWhtRates ? window.finWhtRates() : [];
+                                 const def = rates.find(r => r.rate === 3) || rates[0] || { rate: 3, code: '' };
+                                 setPayee(i, { wht: String(def.rate), whtCode: def.code, whtAmt: '' });
+                               }} />
                         <span>หัก</span>
                       </label>
-                      {window.vchWhtRate(p.wht) > 0 && (
-                        <span className="vch-wht-pct">
-                          <input className="vch-cell-input num" type="number" inputMode="decimal" min="0" max="100" step="0.5"
-                                 style={{ width: 62, height: 28 }}
-                                 value={p.wht} placeholder="0"
-                                 title="ระบุอัตราภาษีหัก ณ ที่จ่าย (%)"
-                                 onChange={(e) => setPayee(i, { wht: e.target.value, whtAmt: '' })} />
-                          <span className="vch-wht-pct-sfx">%</span>
-                        </span>
-                      )}
+                      {window.vchWhtRate(p.wht) > 0 && (() => {
+                        const rates = window.finWhtRates ? window.finWhtRates() : [];
+                        const cur = rates.find(r => r.code === p.whtCode) || rates.find(r => String(r.rate) === String(p.wht));
+                        return (
+                          <select className="vch-cell-input" style={{ width: 92, height: 28, padding: '0 4px' }}
+                                  title={cur ? cur.rate + '% · ' + cur.desc + ' (จากข้อกำหนดระบบการเงิน)' : 'อัตราภาษีหัก ณ ที่จ่าย'}
+                                  value={cur ? cur.code : '__cur'}
+                                  onChange={(e) => { const r = rates.find(x => x.code === e.target.value); if (r) setPayee(i, { wht: String(r.rate), whtCode: r.code, whtAmt: '' }); }}>
+                            {!cur && <option value="__cur">{p.wht}%</option>}
+                            {rates.map(r => <option key={r.code} value={r.code}>{r.rate}% · {r.desc}</option>)}
+                          </select>
+                        );
+                      })()}
                     </div>
                   </td>
                   <td className="center">
@@ -632,6 +689,23 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
                     <button className="btn sm tt-del-btn" title="ลบผู้รับเงิน" aria-label="ลบผู้รับเงิน" onClick={() => removePayee(i)}><Icon name="trash" size={13} /></button>
                   </td>
                 </tr>
+                {window.vchWhtRate(p.wht) > 0 && (() => { const w = whtParty(p); const tOk = String(w.taxId).replace(/\D/g, '').length === 13; const aOk = !!String(w.address).trim(); return (
+                  <tr className="vch-wht-row">
+                    <td />
+                    <td colSpan="8" style={{ paddingTop: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12 }}>
+                        <span className="muted" style={{ whiteSpace: 'nowrap' }}>ผู้ถูกหักภาษี (50 ทวิ):</span>
+                        <span className="muted">เลขผู้เสียภาษี</span>
+                        <input className={'vch-cell-input mono' + (tOk ? '' : ' cfg-input-error')} style={{ width: 150, height: 28, ...(tOk ? {} : { borderColor: 'var(--danger, #cf1322)' }) }} maxLength={13}
+                               value={w.taxId} placeholder="13 หลัก" onChange={(e) => setPayee(i, { taxId: e.target.value.replace(/\D/g, '') })} />
+                        <span className="muted">ที่อยู่</span>
+                        <input className={'vch-cell-input' + (aOk ? '' : ' cfg-input-error')} style={{ width: 460, maxWidth: '100%', height: 28, ...(aOk ? {} : { borderColor: 'var(--danger, #cf1322)' }) }}
+                               value={w.address} placeholder="ที่อยู่ตามหลักฐาน" onChange={(e) => setPayee(i, { address: e.target.value })} />
+                        {(w.taxSrc || w.addrSrc) && <span className="muted" style={{ fontSize: 11 }}>ดึงจาก{w.taxSrc || w.addrSrc}</span>}
+                        {(!tOk || !aOk) && <span style={{ fontSize: 11, color: 'var(--danger, #cf1322)' }}>ไม่พบในทะเบียน กรุณากรอก</span>}
+                      </div>
+                    </td>
+                  </tr>); })()}
                 {expanded[i] && (
                   <tr className="vch-items-row">
                     <td />
@@ -917,24 +991,12 @@ function VoucherForm({ voucher, structure, vouchers, groups, onSave, onCancel, o
       </V2Section>
 
       {/* หลักฐานและสายการอนุมัติ */}
-      <V2Section title="หลักฐานและสายการอนุมัติ">
+      <V2Section title="หลักฐานและสายการอนุมัติ" sub="ใบแจ้งหนี้ / ใบเสร็จ / บันทึกขออนุมัติ"
+                  right={window.ErpAttachBtn && <window.ErpAttachBtn onAdd={onFiles} accept="image/*,.pdf" />}>
         <div className="vch-grid g2">
-          <V2Field label="ไฟล์แนบ" hint="(ใบแจ้งหนี้ / ใบเสร็จ / บันทึกขออนุมัติ)" full>
-            <label className="sr-file-btn">
-              <Icon name="attach" size={14} /> เลือกไฟล์เพื่อแนบ…
-              <input type="file" multiple accept="image/*,.pdf" style={{ display: 'none' }} onChange={onFiles} />
-            </label>
-            {(d.files || []).length > 0 && (
-              <div className="sr-file-list">
-                {d.files.map((nm, i) => (
-                  <span className="sr-file-chip" key={i}>
-                    <Icon name="attach" size={11} /><span className="nm">{nm}</span>
-                    <button type="button" onClick={() => removeFile(i)} title="ลบไฟล์"><Icon name="close" size={10} /></button>
-                  </span>
-                ))}
-              </div>
-            )}
-          </V2Field>
+          <div className="vch-field full">
+            <window.ErpAttach files={d.files} onAdd={onFiles} onRemove={removeFile} onToast={onToast} button={!window.ErpAttachBtn} accept="image/*,.pdf" hint="รองรับ PDF, JPG, PNG" />
+          </div>
           <V2Field label="หมายเหตุ" full>
             <input className="cfg-input" value={d.note} placeholder="หมายเหตุประกอบ (ไม่บังคับ)" onChange={(e) => set('note', e.target.value)} />
           </V2Field>

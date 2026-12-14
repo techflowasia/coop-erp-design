@@ -17,13 +17,13 @@ function ldChecksPill(rec) {
 }
 
 // ── แถบสรุปวิธีจ่าย (ใช้ในตาราง/เอกสาร) ─────────────────────────────
+// วิธีจ่าย — เลขบัญชี/เลขเช็คขึ้นก่อน (ตัวปกติ) · บรรทัดล่างไอคอน+วิธีจ่าย(+ธนาคาร) ตัวเล็ก (รูปแบบเดียวกับหน้าอนุมัติจ่ายทุนการศึกษา)
 function ldPayCell(rec) {
   const pm = window.ldPayMethod(rec.payMethod);
-  return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-      <Icon name={pm.icon} size={12} /> {pm.l}
-    </span>
-  );
+  const sub = <><Icon name={pm.icon} size={11} /> {pm.l}{rec.payBank ? ' · ' + rec.payBank : ''}</>;
+  return rec.payAccount
+    ? <div className="pay2"><div className="pay2-num">{rec.payAccount}</div><div className="pay2-sub">{sub}</div></div>
+    : <div className="pay2"><div className="pay2-num">{pm.l}</div>{rec.payBank ? <div className="pay2-sub">{rec.payBank}</div> : null}</div>;
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -91,9 +91,21 @@ function LdRejectModal({ items, onClose, onConfirm }) {
 // ════════════════════════════════════════════════════════════════════
 //  Modal — ยืนยันอนุมัติจ่าย (รายการเดียว/หลายรายการ)
 // ════════════════════════════════════════════════════════════════════
-function LdApproveModal({ items, onClose, onConfirm }) {
+function LdApproveModal({ items, onClose, onConfirm, scopeLabel }) {
   const total = items.reduce((s, x) => s + Number(x.netReceive || x.amount || 0), 0);
   const failing = items.filter(x => (x.checks || []).some(c => !c.ok));
+  // สรุปแยกตามประเภท › โครงการ
+  const byProj = [];
+  items.forEach(x => {
+    const g = window.ldGroupOf ? window.ldGroupOf(x) : '';
+    const pj = window.ldProjectOf ? window.ldProjectOf(x) : { id: '', name: x.productName };
+    const k = g + '|' + (pj.id || pj.name);
+    let row = byProj.find(r => r.k === k);
+    if (!row) { row = { k, g, name: pj.name, round: pj.roundName, n: 0, amt: 0, net: 0 }; byProj.push(row); }
+    row.n += 1; row.amt += Number(x.amount || 0); row.net += Number(x.netReceive || x.amount || 0);
+  });
+  const gOrder = { emergency: 0, normal: 1, special: 2 };
+  byProj.sort((a, b) => (gOrder[a.g] ?? 9) - (gOrder[b.g] ?? 9) || a.name.localeCompare(b.name, 'th'));
   return (
     <>
       <div className="modal-backdrop" onClick={onClose} />
@@ -101,7 +113,7 @@ function LdApproveModal({ items, onClose, onConfirm }) {
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="check" /></div>
           <div style={{ minWidth: 0 }}>
-            <h2>ยืนยันอนุมัติจ่าย ({items.length} รายการ)</h2>
+            <h2>ยืนยันอนุมัติจ่าย{scopeLabel ? ' · ' + scopeLabel : ''} ({items.length} รายการ)</h2>
             <div className="muted" style={{ fontSize: 11.5, marginTop: 1 }}>รวมยอดจ่ายสุทธิ ฿{window.fmt.money(total, 0)}</div>
           </div>
           <button className="close-btn" onClick={onClose}><Icon name="close" /></button>
@@ -112,7 +124,33 @@ function LdApproveModal({ items, onClose, onConfirm }) {
               <Icon name="info" size={14} /> มี {failing.length} รายการที่ติดเงื่อนไขเอกสารจ่าย — โปรดตรวจสอบก่อนอนุมัติจ่าย
             </div>
           )}
-          <div className="table-wrap"><div className="table-scroll" style={{ maxHeight: 300 }}>
+          <div className="dba-sec-head" style={{ marginBottom: 6 }}>สรุปตามประเภท / โครงการเงินกู้</div>
+          <div className="table-wrap" style={{ marginBottom: 14 }}>
+            <table className="tbl">
+              <thead><tr><th>ประเภท</th><th>โครงการเงินกู้</th><th className="num">รายการ</th><th className="num">วงเงิน</th><th className="num">จ่ายสุทธิ</th></tr></thead>
+              <tbody>
+                {byProj.map(r => (
+                  <tr key={r.k}>
+                    <td>{window.ldGroupLabel ? window.ldGroupLabel(r.g) : r.g}</td>
+                    <td>{r.name}{r.round ? <span className="muted" style={{ fontSize: 11 }}> · {r.round}</span> : null}</td>
+                    <td className="num mono">{r.n}</td>
+                    <td className="num mono">{window.fmt.money(r.amt, 0)}</td>
+                    <td className="num mono">{window.fmt.money(r.net, 0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              {byProj.length > 1 && (
+                <tfoot><tr>
+                  <td colSpan="2"><b>รวม</b></td>
+                  <td className="num mono"><b>{items.length}</b></td>
+                  <td className="num mono"><b>{window.fmt.money(items.reduce((s, x) => s + Number(x.amount || 0), 0), 0)}</b></td>
+                  <td className="num mono"><b>{window.fmt.money(total, 0)}</b></td>
+                </tr></tfoot>
+              )}
+            </table>
+          </div>
+          <div className="dba-sec-head" style={{ marginBottom: 6 }}>รายการที่จะอนุมัติจ่าย</div>
+          <div className="table-wrap"><div className="table-scroll" style={{ maxHeight: 260 }}>
             <table className="tbl">
               <thead><tr><th>เลขที่ใบคำขอ</th><th>สมาชิก</th><th>วิธีจ่าย</th><th className="num">ยอดจ่ายสุทธิ</th></tr></thead>
               <tbody>
@@ -207,7 +245,7 @@ function LdBarcodeModal({ pool, onClose, onApprove, onReject }) {
                       <td>{r.memberName}</td>
                       <td className="num mono">{window.fmt.money(r.netReceive || r.amount, 0)}</td>
                       <td className="center">{ldChecksPill(r)}</td>
-                      <td className="center"><button className="lrq-delbtn act-del" title="นำออก" onClick={() => removeItem(r.id)}><Icon name="trash" size={12} /></button></td>
+                      <td className="center"><button className="lrq-delbtn" title="นำออก" onClick={() => removeItem(r.id)}><Icon name="close" size={12} /></button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -288,9 +326,16 @@ function LoanDisbursementApprovalPage({ onToast }) {
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
   const [list, setList] = useState(window.ldLoad);
   const [statusF, setStatusF] = useState('pending');
+  const [typeF, setTypeF] = useState('all');     // ประเภท: all · emergency · normal · special
+  const [projF, setProjF] = useState('all');     // โครงการเงินกู้ (ค่าคงที่สินเชื่อ › โครงการเงินกู้)
   const [q, setQ] = useState('');
+  // ค่าที่กรอกในแถบค้นหา — มีผลเมื่อกด "ค้นหา" (แบบเดียวกับหน้าอนุมัติจ่ายทุนการศึกษา)
+  const [qD, setQD] = useState('');
+  const [statusD, setStatusD] = useState('pending');
+  const [projD, setProjD] = useState('all');
   const [sel, setSel] = useState(() => new Set());
   const [viewRec, setViewRec] = useState(null);
+  window.useEbHist && window.useEbHist({ doc: viewRec ? viewRec.id : '', label: viewRec ? viewRec.id + ' · ' + (viewRec.memberName || '') : '', t: 'ประวัติใบคำขอกู้', m: ['การเงิน — อนุมัติจ่ายสินเชื่อ', 'สินเชื่อ — ใบคำขอกู้'], ds: [[5, '09:30', 'create', '@', 'บันทึกใบคำขอกู้'], [2, '14:00', 'approve', '@', 'อนุมัติสัญญาเงินกู้ (สินเชื่อ)']] });
   const [rejectItems, setRejectItems] = useState(null);
   const [approveItems, setApproveItems] = useState(null);
   const [barcode, setBarcode] = useState(false);
@@ -299,20 +344,53 @@ function LoanDisbursementApprovalPage({ onToast }) {
   const today = new Date().toISOString().slice(0, 10);
   const reload = () => setList(window.ldLoad());
 
-  const rows = useMemo(() => {
+  const grpOf = (x) => window.ldGroupOf(x);
+  const pjOf = (x) => window.ldProjectOf(x);
+  // ก่อนกรองประเภท/โครงการ (ใช้นับจำนวนในแท็บ)
+  const baseRows = useMemo(() => {
     let r = list;
     if (statusF !== 'all') r = r.filter(x => x.status === statusF);
     if (q.trim()) {
       const n = q.toLowerCase();
       r = r.filter(x => x.memberCode.toLowerCase().includes(n) || x.memberName.toLowerCase().includes(n) ||
                         x.id.toLowerCase().includes(n) || (x.crmRef || '').toLowerCase().includes(n) ||
-                        (x.productName || '').toLowerCase().includes(n));
+                        (x.productName || '').toLowerCase().includes(n) || pjOf(x).name.toLowerCase().includes(n));
     }
+    return r;
+  }, [list, statusF, q]);
+  // แท็บประเภท — ฉุกเฉิน · สามัญ (+ พิเศษ เมื่อมีรายการ)
+  const typeTabs = useMemo(() => {
+    const t = [{ v: 'all', l: 'ทั้งหมด' }, { v: 'emergency', l: 'ฉุกเฉิน' }, { v: 'normal', l: 'สามัญ' }];
+    if (list.some(x => grpOf(x) === 'special')) t.push({ v: 'special', l: 'พิเศษ' });
+    return t.map(x => ({ ...x, n: x.v === 'all' ? baseRows.length : baseRows.filter(r => grpOf(r) === x.v).length }));
+  }, [list, baseRows]);
+  // โครงการที่มีรายการ ในประเภทที่เลือก
+  const projOpts = useMemo(() => {
+    const m = new Map();
+    baseRows.filter(r => typeF === 'all' || grpOf(r) === typeF).forEach(r => {
+      const pj = pjOf(r); const k = pj.id || pj.name;
+      const o = m.get(k) || { v: k, l: pj.name, g: grpOf(r), n: 0 }; o.n += 1; m.set(k, o);
+    });
+    const gOrder = { emergency: 0, normal: 1, special: 2 };
+    return [...m.values()].sort((a, b) => (gOrder[a.g] ?? 9) - (gOrder[b.g] ?? 9) || a.l.localeCompare(b.l, 'th'));
+  }, [baseRows, typeF]);
+  useEffect(() => { if (projF !== 'all' && !projOpts.some(o => o.v === projF)) { setProjF('all'); setProjD('all'); } }, [projOpts, projF]);
+  const doSearch = () => { setQ(qD); setStatusF(statusD); setProjF(projD); clearSel(); };
+  const doReset = () => { setQD(''); setStatusD('pending'); setProjD('all'); setQ(''); setStatusF('pending'); setProjF('all'); setTypeF('all'); clearSel(); };
+
+  const rows = useMemo(() => {
+    let r = baseRows;
+    if (typeF !== 'all') r = r.filter(x => grpOf(x) === typeF);
+    if (projF !== 'all') r = r.filter(x => { const pj = pjOf(x); return (pj.id || pj.name) === projF; });
     return [...r].sort((a, b) =>
       (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) ||
       (a.priority === 'urgent' ? 0 : 1) - (b.priority === 'urgent' ? 0 : 1) ||
       (b.submittedAt || '').localeCompare(a.submittedAt || ''));
-  }, [list, statusF, q]);
+  }, [baseRows, typeF, projF]);
+
+  // ชุดที่กำลังดู (ใช้กับปุ่ม "อนุมัติจ่ายทั้งหมด")
+  const scopeLabel = projF !== 'all' ? ((projOpts.find(o => o.v === projF) || {}).l || '')
+    : typeF !== 'all' ? 'ประเภท' + window.ldGroupLabel(typeF) : '';
 
   const pending = list.filter(x => x.status === 'pending');
   const urgentCnt = pending.filter(x => x.priority === 'urgent').length;
@@ -372,7 +450,7 @@ function LoanDisbursementApprovalPage({ onToast }) {
 
   const sharedModals = (
     <>
-      {approveItems && <LdApproveModal items={approveItems} onClose={() => setApproveItems(null)} onConfirm={doApprove} />}
+      {approveItems && <LdApproveModal items={approveItems} scopeLabel={approveItems.length > 1 ? approveItems.__scope : ''} onClose={() => setApproveItems(null)} onConfirm={doApprove} />}
       {rejectItems && <LdRejectModal items={rejectItems} onClose={() => setRejectItems(null)} onConfirm={doReject} />}
       {barcode && <LdBarcodeModal pool={list} onClose={() => setBarcode(false)}
                                   onApprove={(items) => { setBarcode(false); setApproveItems(items); }}
@@ -388,24 +466,28 @@ function LoanDisbursementApprovalPage({ onToast }) {
     const pm = window.ldPayMethod(viewRec.payMethod);
     return (
       <>
-        <div data-screen-label="อนุมัติจ่ายสินเชื่อ — รายละเอียดใบคำขอกู้">
-          {/* แถบข้อมูลการจ่าย (เฉพาะหน้าอนุมัติจ่าย) */}
-          <div className="search-card" style={{ marginBottom: 12 }}>
-            <div className="section-head"><span className="head-bar" /><h3>รายละเอียดการจ่ายเงินกู้</h3></div>
-            <div className="dba-kv-list">
-              <div className="dba-kv"><span className="dba-kv-k">วิธีการจ่าย</span><span className="dba-kv-v"><Icon name={pm.icon} size={13} /> {pm.l}</span></div>
-              <div className="dba-kv"><span className="dba-kv-k">ธนาคาร / ปลายทาง</span><span className="dba-kv-v">{viewRec.payBank || '—'}</span></div>
-              <div className="dba-kv"><span className="dba-kv-k">เลขบัญชี / เลขเช็ค</span><span className="dba-kv-v mono">{viewRec.payAccount || '—'}</span></div>
-              <div className="dba-kv"><span className="dba-kv-k">รอบจ่าย (Lot)</span><span className="dba-kv-v mono">{viewRec.payLot || '—'}</span></div>
-              <div className="dba-kv"><span className="dba-kv-k">วงเงินอนุมัติ</span><span className="dba-kv-v mono">฿{window.fmt.money(viewRec.amount, 0)}</span></div>
-              <div className="dba-kv"><span className="dba-kv-k">ค่าธรรมเนียม/หักกลบ</span><span className="dba-kv-v mono">฿{window.fmt.money((viewRec.amount || 0) - (viewRec.netReceive || 0), 0)}</span></div>
-              <div className="dba-kv"><span className="dba-kv-k">ยอดจ่ายสุทธิ</span><span className="dba-kv-v mono hl">฿{window.fmt.money(viewRec.netReceive || viewRec.amount, 0)}</span></div>
-              <div className="dba-kv"><span className="dba-kv-k">ผ่านอนุมัติสินเชื่อโดย</span><span className="dba-kv-v">{viewRec.loanApprovedBy || '—'}{viewRec.loanApprovedDate ? ' · ' + window.fmt.date(viewRec.loanApprovedDate) : ''}</span></div>
-            </div>
-          </div>
+        <div data-screen-label="อนุมัติจ่ายสินเชื่อ — รายละเอียดใบคำขอกู้" className="ld-detail">
           <LoanRequestForm
             reviewMode
             initial={window.ldToForm(viewRec)}
+            topExtra={(fx) => {
+              /* แถบข้อมูลการจ่าย (เฉพาะหน้าอนุมัติจ่าย) — เก็บเฉพาะข้อมูลที่ไม่มีในฟอร์ม + วิธีจ่าย/ยอดจ่ายสุทธิที่ดึงจากฟอร์มชุดเดียวกัน (ตัวเลขตรงกันเสมอ) */
+              const prj = window.ldProjectOf(viewRec);
+              const pays = (fx.disburses || []).filter(d => d.method);
+              const payTxt = pays.length ? pays.map(d => d.method + ((d.accNo || d.bankAcc) ? ' · ' + (d.accNo || d.bankAcc) : '')).join(' / ') : '—';
+              return (
+                <div className="search-card ld-pay-card">
+                  <div className="section-head"><span className="head-bar" /><h3>รายละเอียดการจ่ายเงินกู้</h3></div>
+                  <div className="ld-pay-grid">
+                    <div><div className="ld-pay-k">ประเภท / โครงการเงินกู้</div><div className="ld-pay-v">{window.ldGroupLabel(window.ldGroupOf(viewRec))} · {prj.name}{prj.roundName ? ' (' + prj.roundName + ')' : ''}</div></div>
+                    <div><div className="ld-pay-k">รอบจ่าย (Lot)</div><div className="ld-pay-v mono">{viewRec.payLot || '—'}</div></div>
+                    <div><div className="ld-pay-k">ผ่านอนุมัติสินเชื่อโดย</div><div className="ld-pay-v">{viewRec.loanApprovedBy || '—'}{viewRec.loanApprovedDate ? ' · ' + window.fmt.date(viewRec.loanApprovedDate) : ''}</div></div>
+                    <div><div className="ld-pay-k">วิธีจ่าย / บัญชี <span className="ld-pay-src">ตามตารางการจ่ายเงินกู้</span></div><div className="ld-pay-v">{payTxt}</div></div>
+                    <div><div className="ld-pay-k">ยอดจ่ายสุทธิ <span className="ld-pay-src">ตามช่องรับสุทธิ</span></div><div className="ld-pay-v mono hl">฿{window.fmt.money(fx.netReceive || 0, 2)}</div></div>
+                  </div>
+                </div>
+              );
+            }}
             statusBadge={{ l: st.l, pill: st.pill }}
             decision={pendingView ? null : { l: st.l, pill: st.pill, by: viewRec.decidedBy }}
             onBack={() => setViewRec(null)}
@@ -436,39 +518,52 @@ function LoanDisbursementApprovalPage({ onToast }) {
           <Icon name="barcode" /> ยิงบาร์โค้ด
         </button>
         <button className="btn primary" disabled={pendingRows.length === 0}
-                onClick={() => setApproveItems(pendingRows)}>
-          <Icon name="check" /> อนุมัติจ่ายทั้งหมด ({pendingRows.length})
+                title={'รวมจ่ายสุทธิ ฿' + window.fmt.money(pendingRows.reduce((s, x) => s + Number(x.netReceive || x.amount || 0), 0), 0)}
+                onClick={() => { const it = [...pendingRows]; it.__scope = scopeLabel; setApproveItems(it); }}>
+          <Icon name="check" /> อนุมัติจ่าย{scopeLabel ? ' ' + scopeLabel : 'ทั้งหมด'} ({pendingRows.length})
         </button>
       </div>
 
       <div className="search-card">
-        <div className="toolbar" style={{ marginBottom: 12, gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 11 }}>เลขที่ใบคำขอ / CRM / สมาชิก / ประเภทเงินกู้</span>
-            <div className="search" style={{ flex: 'none', width: 320, height: 32 }}>
-              <Icon name="search" size={14} />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหา…" style={{ height: 30 }} />
-            </div>
+        {/* ค้นหา — รูปแบบเดียวกับหน้าอนุมัติจ่ายทุนการศึกษา */}
+        <div style={{ marginBottom: 12, display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.3fr) auto auto', gap: 8, alignItems: 'center' }}>
+          <div className="dep-input" style={{ height: 32, minHeight: 32, boxSizing: 'border-box', background: '#fff', minWidth: 0, margin: 0, padding: '0 10px', borderRadius: 2 }}>
+            <Icon name="search" size={14} />
+            <input value={qD} onChange={(e) => setQD(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') doSearch(); }}
+                   placeholder="ค้นหาเลขที่ใบคำขอ / CRM / เลขสมาชิก / ชื่อสมาชิก / ประเภทเงินกู้ / โครงการ" />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 11 }}>สถานะ</span>
-            <select className="filter-select" value={statusF} onChange={(e) => { setStatusF(e.target.value); clearSel(); }} style={{ width: 190 }}>
-              <option value="all">ทุกสถานะ</option>
-              {window.LD_STATUS.map(s => <option key={s.v} value={s.v}>{s.l}</option>)}
-            </select>
-          </div>
-          <span className="spacer" />
-          <span className="muted" style={{ fontSize: 12 }}>พบ <b style={{ color: 'var(--text)' }}>{rows.length}</b> รายการ</span>
+          <select className="cfg-input" style={{ height: 32, minHeight: 32, boxSizing: 'border-box', margin: 0 }} value={statusD} onChange={(e) => setStatusD(e.target.value)}>
+            <option value="all">ทุกสถานะ</option>
+            {window.LD_STATUS.map(st => <option key={st.v} value={st.v}>{st.l}</option>)}
+          </select>
+          <select className="cfg-input" style={{ height: 32, minHeight: 32, boxSizing: 'border-box', margin: 0 }} value={projD} onChange={(e) => setProjD(e.target.value)}>
+            <option value="all">ทุกโครงการเงินกู้{typeF !== 'all' ? ' (' + window.ldGroupLabel(typeF) + ')' : ''}</option>
+            {projOpts.map(o => <option key={o.v} value={o.v}>{typeF === 'all' ? window.ldGroupLabel(o.g) + ' · ' : ''}{o.l} ({o.n})</option>)}
+          </select>
+          <button className="btn primary" style={{ height: 32 }} onClick={doSearch}>ค้นหา</button>
+          <button className="btn" style={{ height: 32 }} onClick={doReset}>รีเซ็ต</button>
+        </div>
+
+        {/* แท็บประเภทเงินกู้ */}
+        <div className="tabs-bar" style={{ marginBottom: 12 }}>
+          {typeTabs.map(t => (
+            <button key={t.v} className={'tab' + (typeF === t.v ? ' active' : '')}
+                    onClick={() => { setTypeF(t.v); setProjF('all'); setProjD('all'); clearSel(); }}>
+              {t.l} <span className="count">{t.n}</span>
+            </button>
+          ))}
         </div>
 
         {selItems.length > 0 && (
-          <div className="wa-selbar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12, padding: '8px 12px',
+                        background: 'var(--primary-50, #eafef2)', border: '1px solid var(--brand-200, #abe6c5)', borderRadius: 'var(--radius, 4px)', fontSize: 13 }}>
+            <Icon name="check" size={14} />
             <span><b>{selItems.length}</b> รายการที่เลือก</span>
             <span className="muted">· จ่ายสุทธิ ฿{window.fmt.money(selItems.reduce((s, x) => s + Number(x.netReceive || x.amount || 0), 0), 0)}</span>
-            <span className="spacer" />
+            <span className="spacer" style={{ flex: 1 }} />
+            <button className="btn sm" onClick={clearSel}>ยกเลิกการเลือก</button>
+            <button className="btn primary danger sm" onClick={() => setRejectItems(selItems)}>ส่งกลับที่เลือก ({selItems.length})</button>
             <button className="btn primary sm" onClick={() => setApproveItems(selItems)}><Icon name="check" size={12} /> อนุมัติจ่ายที่เลือก ({selItems.length})</button>
-            <button className="btn danger sm" onClick={() => setRejectItems(selItems)}><Icon name="refresh" size={12} /> ไม่อนุมัติที่เลือก ({selItems.length})</button>
-            <button className="btn text sm" onClick={clearSel}>ยกเลิกการเลือก</button>
           </div>
         )}
 
@@ -477,17 +572,17 @@ function LoanDisbursementApprovalPage({ onToast }) {
             <thead>
               <tr>
                 <th style={{ width: 34 }} className="center">
-                  <input type="checkbox" className="wa-chk" checked={allPendingSelected}
+                  <input type="checkbox" className="apv-chk" checked={allPendingSelected} disabled={!pendingRows.length}
                          onChange={(e) => setSel(e.target.checked ? new Set(pendingRows.map(r => r.id)) : new Set())} />
                 </th>
                 <th>เลขที่ใบคำขอ</th>
-                <th>ประเภทเงินกู้</th>
+                <th style={{ minWidth: 260 }}>ประเภทเงินกู้ / โครงการ</th>
                 <th>สมาชิก</th>
                 <th>วิธีจ่าย</th>
                 <th className="num">วงเงิน / จ่ายสุทธิ</th>
                 <th className="center">เอกสาร</th>
                 <th className="center">สถานะ</th>
-                <th className="center" style={{ width: 280, whiteSpace: 'nowrap' }}>ดำเนินการ</th>
+                <th className="center" style={{ whiteSpace: 'nowrap' }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
@@ -501,16 +596,19 @@ function LoanDisbursementApprovalPage({ onToast }) {
                 const st = window.ldStatus(r.status);
                 const isPending = r.status === 'pending';
                 return (
-                  <tr key={r.id} className={'clickable' + (sel.has(r.id) ? ' wa-row-sel' : '')} onClick={() => setViewRec(r)}>
+                  <tr key={r.id} className={'clickable' + (sel.has(r.id) ? ' selected' : '')} onClick={() => setViewRec(r)}>
                     <td className="center" onClick={(e) => e.stopPropagation()}>
-                      {isPending && <input type="checkbox" className="wa-chk" checked={sel.has(r.id)} onChange={() => toggleSel(r.id)} />}
+                      {isPending && <input type="checkbox" className="apv-chk" checked={sel.has(r.id)} onChange={() => toggleSel(r.id)} />}
                     </td>
                     <td>
                       <div className="mono">{r.id}</div>
                       <div className="muted mono" style={{ fontSize: 10.5 }}>{r.crmRef} · {r.submittedAt}</div>
                     </td>
-                    <td>
-                      <div style={{ whiteSpace: 'nowrap' }}>{p.code} — {p.name}</div>
+                    <td style={{ whiteSpace: 'normal', minWidth: 260 }}>
+                      <div>{p.code} — {p.name}</div>
+                      <div style={{ fontSize: 11, marginTop: 2 }}>
+                        <span className="muted">โครงการ:</span> {pjOf(r).name}{pjOf(r).roundName ? <span className="muted"> · {pjOf(r).roundName}</span> : null}
+                      </div>
                       <div className="muted" style={{ fontSize: 10.5 }}>{r.purposeLabel}</div>
                       {r.priority === 'urgent' && isPending && <span className="chip danger" style={{ fontSize: 10, marginTop: 3 }}>เร่งด่วน</span>}
                     </td>
@@ -519,8 +617,7 @@ function LoanDisbursementApprovalPage({ onToast }) {
                       <div className="muted mono" style={{ fontSize: 10.5 }}>{r.memberCode} · {r.dept}</div>
                     </td>
                     <td>
-                      <div style={{ whiteSpace: 'nowrap' }}>{ldPayCell(r)}</div>
-                      <div className="muted mono" style={{ fontSize: 10.5 }}>{r.payBank} · {r.payAccount}</div>
+                      {ldPayCell(r)}
                     </td>
                     <td className="num">
                       <div className="mono" style={{ fontWeight: 600 }}>{window.fmt.money(r.netReceive || r.amount, 0)}</div>

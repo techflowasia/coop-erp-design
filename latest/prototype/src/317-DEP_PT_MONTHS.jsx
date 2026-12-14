@@ -44,11 +44,24 @@ function DepPoontaweeProcessPage({ onToast }) {
   const [sel, setSel] = useState([]);
   const [askPost, setAskPost] = useState(false);
 
-  // ยอดตัดจริง = min(ยอดเรียกเก็บ, ยอดคงเหลือ) · บัญชีปิดแล้วตัด 0
+  // คงเหลือขั้นต่ำหลังถอน — จากค่าคงที่ประเภทเงินฝากของบัญชี (ไม่พบ → ใช้ค่าของประเภทที่ "ร่วมหักหุ้นพูนทวี")
+  const minBalOf = (() => {
+    const types = window.datLoad ? window.datLoad() : [];
+    const accs = window.depTxnLoadAccounts ? window.depTxnLoadAccounts() : [];
+    const fb = Math.max(0, ...types.filter(t => t.settings && t.settings.sharePlusOn).map(t => Number(t.settings.minBalance) || 0));
+    return (accNo) => {
+      const a = accs.find(x => String(x.accNo).replace(/\D/g, '') === String(accNo).replace(/\D/g, ''));
+      const t = a && types.find(x => x.code === a.typeCode);
+      return t && t.settings && t.settings.minBalance != null ? Number(t.settings.minBalance) || 0 : fb;
+    };
+  })();
+  // ยอดตัดจริง = min(ยอดเรียกเก็บ, ยอดคงเหลือ − คงเหลือขั้นต่ำ) · บัญชีปิดแล้วตัด 0
   const buildRows = () => DEP_PT_ACCOUNTS.map((a, i) => {
-    const deducted = a.closed ? 0 : Math.min(a.collect, a.balance);
-    const shortfall = a.closed ? 0 : Math.max(a.collect - a.balance, 0);
-    return { seq: i + 1, ...a, deducted, shortfall };
+    const minBal = minBalOf(a.accNo);
+    const avail = Math.max(a.balance - minBal, 0);
+    const deducted = a.closed ? 0 : Math.min(a.collect, avail);
+    const shortfall = a.closed ? 0 : Math.max(a.collect - deducted, 0);
+    return { seq: i + 1, ...a, minBal, deducted, shortfall };
   });
 
   const pull = () => {
@@ -121,21 +134,18 @@ function DepPoontaweeProcessPage({ onToast }) {
           <DatFieldLite label="วันที่ประมวลผล">
             <window.ThaiDateField value={procDate} onChange={(v) => setProcDate(v)} />
           </DatFieldLite>
-          <button className="btn primary" onClick={pull}><Icon name="download" /> ดึงข้อมูล</button>
-        </div>
-        <div className="sr-error" style={{ marginTop: 10, fontWeight: 600 }}>
-          <Icon name="info" size={14} /> กรุณาตรวจสอบยอดขั้นต่ำในการถอนเงินจากบัญชีก่อนตัดหุ้นพูนทวี
+          <button className="btn" style={{ height: 32 }} onClick={pull}><Icon name="download" /> ดึงข้อมูล</button>
         </div>
       </div>
 
       {rows && (
-        <>
           <div className="summary-row dmd-kpis" style={{ gridTemplateColumns: 'repeat(4, 1fr)', marginTop: 12 }}>
             <IvStat label="จำนวนราย" value={rows.length} sub="ราย" accent />
             <IvStat label="รวมยอดเรียกเก็บ" value={fmt.money(totCollect, 2)} sub="บาท" />
             <IvStat label="รวมยอดตัดได้" value={fmt.money(totDeducted, 2)} sub="บาท" tone="ok" />
             <IvStat label="เรียกเก็บไม่พอ" value={shortRows.length} sub="ราย" tone={shortRows.length ? 'warn' : undefined} />
           </div>
+      )}
           <div className="search-card dat-section" style={{ marginTop: 12 }}>
             <div className="dat-section-head is-bar"><span className="head-bar" />
               <div className="dat-section-title">รายการตัดหุ้นพูนทวี · {DEP_PT_MONTHS[month - 1]} {year}</div>
@@ -150,20 +160,17 @@ function DepPoontaweeProcessPage({ onToast }) {
                   <th className="mono" style={{ width: 128 }}>เลขบัญชี</th>
                   <th>สมาชิก : ชื่อบัญชี</th>
                   <th className="right" style={{ width: 132 }}>คงเหลือในบัญชี</th>
+                  <th className="right" style={{ width: 110 }}>คงเหลือขั้นต่ำ</th>
                   <th className="right" style={{ width: 116 }}>ยอดเรียกเก็บ</th>
                   <th className="right" style={{ width: 116 }}>ยอดตัดได้</th>
                   <th className="center" style={{ width: 82 }}>หักแบบ</th>
                   <th style={{ width: 150 }}>หมายเหตุ</th>
                 </tr></thead>
                 <tbody>
-                  <tr className="dep-co-sumrow">
-                    <td colSpan="4"><b>จำนวนราย {rows.length} ราย</b></td>
-                    <td className="right mono"><b>{fmt.money(totBalance, 2)}</b></td>
-                    <td className="right mono"><b>{fmt.money(totCollect, 2)}</b></td>
-                    <td className="right mono"><b>{fmt.money(totDeducted, 2)}</b></td>
-                    <td colSpan="2"></td>
-                  </tr>
-                  {rows.map(r => (
+                  {!rows && (
+                    <tr><td colSpan="10" className="center muted" style={{ padding: '28px 12px' }}>กด “ดึงข้อมูล” เพื่อแสดงรายการบัญชีหุ้นพูนทวีของงวดที่เลือก</td></tr>
+                  )}
+                  {(rows || []).map(r => (
                     <tr key={r.accNo} className={r.closed ? 'dep-pt-closed' : (r.shortfall > 0 ? 'dep-pt-short' : '')}>
                       <td className="center"><input type="checkbox" className="ct-check" checked={sel.includes(r.accNo)} disabled={!canPick(r)}
                         onChange={() => toggle(r.accNo)} aria-label={'เลือก ' + r.accNo} /></td>
@@ -171,6 +178,7 @@ function DepPoontaweeProcessPage({ onToast }) {
                       <td className="mono">{r.accNo}</td>
                       <td><span className="mono muted">{r.reg}</span> : {r.name}</td>
                       <td className="right mono">{fmt.money(r.balance, 2)}</td>
+                      <td className="right mono">{fmt.money(r.minBal, 2)}</td>
                       <td className="right mono">{fmt.money(r.collect, 2)}</td>
                       <td className="right mono" style={{ fontWeight: 600 }}>{fmt.money(r.deducted, 2)}</td>
                       <td className="center"><span className="chip">{r.deduct}</span></td>
@@ -182,28 +190,24 @@ function DepPoontaweeProcessPage({ onToast }) {
                     </tr>
                   ))}
                 </tbody>
-                <tfoot><tr>
+                {rows && <tfoot><tr>
                   <td colSpan="4" className="right">รวมทั้งสิ้น</td>
                   <td className="right mono"><b>{fmt.money(totBalance, 2)}</b></td>
+                  <td></td>
                   <td className="right mono"><b>{fmt.money(totCollect, 2)}</b></td>
                   <td className="right mono"><b>{fmt.money(totDeducted, 2)}</b></td>
                   <td colSpan="2"></td>
-                </tr></tfoot>
+                </tr></tfoot>}
               </table>
             </div>
           </div>
-          <div className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>
-            <Icon name="info" size={11} /> ยอดตัดได้ = จำนวนที่ต่ำกว่าระหว่างยอดเรียกเก็บและยอดคงเหลือ · บัญชีที่ปิดแล้วจะไม่ถูกตัด · รายการที่ยอดคงเหลือไม่พอจะถูกทำเครื่องหมาย "ขาด" · ผ่านรายการเพื่อบันทึกลงระบบ
-          </div>
-          {askPost && window.DepConfirmModal && (
+          {rows && askPost && window.DepConfirmModal && (
             <window.DepConfirmModal title="ยืนยันผ่านรายการตัดหุ้นพูนทวี"
               lines={[['งวด', DEP_PT_MONTHS[month - 1] + ' ' + year], ['ผ่านรายการ', sel.length + ' บัญชี'],
                 ...(rows.length - sel.length ? [['ข้ามรอบนี้', (rows.length - sel.length) + ' บัญชี']] : []),
                 ['ยอดตัดรวม', fmt.money(selTot, 2) + ' บาท']]}
               okLabel="ยืนยันผ่านรายการ" onOk={postTxn} onClose={() => setAskPost(false)} />
           )}
-        </>
-      )}
     </div>
   );
 }

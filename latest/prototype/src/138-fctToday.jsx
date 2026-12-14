@@ -6,7 +6,7 @@
 // ════════════════════════════════════════════════════════════════════
 const { useState: fctUseState, useMemo: fctUseMemo } = React;
 
-const fctToday = () => window.DEPOSIT_WORKING_DATE || '2026-06-02';
+const fctToday = () => (window.finToday ? window.finToday() : (window.DEPOSIT_WORKING_DATE || '2026-06-02'));
 const fctThaiDate = (iso) => {
   if (!iso) return '';
   const [y, m, d] = iso.split('-');
@@ -233,10 +233,6 @@ function FinanceCancelTxnPage({ onToast }) {
           </div>
         </div>
         <span className="spacer" />
-        <div className="ct-workdate">
-          <span className="ct-workdate-label">วันทำการ</span>
-          <span className="ct-workdate-value mono">{fctThaiDate(workDate)}</span>
-        </div>
         <button className={'btn sm' + (selectedTxns.length > 0 ? ' primary danger' : '')} data-keep-top=""
                 disabled={selectedTxns.length === 0 || missingReason} onClick={() => setConfirm(true)}>
           <Icon name="close" /> ยกเลิกใบทำรายการที่เลือก{selectedTxns.length > 0 ? ` (${selectedTxns.length})` : ''}
@@ -479,7 +475,7 @@ function FinanceConfirmCancelModal({ txns, reasonOf, onClose, onConfirm }) {
 
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
+      <div className="modal-backdrop dep-dlg-stack-bd" onClick={onClose} />
       <div className="modal-card" role="dialog" aria-modal="true">
         <div className="modal-head">
           <div className="modal-warnico"><Icon name="info" size={18} /></div>

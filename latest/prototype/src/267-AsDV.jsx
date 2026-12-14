@@ -62,6 +62,7 @@ function AssetDetail({ asset, onEdit, onSticker, onClose }) {
             </div>
           </div>
           <div className="as-detail-head-act">
+            {window.EbDocHistBtn && <window.EbDocHistBtn t="ประวัติครุภัณฑ์" m={['บัญชี — ทะเบียนครุภัณฑ์']} doc={a.id} label={a.id + ' · ' + (a.name || '')} ds={[[90, '10:00', 'create', '@', 'ขึ้นทะเบียนครุภัณฑ์']]} />}
             <button className="btn sm" onClick={() => onSticker && onSticker(a)}><Icon name="print" /> พิมพ์สติกเกอร์</button>
             <button className="btn primary sm" onClick={() => onEdit && onEdit(a)}><Icon name="edit" /> แก้ไข</button>
           </div>

@@ -126,7 +126,7 @@ function LaActTable({ acts, onCreate, onAddMore, onView, onPrint, onEdit, onDele
         <table className="tbl la-act-tbl">
           <thead><tr>
             <th style={{ whiteSpace: 'nowrap' }}>เลขที่นิติกรรม</th><th style={{ whiteSpace: 'nowrap' }}>วันที่ทำนิติกรรม</th><th>ประเภทนิติกรรม</th><th>ประเภทหลักทรัพย์</th>
-            <th>รายละเอียด</th><th className="center">รวม</th><th style={{ width: 190 }} />
+            <th>รายละเอียด</th><th className="center">รวม</th><th style={{ width: 160 }} />
           </tr></thead>
           <tbody>
             {acts.length === 0 ? (
@@ -152,8 +152,6 @@ function LaActTable({ acts, onCreate, onAddMore, onView, onPrint, onEdit, onDele
                       <button className="la-eye act-edit" title={a.status === 'registered' ? 'ปิดนิติกรรมแล้ว — แก้ไขไม่ได้' : 'แก้ไข'} disabled={a.status === 'registered'} onClick={() => onEdit(a)}
                               style={a.status === 'registered' ? { opacity: .35, cursor: 'not-allowed' } : undefined}><Icon name="edit" size={14} /></button>
                       <button className="la-eye act-print" title="พิมพ์เอกสาร" onClick={() => onPrint(a)}><Icon name="print" size={14} /></button>
-                      <button className="la-eye danger act-del" title={a.status === 'registered' ? 'ปิดนิติกรรมแล้ว — ลบไม่ได้' : 'ลบรายการ'} disabled={a.status === 'registered'} onClick={() => onDelete(a)}
-                              style={a.status === 'registered' ? { opacity: .35, cursor: 'not-allowed' } : undefined}><Icon name="trash" size={13} /></button>
                     </div>
                   </td>
                 </tr>
@@ -172,8 +170,20 @@ function LaAssetModal({ asset, member, onClose }) {
 }
 
 // ── Modal ทำนิติกรรม (เพิ่ม/แก้ไขรายการ) ────────────────────────────
+// แยก "สำนักงานที่ดินจังหวัดปทุมธานี สาขาธัญบุรี" → ['สำนักงานที่ดินจังหวัดปทุมธานี', 'ธัญบุรี']
+function laSplitOffice(o) {
+  const m = String(o || '').match(/^(.*?)\s*สาขา\s*(.+)$/);
+  return m ? [m[1].trim(), m[2].trim()] : [String(o || '').trim(), ''];
+}
+const laOfficeProvince = (o) => laSplitOffice(o)[0].replace(/^สำนักงานที่ดิน/, '').replace(/^จังหวัด/, '').trim();
+const LA_MAIN_OFFICE = 'สำนักงานที่ดินจังหวัด';
+
 function LaActModal({ member, assets, allActs, initial, onConfirm, onClose }) {
-  const [a, setA] = laS(() => initial || window.laBlankAct(member));
+  const [a, setA] = laS(() => {
+    const base = initial || window.laBlankAct(member);
+    const [off, br] = laSplitOffice(base.landOffice);
+    return br ? { ...base, landOffice: off, landOfficeBranch: base.landOfficeBranch || br } : base;
+  });
   const [detail, setDetail] = laS(null);
   const [dragOver, setDragOver] = laS(false);
   const fileRef = React.useRef(null);
@@ -195,7 +205,10 @@ function LaActModal({ member, assets, allActs, initial, onConfirm, onClose }) {
   const contractOpts0 = isPost ? specialReqs.filter(c => mortContracts.some(m => m.contractNo === c.contractNo)) : specialReqs;
   const contractOpts = a.reqNo && !contractOpts0.some(c => c.reqNo === a.reqNo) ? [...contractOpts0, { reqNo: a.reqNo, contractNo: a.contractNo, type: 'รายการเดิม' }] : contractOpts0;
   const staffOpts = a.attorney && !window.laStaff(a.attorney) ? [...window.LA_STAFF, { name: a.attorney, position: 'รายการเดิม', citizenId: a.attorneyId }] : window.LA_STAFF;
-  const officeOpts = [...new Set([...window.LA_LAND_OFFICES, ...assets.map(x => x.office).filter(Boolean), a.landOffice].filter(Boolean))];
+  // dropdown สำนักงานที่ดินที่จดทะเบียน — แสดงเฉพาะระดับจังหวัด (สาขาไปอยู่ที่ฟิลด์สำนักงานที่ดินสาขา)
+  const officeOpts = [...new Set([...window.LA_LAND_OFFICES, ...assets.map(x => x.office).filter(Boolean), a.landOffice].filter(Boolean).map(o => laSplitOffice(o)[0]))];
+  const branchAmphoes = (window.AMPHOES && window.AMPHOES[laOfficeProvince(a.landOffice)]) || [];
+  const branchExtra = [LA_MAIN_OFFICE, ...(a.landOfficeBranch && a.landOfficeBranch !== LA_MAIN_OFFICE && !branchAmphoes.includes(a.landOfficeBranch) ? [a.landOfficeBranch] : [])];
   const [tried, setTried] = laS(false);
   const upd = (fn) => { setSaveErr(''); setA(p => laNorm(fn(p), assets, mort)); };
 
@@ -217,7 +230,9 @@ function LaActModal({ member, assets, allActs, initial, onConfirm, onClose }) {
     if (!(p.assetIds || []).includes(id) && as && laEligReason(p, as, mort, assets)) return p;
     const s = new Set(p.assetIds || []); s.has(id) ? s.delete(id) : s.add(id);
     const ids = [...s]; const first = assets.find(x => x.id === ids[0]);
-    return { ...p, assetIds: ids, landOffice: first && first.office ? first.office : p.landOffice };
+    if (!(first && first.office)) return { ...p, assetIds: ids };
+    const [off, br] = laSplitOffice(first.office);
+    return { ...p, assetIds: ids, landOffice: off, landOfficeBranch: br || LA_MAIN_OFFICE };
   }); };
   const addFiles = (fileList) => {
     const arr = Array.from(fileList || []).map(f => ({ name: f.name, url: URL.createObjectURL(f), size: f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : (f.size / 1024).toFixed(1) + ' KB' }));
@@ -267,7 +282,8 @@ function LaActModal({ member, assets, allActs, initial, onConfirm, onClose }) {
   };
   const lockPick = a.typeCode === 'RD' && a.subtype === 'ไถ่ถอนทั้งหมด';
   const phase = (window.LA_PHASES || {})[t.phase] || { l: '' };
-  const viewFile = (fl) => { if (fl.url) window.open(fl.url, '_blank'); };
+  const [filePrev, setFilePrev] = laS(null);
+  const viewFile = (fl) => laOpenFile(fl, setFilePrev);
 
   return (
     <>
@@ -353,11 +369,29 @@ function LaActModal({ member, assets, allActs, initial, onConfirm, onClose }) {
           <div className="lrq-grid c3" style={{ marginTop: 12 }}>
             {t.needsAmount && <LcField label="วงเงินจดทะเบียนจำนอง (บาท)"><input className="cfg-input lrq-num" value={a.amount} placeholder="0.00" onChange={e => changeAmount(e.target.value)} /></LcField>}
             <LcField label="สำนักงานที่ดินที่จดทะเบียน">
-              <select className="cfg-input" value={a.landOffice} onChange={e => set('landOffice', e.target.value)}>
+              <select className="cfg-input" value={a.landOffice} onChange={e => { const v = e.target.value; setA(p => ({ ...p, landOffice: v, landOfficeBranch: '' })); }}>
                 {officeOpts.map(o => <option key={o} value={o}>{o}</option>)}
               </select>
             </LcField>
+            {/* ต่อท้ายสำนักงานที่ดินที่จดทะเบียน — สาขา (ตามจังหวัดของสำนักงานที่เลือก) + ส่วนแยก */}
+            <LcField label="สำนักงานที่ดินสาขา">
+              <LcAmphoe province={laOfficeProvince(a.landOffice)}
+                        value={a.landOfficeBranch} extra={branchExtra} onChange={v => set('landOfficeBranch', v)} />
+            </LcField>
+            <LcField label="สำนักงานที่ดินจังหวัดสาขาส่วนแยก">
+              <select className="cfg-input" value={a.landOfficeSubBranch || ''} onChange={e => set('landOfficeSubBranch', e.target.value)}>
+                <option value="">--- โปรดเลือก ---</option>
+                <option value="ส่วนแยก 1">ส่วนแยก 1</option><option value="ส่วนแยก 2">ส่วนแยก 2</option>
+              </select>
+            </LcField>
             <LcField label="วันที่ทำนิติกรรม/หนังสือมอบอำนาจ"><ErpDate value={a.regDate} onChange={(v) => (e => set('regDate', e.target.value))({ target: { value: v } })} className="cfg-input" /></LcField>
+            <LcField label="ผู้รับมอบอำนาจ (หนังสือมอบอำนาจ)">
+              <select className="cfg-input" value={a.attorney || ''} onChange={e => { const st = staffOpts.find(x => x.name === e.target.value) || {}; setA(p => ({ ...p, attorney: st.name || '', attorneyId: st.citizenId || '' })); }}>
+                <option value="">--- โปรดเลือก ---</option>
+                {staffOpts.map(x => <option key={x.name} value={x.name}>{x.name}</option>)}
+              </select>
+            </LcField>
+            <LcField label="เลขบัตรผู้รับมอบอำนาจ"><input className="cfg-input mono lrq-ro" value={a.attorneyId || ''} placeholder="—" readOnly /></LcField>
           </div>
 
           {(needConsent || (a.typeCode === 'SP' && selMort.length > 0)) && (
@@ -390,15 +424,6 @@ function LaActModal({ member, assets, allActs, initial, onConfirm, onClose }) {
             </div>
           )}
 
-          <div className="lrq-grid c2" style={{ marginTop: 10 }}>
-            <LcField label="ผู้รับมอบอำนาจ (หนังสือมอบอำนาจ)">
-              <select className="cfg-input" value={a.attorney || ''} onChange={e => { const st = staffOpts.find(x => x.name === e.target.value) || {}; setA(p => ({ ...p, attorney: st.name || '', attorneyId: st.citizenId || '' })); }}>
-                <option value="">--- โปรดเลือก ---</option>
-                {staffOpts.map(x => <option key={x.name} value={x.name}>{x.name}</option>)}
-              </select>
-            </LcField>
-            <LcField label="เลขบัตรผู้รับมอบอำนาจ"><input className="cfg-input mono lrq-ro" value={a.attorneyId || ''} placeholder="—" readOnly /></LcField>
-          </div>
 
           <div className="la-msec">แนบไฟล์เอกสาร <span className="muted">({(a.attachments || []).length} ไฟล์)</span></div>
           <div className="lrq-dropzone" style={{ cursor: 'pointer', ...(dragOver ? { borderColor: 'var(--primary)', background: 'var(--brand-100, #EAFEF2)' } : null) }}
@@ -410,14 +435,8 @@ function LaActModal({ member, assets, allActs, initial, onConfirm, onClose }) {
           </div>
           {(a.attachments || []).length > 0 && (
             <div className="lrq-filelist">
-              {a.attachments.map((fl, i) => (
-                <div key={i} className="lrq-file">
-                  <span className="lrq-file-ico"><Icon name="attach" size={14} /></span>
-                  <span className="lrq-file-name">{fl.name}</span><span className="lrq-file-size muted">{fl.size}</span>
-                  <button className="la-eye act-view" title="ดูไฟล์" onClick={() => viewFile(fl)} disabled={!fl.url} style={fl.url ? undefined : { opacity: .4, cursor: 'not-allowed' }}><Icon name="eye" size={14} /></button>
-                  <button className="la-eye danger act-del" title="ลบไฟล์" onClick={() => rmFile(i)}><Icon name="trash" size={13} /></button>
-                </div>
-              ))}
+              {a.attachments.map((fl, i) => <window.LcFileRow key={i} file={fl} onView={() => viewFile(fl)} onDel={() => rmFile(i)} />)}
+              <LaFilePreview file={filePrev} onClose={() => setFilePrev(null)} />
             </div>
           )}
 
@@ -702,7 +721,40 @@ function LaActHistoryModal({ title, onClose }) {
   );
 }
 
+// ── ดูเอกสารแนบ — ไฟล์ที่อัปโหลดในรอบนี้เปิดในแท็บใหม่ · ไฟล์ตัวอย่าง (ไม่มีไฟล์จริง) เปิดหน้าต่างแสดงตัวอย่าง ──
+function LaFilePreview({ file, onClose }) {
+  if (!file) return null;
+  return (
+    <>
+      <div className="modal-backdrop" onClick={onClose} style={{ zIndex: 1990 }} />
+      <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 560, maxWidth: '94vw', zIndex: 2000 }}>
+        <div className="modal-head">
+          <div className="gc-modal-ico"><Icon name="attach" /></div>
+          <div style={{ minWidth: 0 }}>
+            <h2>ดูเอกสาร</h2>
+            <div className="muted" style={{ fontSize: 11 }}>{file.name}{file.size ? ' · ' + file.size : ''}</div>
+          </div>
+          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+        </div>
+        <div className="modal-body">
+          <div style={{ height: 300, border: '1px dashed var(--border, #d9d9d9)', borderRadius: 8, background: '#fafafa',
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'rgba(0,0,0,.45)' }}>
+            <Icon name="receipt" size={36} />
+            <div style={{ fontSize: 13, color: 'rgba(0,0,0,.65)' }}>{file.name}</div>
+            <div style={{ fontSize: 12 }}>ตัวอย่างเอกสาร (ต้นแบบ — ยังไม่มีไฟล์จริง)</div>
+          </div>
+        </div>
+        <div style={{ padding: '12px 18px', borderTop: '1px solid var(--divider)', display: 'flex', justifyContent: 'flex-end' }}>
+          <button className="btn" onClick={onClose}>ปิด</button>
+        </div>
+      </div>
+    </>
+  );
+}
+const laOpenFile = (fl, setPreview) => { if (fl && fl.url) window.open(fl.url, '_blank'); else setPreview(fl); };
+
 function LaDetailView({ rec, onBack, onPrint, onHistory, onEditBook }) {
+  const [filePrev, setFilePrev] = laS(null);
   const auditCtx = React.useContext(window.AuditContext || React.createContext({ entries: [] }));
   const [histOpen, setHistOpen] = laS(false);
   window.useBreadcrumb([{ label: 'นิติกรรม', onClick: onBack }, { label: 'รายละเอียด', current: true }], [rec.id]);
@@ -756,7 +808,7 @@ function LaDetailView({ rec, onBack, onPrint, onHistory, onEditBook }) {
           <LaDetailRow label="เลขที่ใบขอกู้" value={rec.reqNo} mono />
           <LaDetailRow label="เลขที่สัญญา" value={rec.contractNo} mono />
           <LaDetailRow label="วันที่ทำนิติกรรม/หนังสือมอบอำนาจ" value={String(rec.regDate)} />
-          <LaDetailRow label="สำนักงานที่ดิน" value={rec.landOffice} />
+          <LaDetailRow label="สำนักงานที่ดิน" value={[rec.landOffice, rec.landOfficeBranch, rec.landOfficeSubBranch].filter(Boolean).join(' · ')} />
           {t.needsAmount && <LaDetailRow label="วงเงินจดทะเบียนจำนอง" value={'฿ ' + laMoney(rec.amount)} />}
           <LaDetailRow label="ผู้รับมอบอำนาจ" value={rec.attorney || '—'} />
           {t.transfer && <LaDetailRow label="ผู้รับโอน" value={rec.transferee || '—'} />}
@@ -774,15 +826,15 @@ function LaDetailView({ rec, onBack, onPrint, onHistory, onEditBook }) {
               : assets.map(a => <tr key={a.id}><td><span className="chip">{a.type}</span></td><td className="mono">{a.titleNo}</td><td>{a.area}</td><td>{a.loc}</td><td>{a.office}</td></tr>)}
           </tbody>
         </table></div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border-soft, #F0F0F0)' }}>
-          <span className="muted" style={{ fontSize: 12, marginRight: 4 }}>เอกสารแนบ ({(rec.attachments || []).length})</span>
-          {(rec.attachments || []).length === 0 ? <span className="muted" style={{ fontSize: 12 }}>—</span>
-            : rec.attachments.map((fl, i) => (
-              <button key={i} type="button" className="chip" title="ดูไฟล์" onClick={() => fl.url && window.open(fl.url, '_blank')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', height: 26 }}>
-                <Icon name="attach" size={12} /><span>{fl.name}</span>{fl.size && <span className="muted" style={{ fontSize: 11 }}>{fl.size}</span>}<Icon name="eye" size={12} />
-              </button>
-            ))}
+        <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border-soft, #F0F0F0)' }}>
+          <div className="muted" style={{ fontSize: 12 }}>เอกสารแนบ ({(rec.attachments || []).length})</div>
+          {(rec.attachments || []).length === 0
+            ? <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>—</div>
+            : <div className="lrq-filelist" style={{ marginTop: 8 }}>
+                {rec.attachments.map((fl, i) => <window.LcFileRow key={i} file={fl} onView={() => laOpenFile(fl, setFilePrev)} />)}
+              </div>}
         </div>
+        <LaFilePreview file={filePrev} onClose={() => setFilePrev(null)} />
       </div>
     </div>
   );
@@ -1017,4 +1069,4 @@ function LegalActPage({ onToast }) {
   );
 }
 
-Object.assign(window, { LegalActPage });
+Object.assign(window, { LegalActPage, LaFilePreview });

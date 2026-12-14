@@ -61,7 +61,7 @@ function DrDetail({ record, onBack, onSave, startEditing }) {
   return (
     <div data-screen-label="หน้ารายละเอียดอัตราดอกเบี้ยเงินฝาก">
       <div className="page-actions">
-        <button className="btn ghost sm" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
+        <button className="btn sm" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
         <span className="spacer" />
         {savedAt && !editing && <span className="chip success"><Icon name="check" size={11} /> บันทึกล่าสุด {savedAt.toLocaleTimeString('th-TH')}</span>}
         {!editing
@@ -289,6 +289,8 @@ const ditRange = (t) => {
   return fmt.money(Math.min(...rs), 2) + '–' + fmt.money(Math.max(...rs), 2) + '%';
 };
 window.depIntTables = () => ditLoad();
+window.depIntTablesSave = (list) => ditSave(list);
+window.DEP_INT_MT = DIT_MT;
 window.depIntTableLabel = (code) => { const t = ditLoad().find(x => x.code === code); return t ? (t.code + ' · ' + t.name.replace(new RegExp('^' + t.code + '-'), '')) : (code || '—'); };
 
 function DitNumIn({ v, onChange, dec }) {
@@ -319,6 +321,7 @@ function DitDetail({ record, onBack, onSave }) {
     for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
       const a = rows[i], b = rows[j];
       if (Number(a.balFrom) !== Number(b.balFrom) || Number(a.balTo) !== Number(b.balTo)) continue;
+      if (!!a.promo !== !!b.promo || (a.memberType || 'all') !== (b.memberType || 'all')) continue;   // โปรโมชันทับอัตราปกติได้ · คนละประเภทสมาชิก
       if ((a.effectiveDate || '') <= (b.endDate || '9999-12-31') && (b.effectiveDate || '') <= (a.endDate || '9999-12-31')) { bad.add(i); bad.add(j); }
     }
     return bad;
@@ -345,7 +348,7 @@ function DitDetail({ record, onBack, onSave }) {
   return (
     <div data-screen-label="หน้ารายละเอียดอัตราดอกเบี้ยเงินฝาก" className="dit-page">
       <div className="page-actions dep-open-sticky" ref={stickyRef}>
-        <button className="btn ghost sm" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
+        <button className="btn sm" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
         <span className="spacer" />
         <span className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
           <Icon name="clock-circle" size={11} /> บันทึกล่าสุด: {lastAt ? fmt.date(lastAt.slice(0, 10)) + ' ' + lastAt.slice(11, 16) + ' น.' : 'ยังไม่มีการบันทึก'}
@@ -354,7 +357,7 @@ function DitDetail({ record, onBack, onSave }) {
         {!editing
           ? <button className="btn primary sm" data-keep-top="" onClick={() => { setDraft(record); setEditing(true); }}><Icon name="edit" /> แก้ไขข้อมูล</button>
           : <>
-              <button className="btn sm" data-keep-top="" onClick={() => { setDraft(record); setEditing(false); }}>ละทิ้ง</button>
+              <button className="btn sm" data-keep-top="" onClick={() => window.acctAskDiscard(() => { setDraft(record); setEditing(false); })}>ยกเลิก</button>
               <button className="btn primary sm" data-keep-top="" disabled={nameErr || overlap.size > 0} onClick={() => setAskSave(true)}><Icon name="check" /> บันทึกข้อมูล</button>
             </>}
       </div>
@@ -414,6 +417,11 @@ function DitDetail({ record, onBack, onSave }) {
               <td style={{ borderLeft: '1px solid var(--divider)' }}>
                 <div style={{ fontSize: 12.5 }}>{r.user || '—'}</div>
                 <div className="muted mono" style={{ fontSize: 11 }}>{r.date ? fmt.date(r.date) : ''}</div>
+                {(r.promo || (r.memberType && r.memberType !== 'all')) && (
+                  <div style={{ fontSize: 11, marginTop: 2, color: 'var(--success, #15803d)' }}>
+                    {[r.promo ? 'โปรโมชัน' : '', r.memberType && r.memberType !== 'all' ? ((DIT_MT.find(m => m.v === r.memberType) || {}).l || r.memberType) : ''].filter(Boolean).join(' · ')}
+                  </div>
+                )}
               </td>
               <DtDelCell editing={editing} onDel={() => delRow(i)} />
             </tr>
@@ -432,6 +440,7 @@ function DitDetail({ record, onBack, onSave }) {
 }
 
 function DitAddModal({ list, onClose, onCreate }) {
+  const __g = window.useAcctCloseGuard(onClose); const closeG = __g.requestClose;
   const next = 'INTD' + String(list.reduce((m, t) => Math.max(m, Number((t.code.match(/^INTD(\d+)$/) || [0, 0])[1])), 0) + 1).padStart(2, '0');
   const [code, setCode] = useState(next);
   const [name, setName] = useState('');
@@ -448,15 +457,15 @@ function DitAddModal({ list, onClose, onCreate }) {
   };
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 560 }}>
+      <div className="modal-backdrop" onClick={closeG} />
+      <div className="modal-card" {...__g.props} role="dialog" aria-modal="true" style={{ width: 560 }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="plus" /></div>
           <div style={{ minWidth: 0 }}>
             <h2>เพิ่มตารางอัตราดอกเบี้ย</h2>
             <div className="muted" style={{ fontSize: 11 }}>ประเภทเงินฝากเลือกตารางนี้ได้ที่แท็บกำหนดอัตรา Int./Div. เมนูประเภทเงินฝาก</div>
           </div>
-          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+          <button className="close-btn" onClick={closeG} aria-label="ปิด"><Icon name="close" /></button>
         </div>
         <form className="modal-body" onSubmit={submit}>
           <div style={{ display: 'grid', gridTemplateColumns: '170px minmax(0, 1fr)', gap: 12 }}>
@@ -473,7 +482,7 @@ function DitAddModal({ list, onClose, onCreate }) {
           <input className="cfg-input" value={note} placeholder="หมายเหตุประกอบ (ไม่บังคับ)" onChange={(e) => setNote(e.target.value)} />
           {err && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {err}</div>}
           <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
+            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={closeG}>ยกเลิก</button>
             <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}><Icon name="check" /> สร้างตารางอัตรา</button>
           </div>
         </form>

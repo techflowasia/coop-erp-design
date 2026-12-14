@@ -6,18 +6,29 @@
 
 // ─── ค่าตั้งต้น (seed) ───────────────────────────────────────────────
 window.ACCT_FYEAR_SEED = window.ACCT_FYEAR_SEED || [
-  { id: 'FY-2565', year: '2565', start: '2564-10-01', end: '2565-09-30', closed: true  },
-  { id: 'FY-2566', year: '2566', start: '2565-10-01', end: '2566-09-30', closed: true  },
-  { id: 'FY-2567', year: '2567', start: '2566-10-01', end: '2567-09-30', closed: true  },
-  { id: 'FY-2568', year: '2568', start: '2567-10-01', end: '2568-09-30', closed: false },
-  { id: 'FY-2569', year: '2569', start: '2568-10-01', end: '2569-09-30', closed: false },
+  { id: 'FY-2565', year: '2565', start: '2565-01-01', end: '2565-12-31', closed: true  },
+  { id: 'FY-2566', year: '2566', start: '2566-01-01', end: '2566-12-31', closed: true  },
+  { id: 'FY-2567', year: '2567', start: '2567-01-01', end: '2567-12-31', closed: true  },
+  { id: 'FY-2568', year: '2568', start: '2568-01-01', end: '2568-12-31', closed: false },
+  { id: 'FY-2569', year: '2569', start: '2569-01-01', end: '2569-12-31', closed: false },
 ];
 
 // ─── localStorage ───────────────────────────────────────────────────
 function fyLoad() {
   try {
     const saved = localStorage.getItem('acct_fyear_v1');
-    if (saved) return JSON.parse(saved);
+    if (saved) {
+      // ย้ายรอบปีตั้งต้นเดิม (1 ต.ค. – 30 ก.ย.) → ปีปฏิทิน (1 ม.ค. – 31 ธ.ค.) ตามระบบเดิมของสหกรณ์ · ทำครั้งเดียว
+      let list = JSON.parse(saved);
+      if (!localStorage.getItem('acct_fyear_cal')) {
+        list = list.map(y => (String(y.start) === (Number(y.year) - 1) + '-10-01' && String(y.end) === y.year + '-09-30')
+          ? { ...y, start: y.year + '-01-01', end: y.year + '-12-31' } : y);
+        localStorage.setItem('acct_fyear_v1', JSON.stringify(list));
+        localStorage.setItem('acct_fyear_cal', '1');
+        try { const pc = JSON.parse(localStorage.getItem('acct_periods_v2') || 'null'); if (pc && pc.years) { delete pc.years; localStorage.setItem('acct_periods_v2', JSON.stringify(pc)); } } catch (e2) {}
+      }
+      return list;
+    }
   } catch (e) {}
   return (window.ACCT_FYEAR_SEED || []).map(c => ({ ...c }));
 }
@@ -31,6 +42,7 @@ const fyUid = () => 'FY-' + Date.now().toString(36) + '-' + (++_fySeq);
 //  Add / edit modal
 // ════════════════════════════════════════════════════════════════════
 function FYearModal({ mode, draft0, existing, onClose, onSubmit }) {
+  const guard = window.useAcctCloseGuard(onClose);
   const isEdit = mode === 'edit';
   const [year, setYear]     = useState(isEdit ? draft0.year : '');
   const [start, setStart]   = useState(isEdit ? (draft0.start || '') : '');
@@ -52,8 +64,8 @@ function FYearModal({ mode, draft0, existing, onClose, onSubmit }) {
 
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 520 }}>
+      <div className="modal-backdrop" />
+      <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 520 }} {...guard.props}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name={isEdit ? 'edit' : 'plus'} /></div>
           <div style={{ minWidth: 0 }}>
@@ -62,7 +74,7 @@ function FYearModal({ mode, draft0, existing, onClose, onSubmit }) {
               ปีบัญชีเป็นค่าคงที่ที่ระบบบัญชีใช้อ้างอิงงวดและสถานะการปิดบัญชี
             </div>
           </div>
-          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+          <button className="close-btn" onClick={guard.requestClose} aria-label="ปิด"><Icon name="close" /></button>
         </div>
 
         <form className="modal-body" onSubmit={submit}>
@@ -109,12 +121,14 @@ function FYearModal({ mode, draft0, existing, onClose, onSubmit }) {
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
-              <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'บันทึกปีบัญชี'}
-            </button>
-          </div>
+          {guard.bar ? <div style={{ marginTop: 18 }}>{guard.bar}</div> : (
+            <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
+              <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={guard.requestClose}>ยกเลิก</button>
+              <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
+                <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'บันทึกปีบัญชี'}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </>
@@ -179,7 +193,7 @@ function FYearConfigPage({ onToast }) {
         action: 'update', module: 'บัญชี — ค่าคงที่ปีบัญชี',
         target: `ปีบัญชี ${vals.year}`, summary: `แก้ไขปีบัญชี ${vals.year}`,
       });
-      onToast && onToast(`บันทึกการแก้ไขปีบัญชี ${vals.year} เรียบร้อยแล้ว`);
+      window.acctSaved(`บันทึกการแก้ไขปีบัญชี ${vals.year} เรียบร้อยแล้ว`, onToast);
     } else {
       persist([...list, { id: fyUid(), ...vals }]);
       audit.log({
@@ -190,12 +204,21 @@ function FYearConfigPage({ onToast }) {
           { field: 'ช่วงปีบัญชี', before: '—', after: `${vals.start} ถึง ${vals.end}` },
         ],
       });
-      onToast && onToast(`เพิ่มปีบัญชี ${vals.year} เรียบร้อยแล้ว`);
+      window.acctSaved(`เพิ่มปีบัญชี ${vals.year} เรียบร้อยแล้ว`, onToast);
     }
     setModal(null);
   };
 
+  // ยืนยันก่อนเปลี่ยนสถานะปิดปีบัญชี (เหมือนยืนยันเปิด/ปิดใช้งานของ J79)
   const toggleClosed = (c) => {
+    if (window.depAskConfirm) {
+      window.depAskConfirm({ title: c.closed ? 'เปลี่ยนปีบัญชี ' + c.year + ' เป็นยังไม่ปิด?' : 'ปิดปีบัญชี ' + c.year + '?',
+        lines: [['ปีบัญชี', c.year], ['สถานะ', c.closed ? 'ปิดแล้ว → ยังไม่ปิด' : 'ยังไม่ปิด → ปิดแล้ว']], okLabel: 'ยืนยัน', onOk: () => doToggleClosed(c) });
+      return;
+    }
+    doToggleClosed(c);
+  };
+  const doToggleClosed = (c) => {
     persist(list.map(x => x.id === c.id ? { ...x, closed: !x.closed } : x));
     audit.log({
       action: 'update', module: 'บัญชี — ค่าคงที่ปีบัญชี',
@@ -203,7 +226,9 @@ function FYearConfigPage({ onToast }) {
       summary: `${c.closed ? 'เปิดสถานะปีบัญชี (ยังไม่ปิด)' : 'ปิดปีบัญชี'} ${c.year}`,
       changes: [{ field: 'สถานะการปิดปีบัญชี', before: c.closed ? 'ปิดแล้ว' : 'ยังไม่ปิด', after: c.closed ? 'ยังไม่ปิด' : 'ปิดแล้ว' }],
     });
-    onToast && onToast(`${c.closed ? 'เปลี่ยนปีบัญชี ' + c.year + ' เป็นยังไม่ปิด' : 'ปิดปีบัญชี ' + c.year + ' แล้ว'}`);
+    const msg = c.closed ? 'เปลี่ยนปีบัญชี ' + c.year + ' เป็นยังไม่ปิด' : 'ปิดปีบัญชี ' + c.year + ' แล้ว';
+    if (window.depSuccess) window.depSuccess({ title: c.closed ? 'เปลี่ยนสถานะปีบัญชีเรียบร้อยแล้ว' : 'ปิดปีบัญชีเรียบร้อยแล้ว', desc: msg });
+    else onToast && onToast(msg);
   };
 
   const confirmDelete = (c) => {
@@ -224,85 +249,52 @@ function FYearConfigPage({ onToast }) {
 
   const closedCount = list.filter(c => c.closed).length;
 
+  const [cstQuery, setCstQuery] = React.useState('');
+  const cstShown = sorted.filter(c => window.acctCstMatch([c.year, fyDate(c.start), fyDate(c.end)], cstQuery));
+
   return (
     <div data-screen-label="หน้าค่าคงที่ปีบัญชี">
-      <div className="page-actions">
-        <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ปีบัญชี</h1>
-          <div className="muted" style={{ fontSize: 12, marginTop: 2, maxWidth: 760 }}>
-            กำหนดปีบัญชีเป็นค่าคงที่ของระบบบัญชี — ระบุปีบัญชี วันที่เริ่มต้นและสิ้นสุดปีบัญชี
-            พร้อมสถานะการปิดปีบัญชี เพื่อให้ระบบแสดงว่าปีบัญชีใดได้ทำการปิดบัญชีประจำปีแล้ว
-          </div>
-        </div>
-        <span className="spacer" />
-        <button className="btn primary sm" onClick={() => setModal({ mode: 'add', rec: null })}>
-          <Icon name="plus" /> เพิ่มปีบัญชี
-        </button>
-      </div>
+      <window.AcctCstHead title="ปีบัญชี" desc="กำหนดปีบัญชี วันที่เริ่มต้น–สิ้นสุด และสถานะการปิดปีบัญชี — ผังบัญชี ตั้งค่างวดบัญชี ใช้รายการปีจากหน้านี้"
+                          addLabel="เพิ่มปีบัญชี" onAdd={() => setModal({ mode: 'add', rec: null })} onReset={resetSeed} />
 
-      <div className="search-card fbt-card">
-        <div className="bud-toolbar" style={{ padding: 0, border: 0, marginBottom: 10, background: 'transparent' }}>
-          <div className="muted" style={{ fontSize: 11.5 }}>
-            <Icon name="info" size={12} /> คลิกสวิตช์ในคอลัมน์ “สถานะการปิดปีบัญชี” เพื่อสลับ ปิดแล้ว / ยังไม่ปิด ได้ทันที · กดไอคอนเพื่อแก้ไขหรือลบ
-          </div>
-          <span className="spacer" />
-          <span className="muted" style={{ fontSize: 11.5 }}>ปิดปีบัญชีแล้ว {closedCount} / {list.length} ปี</span>
-        </div>
-
-        <div className="table-wrap" style={{ border: 0 }}>
-          <table className="tbl ac-tbl" style={{ width: '100%', minWidth: 0, tableLayout: 'fixed' }}>
+      <div className="search-card">
+        <window.AcctCstSearch placeholder="ค้นหาปีบัญชี" onApply={setCstQuery} />
+        <div className="table-wrap"><div className="table-scroll">
+          <table className="tbl" style={{ minWidth: 760 }}>
             <thead>
               <tr>
-                <th className="center" style={{ width: 56 }}>ลำดับ</th>
-                <th className="center" style={{ width: 80 }}>ปีบัญชี</th>
-                <th className="center" style={{ width: 105 }}>วันที่เริ่มต้นปีบัญชี</th>
-                <th className="center" style={{ width: 105 }}>วันที่สิ้นสุดปีบัญชี</th>
-                <th className="center" style={{ width: 145 }}>สถานะการปิดปีบัญชี</th>
-                <th className="center" style={{ width: 90 }}>จัดการ</th>
+                <th style={{ width: 120 }}>ปีบัญชี</th>
+                <th className="center" style={{ width: 170 }}>วันที่เริ่มต้นปีบัญชี</th>
+                <th className="center" style={{ width: 170 }}>วันที่สิ้นสุดปีบัญชี</th>
+                <th className="center" style={{ width: 130 }}>สถานะ</th>
+                <th className="center" style={{ width: 110 }}>ปิดปีบัญชี</th>
+                <th className="center" style={{ width: 120 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
-              {sorted.length === 0 && (
-                <tr><td colSpan={6} className="center muted" style={{ padding: '32px 12px' }}>
-                  ยังไม่มีข้อมูลปีบัญชี — กดปุ่ม “เพิ่มปีบัญชี” เพื่อเริ่มกำหนดค่าคงที่
-                </td></tr>
-              )}
-              {sorted.map((c, i) => (
-                <tr key={c.id} className={"ac-row" + (c.closed ? ' is-off' : '')}
-                    style={c.closed ? { opacity: .55, background: '#FAFAFA' } : null}>
-                  <td className="center mono ac-order-cell">{i + 1}</td>
-                  <td className="center mono" style={{ fontWeight: 600 }}>{c.year}</td>
+              {cstShown.map(c => (
+                <tr key={c.id} className={c.closed ? 'dat-off' : ''}>
+                  <td className="mono" style={{ fontWeight: 600 }}>{c.year}</td>
                   <td className="center mono">{fyDate(c.start)}</td>
                   <td className="center mono">{fyDate(c.end)}</td>
+                  <td className="center">{c.closed ? <span className="pill neutral">ปิดปีบัญชีแล้ว</span> : <span className="pill ok">ยังไม่ปิด</span>}</td>
                   <td className="center">
-                    <button className={"ac-switch fy-switch" + (c.closed ? ' on' : '')}
-                            onClick={() => toggleClosed(c)}
-                            title={c.closed ? 'คลิกเพื่อเปลี่ยนเป็นยังไม่ปิด' : 'คลิกเพื่อปิดปีบัญชี'}
-                            aria-pressed={c.closed}>
-                      <span className="ac-switch-track"><span className="ac-switch-knob" /></span>
-                      <span className="ac-switch-label">{c.closed ? 'ปิดปีบัญชีแล้ว' : 'ยังไม่ปิด'}</span>
-                    </button>
+                    <window.ConstSwitch on={c.closed} onClick={() => toggleClosed(c)}
+                                        title={c.closed ? 'เปลี่ยนเป็นยังไม่ปิด' : 'ปิดปีบัญชี'} />
                   </td>
-                  <td className="bud-act-cell">
-                    <div className="bud-acts" style={{ justifyContent: 'center' }}>
-                      <button className="bud-act" title="แก้ไข" onClick={() => setModal({ mode: 'edit', rec: c })}>
-                        <Icon name="edit" size={13} />
-                      </button>
-                      <button className="bud-act danger" title="ลบ" onClick={() => setDel(c)}
-                              dangerouslySetInnerHTML={{ __html: FY_TRASH }} />
-                    </div>
-                  </td>
+                  <td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', rec: c })} /></td>
                 </tr>
               ))}
+              {cstShown.length === 0 && (
+                <tr><td colSpan="6" className="empty-state" style={{ padding: 28 }}>— ไม่พบปีบัญชีตามเงื่อนไข —</td></tr>
+              )}
             </tbody>
           </table>
-        </div>
+        </div></div>
       </div>
 
       <div className="lt-list-foot muted">
-        <Icon name="info" size={12} /> ปีบัญชีที่ “ปิดปีบัญชีแล้ว” จะไม่สามารถบันทึกรายการบัญชีย้อนหลังได้ — ใช้แสดงสถานะการปิดบัญชีประจำปีของสหกรณ์
-        <span className="spacer" />
-        <button className="btn ghost sm" onClick={resetSeed}>คืนค่าตั้งต้น</button>
+        <Icon name="info" size={12} /> ปีบัญชีที่ “ปิดปีบัญชีแล้ว” จะบันทึกรายการย้อนหลังไม่ได้ และหน้าตั้งค่างวดบัญชีจะเปิด/ปิดงวดของปีนั้นไม่ได้
       </div>
 
       {modal && (modal.mode === 'add' || modal.mode === 'edit') && (
@@ -317,4 +309,7 @@ function FYearConfigPage({ onToast }) {
 }
 
 window.acctFYearLoad = fyLoad;
+// รายการปีบัญชี (ตัวเลข พ.ศ.) ให้ผังบัญชี / ตั้งค่างวดบัญชีเรียกใช้
+window.acctFiscalYears = () => fyLoad().map(y => ({ year: Number(y.year), closed: !!y.closed, start: y.start, end: y.end }))
+  .filter(y => y.year).sort((a, b) => b.year - a.year);
 Object.assign(window, { FYearConfigPage });

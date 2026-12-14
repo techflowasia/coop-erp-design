@@ -103,7 +103,7 @@ function IrDetail({ record, onBack, onSave, startEditing, onHistory }) {
           ? <button className="btn primary sm" onClick={startEdit}><Icon name="edit" /> แก้ไขข้อมูล</button>
           : (
             <>
-              <button className="btn sm" data-discard="1" onClick={cancel}>ละทิ้ง</button>
+              <button className="btn sm" data-discard="1" onClick={cancel}>ยกเลิก</button>
               <button className="btn primary sm" onClick={save}><Icon name="check" /> บันทึกข้อมูล</button>
             </>
           )}

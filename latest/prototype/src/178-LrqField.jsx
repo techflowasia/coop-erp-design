@@ -1195,17 +1195,19 @@ window.lrqReqHistory = (req) => {
 };
 
 // ── Modal ประวัติของใบคำขอ (โครงเดียวกับประวัติประเภทเงินกู้) ──
-function LrqReqHistoryModal({ hist, reqNo, memberName, onClose, title, subtitle }) {
+function LrqReqHistoryModal({ hist, reqNo, memberName, onClose, title, subtitle, emptyText, footNote }) {
   const rows = hist || [];
   const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const tsLabel = (ts) => {
     const s = String(ts || '').replace('T', ' ');
     const m = s.match(/(\d{4})-(\d{2})-(\d{2})(?:\s(\d{2}):(\d{2}))?/);
     if (!m) return s;
-    return Number(m[3]) + ' ' + (TH_MON[Number(m[2]) - 1] || '') + ' ' + (Number(m[1]) + 543)
+    return m[3] + '/' + m[2] + '/' + (Number(m[1]) + 543)
       + (m[4] ? ' ' + m[4] + ':' + m[5] + ' น.' : '');
   };
   const meta = (a) => a === 'create' ? { label: 'สร้างข้อมูล', color: 'var(--success)', icon: 'plus' }
+    : a === 'draft' ? { label: 'บันทึกแบบร่าง', color: 'var(--text-muted, #8c8c8c)', icon: 'receipt' }
+    : a === 'save' ? { label: 'บันทึกผลสำรวจ', color: 'var(--success)', icon: 'check' }
     : a === 'approve' ? { label: 'อนุมัติ', color: 'var(--success)', icon: 'check' }
     : a === 'reject' ? { label: 'ไม่อนุมัติ', color: 'var(--danger)', icon: 'close' }
     : { label: 'แก้ไขข้อมูล', color: 'var(--primary)', icon: 'edit' };
@@ -1222,10 +1224,10 @@ function LrqReqHistoryModal({ hist, reqNo, memberName, onClose, title, subtitle 
           <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
         </div>
         <div className="modal-body" style={{ overflow: 'auto' }}>
-          {rows.length === 0 && <div className="muted" style={{ padding: 20, textAlign: 'center' }}>ยังไม่มีประวัติ</div>}
+          {rows.length === 0 && <div className="muted" style={{ padding: 20, textAlign: 'center' }}>{emptyText || 'ยังไม่มีประวัติ'}</div>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {rows.map((h, i) => {
-              const m = meta(h.action);
+              const m = h.label ? { ...meta(h.action), label: h.label } : meta(h.action);
               return (
                 <div key={i} style={{ display: 'flex', gap: 12, padding: '10px 2px', borderBottom: i < rows.length - 1 ? '1px solid var(--divider)' : 'none' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
@@ -1259,7 +1261,9 @@ function LrqReqHistoryModal({ hist, reqNo, memberName, onClose, title, subtitle 
             })}
           </div>
         </div>
-        <div style={{ padding: '12px 18px', borderTop: '1px solid var(--divider)', display: 'flex', justifyContent: 'flex-end' }}>
+        <div style={{ padding: '12px 18px', borderTop: '1px solid var(--divider)', display: 'flex', alignItems: 'center', gap: 12 }}>
+          {footNote && <span className="muted" style={{ fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}><Icon name="info" size={12} /> {footNote}</span>}
+          <span style={{ flex: 1 }} />
           <button className="btn" onClick={onClose}>ปิด</button>
         </div>
       </div>
@@ -1288,7 +1292,7 @@ function LrqHistoryButton({ memberCode, memberName, reqNo }) {
   );
 }
 
-function LoanRequestForm({ initial, onBack, onToast, reviewMode, statusBadge, decision, onApprove, onReject, approveLabel, rejectLabel, rejectIcon, special, onSpecial, viewOnly, reqMeta, pageMode }) {
+function LoanRequestForm({ initial, onBack, onToast, reviewMode, topExtra, statusBadge, decision, onApprove, onReject, approveLabel, rejectLabel, rejectIcon, special, onSpecial, viewOnly, reqMeta, pageMode }) {
   const audit = React.useContext(window.AuditContext);
   const [f, setF] = useState(() => initial || JSON.parse(JSON.stringify(window.LR_DEMO)));
   const [memberModal, setMemberModal] = useState(false);
@@ -1585,8 +1589,10 @@ function LoanRequestForm({ initial, onBack, onToast, reviewMode, statusBadge, de
     onToast && onToast(`เลือกสมาชิก ${m.code} — ${m.name} — ดึงข้อมูลทะเบียนสมาชิกแล้ว`);
   };
 
-  const doAction = (statusMsg) => {
-    if (!f.reqNo) setF(p => ({ ...p, reqNo: window.lrNextReqNo() }));
+  const [submitOk, setSubmitOk] = useState(null);   // modal แจ้งผลหลังกด "ยืนยันส่งอนุมัติ"
+  const doAction = (statusMsg, silent) => {
+    const no = f.reqNo || window.lrNextReqNo();
+    if (!f.reqNo) setF(p => ({ ...p, reqNo: no }));
     if (audit && audit.log) {
       audit.log({ action: 'create', module: 'สินเชื่อ — ใบคำขอกู้',
         target: `${f.reqNo} · ${f.member.name}`, summary: statusMsg,
@@ -1594,9 +1600,11 @@ function LoanRequestForm({ initial, onBack, onToast, reviewMode, statusBadge, de
           { field: 'ประเภทเงินกู้', before: '—', after: derived ? `${derived.productCode} — ${derived.productName}` : '—' },
           { field: 'โครงการเงินกู้', before: '—', after: projectPick ? projectPick.projectName + ' · ' + projectPick.roundName : 'ไม่อยู่ในโครงการ' },
           { field: 'จำนวนเงินขอกู้', before: '—', after: fmt.money(f.amount) },
+          { field: 'ความเร่งด่วน', before: '—', after: f.urgent ? 'เร่งด่วน' : 'ปกติ' },
         ] });
     }
-    onToast && onToast(statusMsg);
+    if (!silent) onToast && onToast(statusMsg);
+    return no;
   };
 
   // วัตถุประสงค์ที่เลือก (จากค่าคงที่วัตถุประสงค์การกู้) — ใช้ตรวจสิทธิออกหนังสือรับรองดอกเบี้ย
@@ -1616,9 +1624,15 @@ function LoanRequestForm({ initial, onBack, onToast, reviewMode, statusBadge, de
       onToast && onToast('ยังทำรายการไม่ได้ — ' + C.failed.map(x => x.label).join(' · '));
       return;
     }
-    doAction(C.instantApprove
+    const no = doAction(C.instantApprove
       ? `อนุมัติคำขอกู้ทันที — ${derived ? derived.productName : ''} (ผลิตภัณฑ์ตั้งค่าอนุมัติทันที)`
-      : 'ส่งคำขอกู้เข้าสู่กระบวนการอนุมัติเรียบร้อยแล้ว');
+      : 'ส่งคำขอกู้เข้าสู่กระบวนการอนุมัติเรียบร้อยแล้ว', true);
+    const docName = special ? 'บันทึกจ่ายเงินกู้พิเศษ' : 'ใบคำขอกู้';
+    setSubmitOk(C.instantApprove
+      ? { title: 'อนุมัติคำขอกู้เรียบร้อยแล้ว',
+          detail: `${docName} ${no} · ${f.member.name || ''} — อนุมัติทันทีตามการตั้งค่าผลิตภัณฑ์ “${derived ? derived.productName : ''}”` }
+      : { title: 'ส่งอนุมัติเรียบร้อยแล้ว',
+          detail: `${docName} ${no} · ${f.member.name || ''} ถูกส่งเข้าสู่การพิจารณาอนุมัติแล้ว` + (f.urgent ? ' — แบบเร่งด่วน' : '') });
   };
 
   // ── บันทึกคำขอเอกสารเพิ่มเติม → สถานะ "ร่าง" + "ขอเอกสารเพิ่มเติม" ──
@@ -1676,7 +1690,7 @@ function LoanRequestForm({ initial, onBack, onToast, reviewMode, statusBadge, de
     const m = s.match(/(\d{4})-(\d{2})-(\d{2})(?:\s(\d{2}):(\d{2}))?/);
     if (!m) return 'บันทึกล่าสุด: ' + s;
     const TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-    return 'บันทึกล่าสุด: ' + Number(m[3]) + ' ' + (TH[Number(m[2]) - 1] || '') + ' ' + (Number(m[1]) + 543)
+    return 'บันทึกล่าสุด: ' + m[3] + '/' + m[2] + '/' + (Number(m[1]) + 543)
       + (m[4] ? ' ' + m[4] + ':' + m[5] + ' น.' : '');
   })();
 
@@ -1728,7 +1742,10 @@ function LoanRequestForm({ initial, onBack, onToast, reviewMode, statusBadge, de
   );
 
   return (
-    <div data-screen-label={(special ? "บันทึกจ่ายเงินกู้พิเศษ — " : "") + (reviewMode ? "อนุมัติสินเชื่อ — รายละเอียดใบคำขอกู้" : "ใบคำขอกู้เงิน — สร้างคำขอกู้")} className={"lrq-page" + (reviewMode || locked ? " lrq-review" : "")}>
+    <div data-screen-label={(special ? "บันทึกจ่ายเงินกู้พิเศษ — " : "") + (reviewMode ? "อนุมัติสินเชื่อ — รายละเอียดใบคำขอกู้" : "ใบคำขอกู้เงิน — สร้างคำขอกู้")} className={"lrq-page" + (reviewMode || locked ? " lrq-review" : "") + (reviewMode ? " lrq-apv" : "")}>
+      {submitOk && window.StatusModal && (
+        <window.StatusModal variant="success" title={submitOk.title} detail={submitOk.detail} onClose={() => setSubmitOk(null)} />
+      )}
       {/* ── หัวเรื่อง + ปุ่มแถวบน ── */}
       <div className="page-actions lrq-topbar">
         <button className="btn sm lrq-back" onClick={onBack} title="กลับไปยังรายการคำขอ"><Icon name="chevLeft" /></button>
@@ -1805,6 +1822,9 @@ function LoanRequestForm({ initial, onBack, onToast, reviewMode, statusBadge, de
           </div>
         )}
       </div>
+
+      {/* ส่วนเสริมใต้หัวเรื่อง (เช่น รายละเอียดการจ่ายเงินกู้ ในหน้าอนุมัติจ่าย) */}
+      {typeof topExtra === 'function' ? topExtra({ netReceive, disburses: f.disburses }) : topExtra}
 
       {/* ══ การ์ดบน: คำขอ/ประกอบ (ซ้าย) | สิทธิ-อัตรา-ชำระ-รายรับ (ขวา) ══ */}
       <div className="search-card lrq-sheet">
@@ -2032,6 +2052,13 @@ function LoanRequestForm({ initial, onBack, onToast, reviewMode, statusBadge, de
 
               {/* การชำระ */}
               <div className="lrq-rr-pay">
+                {/* เร่งด่วน — แถวบนสุดของคอลัมน์ "การชำระ" ชิดขวา (ดันลงเฉพาะคอลัมน์นี้): ติ๊กแล้วคำขอจะขึ้นแท็ก "เร่งด่วน" และเรียงไว้บนสุดที่หน้าอนุมัติสินเชื่อ */}
+                <div className="lrq-urgent-row" style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+                  <label className="lrq-check" title="ทำเรื่องแบบเร่งด่วน — แสดงแท็ก “เร่งด่วน” ที่หน้าอนุมัติสินเชื่อ">
+                    <input type="checkbox" checked={!!f.urgent} onChange={e => setF(p => ({ ...p, urgent: e.target.checked }))} />
+                    เร่งด่วน
+                  </label>
+                </div>
                 <LrqSub>การชำระ</LrqSub>
                 <div className="lrq-grid c2">
                   <LrqField label="การชำระ">
@@ -2108,7 +2135,7 @@ function LoanRequestForm({ initial, onBack, onToast, reviewMode, statusBadge, de
               </LrqField>
               <div className="lrq-f lrq-reduce-cell">
                 <label className="lrq-lbl" aria-hidden="true" style={{ visibility: 'hidden' }}>&nbsp;</label>
-                <label className="lrq-check lrq-reduce-check">
+                <label className="lrq-check lrq-reduce-check" style={{ justifyContent: 'flex-start' }}>
                   <input type="checkbox" checked={inc.reduceRemainOn} onChange={e => setInc('reduceRemainOn', e.target.checked)} />
                   ลด%เงินเดือนคงเหลือ
                 </label>
@@ -2773,7 +2800,7 @@ function LoanRequestInbox({ queue, onPull, onManual, onReturn, onToast, special 
                       const m = String(r.sentAt || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/);
                       if (!m) return r.sentAt;
                       const MO = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-                      return m[3] + '/' + MO[Number(m[2]) - 1] + '/' + (Number(m[1]) + 543) + (m[4] ? ' ' + m[4] + ' น.' : '');
+                      return m[3] + '/' + m[2] + '/' + (Number(m[1]) + 543) + (m[4] ? ' ' + m[4] + ' น.' : '');
                     })()}</td>
                     <td className="mono">{r.memberCode}</td>
                     <td className="lrq-nowrap">{g ? g.name : '—'}</td>

@@ -72,6 +72,7 @@ function ClaimRegisterForm({ list, initial, onSubmit, onCancel, onToast }) {
     ? (initial.files || (initial.docs || []).filter(d => d.file).map(d => ({ name: d.file, size: '—' })))
     : []);
   const [dragOver, setDragOver] = useState(false);
+  const [filePrev, setFilePrev] = useState(null);
   const fileRef = React.useRef(null);
   const fmtSize = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1024).toFixed(1) + ' KB';
   const addFiles = (list) => setFiles(fs => [...fs, ...Array.from(list).map(x => ({ name: x.name, size: fmtSize(x.size) }))]);
@@ -193,7 +194,7 @@ function ClaimRegisterForm({ list, initial, onSubmit, onCancel, onToast }) {
           </div>
         </div>
         <span className="spacer" />
-        <button className="btn sm" onClick={onCancel}>ยกเลิก</button>
+        <button className="btn sm" data-discard="1" onClick={onCancel}>ยกเลิก</button>
         <button className="btn sm" onClick={saveDraft}><Icon name="edit" size={13} /> บันทึกแบบร่าง</button>
         <button className="btn primary sm" onClick={saveFull}><Icon name="check" /> บันทึก</button>
       </div>
@@ -242,13 +243,18 @@ function ClaimRegisterForm({ list, initial, onSubmit, onCancel, onToast }) {
           )}
 
           {/* ── แถบสรุปยอด (ติดตาม) ── */}
-          <div className={"cr-sum-strip tone-" + fin.tone}>
-            <div className="cr-sum-cell"><span className="k">ทุนประกัน</span><span className="v mono">฿{fmt.money(estimate, 0)}</span></div>
-            <div className="cr-sum-cell"><span className="k">สินไหมที่ได้รับ</span><span className="v mono">฿{fmt.money(fin.actual, 0)}</span></div>
-            <div className="cr-sum-cell"><span className="k">ตัดชำระหนี้</span><span className="v mono" style={{ color: 'var(--danger)' }}>฿{fmt.money(fin.offsetTotal, 0)}</span></div>
-            <div className="cr-sum-cell hl"><span className="k">{fin.shortfall > 0 ? 'ยอดขาดต้องติดตาม' : 'คงเหลือคืนทายาท'}</span><span className="v mono">฿{fmt.money(fin.shortfall > 0 ? fin.shortfall : fin.refund, 0)}</span></div>
-            <span className="spacer" />
-            <span className={"pill " + (fin.tone === 'ok' ? 'ok' : fin.tone === 'bad' ? 'bad' : fin.tone === 'info' ? 'info' : 'neutral')}>{fin.statusLabel}</span>
+          <div className="search-card cr-fin-card" style={{ marginTop: 12 }}>
+            <div className="cr-fin-grid">
+              <div className="cr-fin-cell"><span className="k">ยอดสินไหมที่ได้รับจริง</span><span className="v mono">฿ {fmt.money(fin.actual, 0)}</span></div>
+              <div className="cr-fin-op">−</div>
+              <div className="cr-fin-cell"><span className="k">ยอดหนี้ที่ต้องตัดชำระ</span><span className="v mono" style={{ color: 'var(--danger)' }}>฿ {fmt.money(fin.offsetTotal, 0)}</span></div>
+              <div className="cr-fin-op">=</div>
+              <div className="cr-fin-cell">
+                <span className="k">{fin.shortfall > 0 ? 'ยอดขาดที่ต้องติดตาม' : 'ยอดคงเหลือที่ต้องคืน'}</span>
+                <span className="v mono" style={{ color: fin.shortfall > 0 ? 'var(--danger)' : 'var(--primary)', fontWeight: 800 }}>฿ {fmt.money(fin.shortfall > 0 ? fin.shortfall : fin.refund, 0)}</span>
+              </div>
+              <div className="cr-fin-badge"><span className={"pill " + (fin.tone === 'ok' ? 'ok' : fin.tone === 'bad' ? 'bad' : fin.tone === 'info' ? 'info' : 'neutral')}>{fin.statusLabel}</span></div>
+            </div>
           </div>
 
           {/* ── แท็บ ── */}
@@ -264,7 +270,7 @@ function ClaimRegisterForm({ list, initial, onSubmit, onCancel, onToast }) {
               {tab === 'req' && (
                 <>
                   <div className="section-head" style={{ marginBottom: 14 }}><span className="head-bar" /><h3>ข้อมูลสมาชิก</h3>
-                    <span className="spacer" /><span className={"pill " + (member.deathStatus === 'deceased' ? 'bad' : 'ok')}>{member.deathStatus === 'deceased' ? 'เสียชีวิตแล้ว' : 'ยังไม่เสียชีวิต'}</span></div>
+                    <span className="spacer" style={{ flex: 1 }} /><span className={"pill " + (member.deathStatus === 'deceased' ? 'bad' : 'ok')}>{member.deathStatus === 'deceased' ? 'เสียชีวิตแล้ว' : 'ยังไม่เสียชีวิต'}</span></div>
                   <div className="form-grid">
                     <CrRow label="เลขสมาชิก" value={member.code} mono />
                     <CrRow label="ชื่อ – นามสกุล" value={member.name} />
@@ -313,7 +319,7 @@ function ClaimRegisterForm({ list, initial, onSubmit, onCancel, onToast }) {
               {tab === 'ins' && (
                 <>
                   <div className="section-head" style={{ marginBottom: 12 }}><span className="head-bar" /><h3>เลือกโครงการประกันที่ยื่นขอสินไหม</h3>
-                    <span className="spacer" /><span className="muted" style={{ fontSize: 11.5 }}>{shownPolicies.length} โครงการ</span></div>
+                    <span className="spacer" style={{ flex: 1 }} /><span className="muted" style={{ fontSize: 11.5 }}>{shownPolicies.length} โครงการ</span></div>
                   {lockedInsType && <div className="cr-hint-line" style={{ marginTop: 0, marginBottom: 10 }}><Icon name="info" size={12} /> ประเภทคำขอ "{reqTypeDef.l}" — ระบบเลือกโครงการประเภท {lockedInsType} ให้อัตโนมัติ</div>}
                   {shownPolicies.length === 0 ? (
                     <div className="cl-empty"><Icon name="info" size={14} /> {lockedInsType ? `สมาชิกไม่มีโครงการประเภท ${lockedInsType}` : 'สมาชิกไม่มีข้อมูลเข้าโครงการประกัน — ไม่สามารถส่งเรื่องบริษัทประกันได้'}</div>
@@ -381,7 +387,7 @@ function ClaimRegisterForm({ list, initial, onSubmit, onCancel, onToast }) {
               {tab === 'ben' && (
                 <>
                   <div className="section-head" style={{ marginBottom: 14 }}><span className="head-bar" /><h3>ผู้รับผลประโยชน์ / ทายาท</h3>
-                    <span className="spacer" /><span className={"chip " + (pctOk ? 'success' : 'danger')}>รวมสัดส่วน {pctSum}%</span></div>
+                    <span className="spacer" style={{ flex: 1 }} /><button className="btn primary sm" onClick={addBen}><Icon name="plus" size={13} /> เพิ่มผู้รับผลประโยชน์</button></div>
                   <div className="dxc-ben-list">
                     {bens.map((b, idx) => {
                       const amt = fin.refund * (Number(b.pct) || 0) / 100;
@@ -389,8 +395,9 @@ function ClaimRegisterForm({ list, initial, onSubmit, onCancel, onToast }) {
                         <div className="dxc-ben-card" key={b.key}>
                           <div className="dxc-ben-head">
                             <span className="dxc-ben-no"><Icon name="user" size={12} /> รายที่ {idx + 1}</span>
-                            <span className="spacer" /><span className="dxc-ben-amt mono">฿ {fmt.money(amt, 0)}</span>
-                            {bens.length > 1 && <button className="btn sm" style={{ background: '#fff', border: '1px solid var(--danger)', color: 'var(--danger)', width: 28, height: 28, minWidth: 28, padding: 0, borderRadius: 4, justifyContent: 'center' }} onClick={() => removeBen(b.key)} title="นำออก"><Icon name="trash" size={13} /></button>}
+                            <span className="dxc-ben-amt mono">฿ {fmt.money(amt, 0)}</span>
+                            <span className="spacer" style={{ flex: 1 }} />
+                            {bens.length > 1 && <button className="btn act-del" onClick={() => removeBen(b.key)} title="นำออก"><Icon name="trash" size={13} /></button>}
                           </div>
                           <div className="cr-form-grid">
                             <CrfField label="ชื่อ – นามสกุล" required span={2}>
@@ -428,13 +435,9 @@ function ClaimRegisterForm({ list, initial, onSubmit, onCancel, onToast }) {
                       );
                     })}
                   </div>
-                  <button className="btn dashed sm" style={{ marginTop: 12 }} onClick={addBen}><Icon name="plus" size={13} /> เพิ่มผู้รับผลประโยชน์</button>
-                  <div className={"dxc-pct-bar" + (pctOk ? ' ok' : '')} style={{ marginTop: 12 }}>
-                    <div className="dxc-pct-track"><div className="dxc-pct-fill" style={{ width: Math.min(100, pctSum) + '%' }} /></div>
-                    <span className="dxc-pct-label">
-                      {pctOk ? <><Icon name="check" size={12} /> สัดส่วนครบ 100% · แบ่งยอดคงเหลือ ฿{fmt.money(fin.refund, 0)}</>
-                             : <><Icon name="info" size={12} /> ผลรวมสัดส่วนต้องเท่ากับ 100% (ปัจจุบัน {pctSum}%)</>}
-                    </span>
+                  {/* รวมสัดส่วน — ข้อความบรรทัดเดียว แบบเดียวกับหน้าสมาชิก สสอร. / สส.ชสอ. */}
+                  <div className="muted" style={{ fontSize: 'var(--font-xs)', marginTop: 10, color: pctOk ? undefined : 'var(--danger)' }}>
+                    รวมสัดส่วน {pctSum}% {!pctOk && '— ต้องรวมเท่ากับ 100%'}
                   </div>
                   <div className="cr-hint-line"><Icon name="info" size={12} /> หากไม่มีผู้รับผลประโยชน์ที่ระบุ ให้บันทึกเป็น "ทายาทโดยธรรม" · กรณีมีการคืนเงินต้องมีข้อมูลบัญชีธนาคารครบถ้วน</div>
                 </>
@@ -505,28 +508,26 @@ function ClaimRegisterForm({ list, initial, onSubmit, onCancel, onToast }) {
                 <>
                   <div className="section-head" style={{ marginBottom: 12 }}><span className="head-bar" /><h3>เอกสารประกอบการขอสินไหม</h3>
                     <span className="muted" style={{ fontSize: 11.5, marginLeft: 'auto' }}>{files.length} ไฟล์</span></div>
-                  <div className="lrq-dropzone" style={{ cursor: 'pointer', ...(dragOver ? { borderColor: 'var(--primary)', background: 'var(--brand-100, #EAFEF2)' } : null) }}
-                    onClick={() => fileRef.current && fileRef.current.click()}
-                    onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-                    onDragLeave={() => setDragOver(false)}
-                    onDrop={(e) => { e.preventDefault(); setDragOver(false); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); }}>
-                    <Icon name="upload" size={16} />
-                    <span>คลิก หรือ ลากไฟล์มาที่นี่ เพื่ออัปโหลด</span>
+                  {/* ชุดเดียวกับหน้าบันทึกหลักทรัพย์ — กล่องอัปโหลด svr-drop + แถวไฟล์ LcFileRow */}
+                  <label className="lrq-lbl">อัปโหลดเอกสาร</label>
+                  <div className="svr-drop" onClick={() => fileRef.current && fileRef.current.click()}
+                       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                       onDragLeave={() => setDragOver(false)}
+                       onDrop={(e) => { e.preventDefault(); setDragOver(false); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); }}
+                       style={dragOver ? { borderColor: 'var(--primary)', background: 'var(--brand-soft, #eafef2)', color: 'var(--primary)' } : undefined}>
+                    <Icon name="upload" size={18} /> คลิก หรือ ลากไฟล์มาที่นี่ เพื่ออัปโหลด
                     <input ref={fileRef} type="file" multiple hidden onChange={(e) => { if (e.target.files.length) addFiles(e.target.files); e.target.value = ''; }} />
                   </div>
                   {files.length > 0 && (
                     <div className="lrq-filelist">
                       {files.map((fl, i) => (
-                        <div key={i} className="lrq-file">
-                          <span className="lrq-file-ico"><Icon name="attach" size={14} /></span>
-                          <span className="lrq-file-name">{fl.name}</span>
-                          <span className="lrq-file-size muted">{fl.size}</span>
-                          <button className="lrq-eyebtn lrq-eyebtn-g" onClick={() => onToast && onToast('เปิดไฟล์ ' + fl.name)} title="ดูข้อมูล" style={{ background: '#fff', border: '1px solid var(--primary)', color: 'var(--primary)', width: 28, height: 28, minWidth: 28, padding: 0, borderRadius: 4, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="eye" size={14} /></button>
-                          <button className="btn sm" style={{ background: '#fff', border: '1px solid var(--danger)', color: 'var(--danger)', width: 28, height: 28, minWidth: 28, padding: 0, borderRadius: 4, justifyContent: 'center' }} onClick={() => setFiles(fs => fs.filter((_, j) => j !== i))} title="ลบรายการ"><Icon name="trash" size={13} /></button>
-                        </div>
+                        <window.LcFileRow key={i} file={fl}
+                          onView={() => { if (fl.url) window.open(fl.url, '_blank'); else if (window.LaFilePreview) setFilePrev(fl); else onToast && onToast('เปิดไฟล์ ' + fl.name); }}
+                          onDel={() => setFiles(fs => fs.filter((_, j) => j !== i))} />
                       ))}
                     </div>
                   )}
+                  {filePrev && window.LaFilePreview && <window.LaFilePreview file={filePrev} onClose={() => setFilePrev(null)} />}
                 </>
               )}
 

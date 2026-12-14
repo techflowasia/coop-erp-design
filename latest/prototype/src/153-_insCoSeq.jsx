@@ -60,6 +60,12 @@ function InsCoFormModal({ list, editRec, onClose, onSubmit }) {
           <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
         </div>
         <form className="modal-body" onSubmit={submit}>
+          {isEdit && (
+            <div className="lg-edit-badge">
+              <Icon name="info" size={13} />
+              <span>แก้ไขล่าสุดโดย <b>{editRec.updatedBy || editRec.createdBy || 'ประภาส ทองสุข'}</b> เมื่อ <b>{editRec.updatedAt || '20/09/2567'}</b></span>
+            </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', gap: 10 }}>
             <div>
               <label className="lt-modal-label">รหัสบริษัท <span className="cfg-required">*</span></label>
@@ -115,7 +121,7 @@ function InsCoFormModal({ list, editRec, onClose, onSubmit }) {
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
           <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
+            <button type="button" className="btn" data-discard={isEdit ? '1' : undefined} style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
             <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
               <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มบริษัทประกัน'}
             </button>
@@ -154,6 +160,7 @@ function InsuranceCompanyConfigPage({ onToast }) {
   const [per, setPer] = useState(20);
   const [confirm, setConfirm] = useState(null);
   const [done, setDone] = useState(null);
+  const [histRec, setHistRec] = useState(null);   // ประวัติการเพิ่ม/แก้ไข (LpHistoryModal)
 
   const persist = (next) => { setList(next); window.insCoSave(next); };
   const MODULE = 'สินเชื่อ — ค่าคงที่บริษัทประกันภัย';
@@ -161,9 +168,18 @@ function InsuranceCompanyConfigPage({ onToast }) {
   const handleSubmit = (rec) => {
     const exists = list.some(r => r.id === rec.id);
     if (exists) {
-      persist(list.map(r => r.id === rec.id ? rec : r));
+      const old = list.find(r => r.id === rec.id) || {};
+      const p2 = (n) => String(n).padStart(2, '0'); const d = new Date();
+      const stamped = { ...old, ...rec, updatedBy: window.LC_USER || 'มนตรี ศรีสุข',
+        updatedAt: `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear() + 543} ${p2(d.getHours())}:${p2(d.getMinutes())} น.` };
+      const FIELDS = [['name', 'ชื่อบริษัท'], ['regNo', 'เลขทะเบียน'], ['contact', 'ผู้ติดต่อ'], ['phone', 'เบอร์โทร'], ['email', 'อีเมล'], ['note', 'หมายเหตุ']];
+      const changes = FIELDS.filter(([k]) => String(old[k] || '') !== String(rec[k] || ''))
+        .map(([k, l]) => ({ field: l, before: old[k] || '—', after: rec[k] || '—' }));
+      const ot = (old.insurerTypes || []).join(', '), nt = (rec.insurerTypes || []).join(', ');
+      if (ot !== nt) changes.push({ field: 'ประเภทประกัน', before: ot || '—', after: nt || '—' });
+      persist(list.map(r => r.id === rec.id ? stamped : r));
       audit.log({ action: 'update', module: MODULE,
-        target: `${rec.code} · ${rec.name}`, summary: `แก้ไขบริษัทประกัน “${rec.name}”` });
+        target: `${rec.code} · ${rec.name}`, summary: `แก้ไขบริษัทประกัน “${rec.name}”`, changes });
       setDone({ title: 'บันทึกการแก้ไขเรียบร้อยแล้ว', detail: rec.name });
     } else {
       persist([rec, ...list]);
@@ -286,6 +302,7 @@ function InsuranceCompanyConfigPage({ onToast }) {
                   <th style={{ ...INSCO_TH, width: 190, textAlign: 'center' }}>ประเภทประกัน</th>
                   <th style={{ ...INSCO_TH, width: 150 }}>เลขทะเบียน</th>
                   <th style={{ ...INSCO_TH, minWidth: 180 }}>ผู้ติดต่อ</th>
+                  <th style={{ ...INSCO_TH, width: 64, textAlign: 'center' }}>ประวัติ</th>
                   <th style={{ ...INSCO_TH, width: 104, textAlign: 'center' }}>สถานะ</th>
                   <th style={{ ...INSCO_TH, width: 70, textAlign: 'center' }}>ใช้งาน</th>
                   <th style={{ ...INSCO_TH, width: 84, textAlign: 'center' }}></th>
@@ -316,6 +333,13 @@ function InsuranceCompanyConfigPage({ onToast }) {
                       ) : <span style={{ color: 'rgba(0,0,0,.35)' }}>—</span>}
                     </td>
                     <td style={{ ...INSCO_TD, textAlign: 'center' }}>
+                      <button className="btn text sm" title="ดูประวัติการแก้ไข" aria-label="ดูประวัติการแก้ไข"
+                              style={{ border: 'none', background: 'transparent', padding: '0 6px' }}
+                              onClick={() => setHistRec(r)}>
+                        <Icon name="history" size={15} />
+                      </button>
+                    </td>
+                    <td style={{ ...INSCO_TD, textAlign: 'center' }}>
                       {r.enabled ? <span className="pill ok">เปิดใช้งาน</span> : <span className="pill neutral">ปิดใช้งาน</span>}
                     </td>
                     <td style={{ ...INSCO_TD, textAlign: 'center' }}>
@@ -330,17 +354,14 @@ function InsuranceCompanyConfigPage({ onToast }) {
                       </button>
                     </td>
                     <td style={{ ...INSCO_TD, textAlign: 'center' }}>
-                      <button type="button" onClick={() => setForm({ editRec: r })}
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 26, padding: '0 9px',
-                                       border: '1px solid transparent', background: 'transparent', borderRadius: 4,
-                                       fontFamily: 'inherit', fontSize: 12, color: 'rgba(0,0,0,.65)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                      <button type="button" className="btn sm" style={{ whiteSpace: 'nowrap' }} onClick={() => setForm({ editRec: r })}>
                         <Icon name="edit" size={13} /> แก้ไข
                       </button>
                     </td>
                   </tr>
                 ))}
                 {total === 0 && (
-                  <tr><td colSpan={8} style={{ ...INSCO_TD, textAlign: 'center', color: 'rgba(0,0,0,.45)', padding: '28px 12px' }}>ไม่พบข้อมูล</td></tr>
+                  <tr><td colSpan={9} style={{ ...INSCO_TD, textAlign: 'center', color: 'rgba(0,0,0,.45)', padding: '28px 12px' }}>ไม่พบข้อมูล</td></tr>
                 )}
               </tbody>
             </table>
@@ -369,6 +390,14 @@ function InsuranceCompanyConfigPage({ onToast }) {
         <Icon name="info" size={12} /> เฉพาะบริษัทประกันที่ “เปิดใช้งาน” เท่านั้นที่จะแสดงเป็นตัวเลือกในเมนู “บันทึกเบี้ยประกัน” และ “จัดการประกันภัยสมาชิก”
       </div>
 
+      {histRec && window.LpHistoryModal && (
+        <window.LpHistoryModal title="ประวัติการเพิ่ม/แก้ไขบริษัทประกันภัย" createLabel="สร้างบริษัทประกันภัย"
+          record={{ code: histRec.code, name: histRec.name,
+                    history: window.constHistRows ? window.constHistRows(audit.entries || window.AUDIT_SEED || [], MODULE,
+                      { ...histRec, createdBy: histRec.createdBy || 'ประภาส ทองสุข', createdDate: histRec.createdDate || '2024-09-20 09:00' },
+                      `สร้างบริษัทประกัน “${histRec.name}” (${(histRec.insurerTypes || []).join(', ')})`) : [] }}
+          onClose={() => setHistRec(null)} />
+      )}
       {form && <InsCoFormModal list={list} editRec={form.editRec} onClose={() => setForm(null)} onSubmit={handleSubmit} />}
 
       {confirm && window.ToggleConfirmModal && (

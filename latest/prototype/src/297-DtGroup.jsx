@@ -140,8 +140,8 @@ function DtCheck({ label, checked, editing, onChange }) {
 // ─── Table primitives ────────────────────────────────────────────────
 function DtTableShell({ title, sub, count, editing, onAdd, addLabel, children, minWidth }) {
   return (
-    <div className="search-card" style={{ marginTop: 12 }}>
-      <div className="section-head" style={{ marginBottom: 12 }}>
+    <div className="search-card dt-shell" style={{ marginTop: 12, padding: 0, overflow: 'hidden' }}>
+      <div className="section-head" style={{ margin: 0, padding: '14px 16px 12px' }}>
         <div style={{ minWidth: 0 }}>
           <h3>{title}</h3>
           {sub && <div className="muted" style={{ fontSize: 11.5, marginTop: 2, fontWeight: 400 }}>{sub}</div>}
@@ -150,7 +150,8 @@ function DtTableShell({ title, sub, count, editing, onAdd, addLabel, children, m
           {editing && onAdd && <button className="btn primary sm" onClick={onAdd}><Icon name="plus" /> {addLabel || 'เพิ่มแถว'}</button>}
         </div>
       </div>
-      <div className="table-wrap"><div className="table-scroll">
+      {/* ตารางเต็มการ์ด (ชิดขอบซ้าย–ขวา ไม่มีกรอบซ้อน) — แบบเดียวกับค่าคงที่ระบบสินเชื่อ */}
+      <div className="table-wrap" style={{ border: 0, borderRadius: 0, borderTop: '1px solid var(--border)' }}><div className="table-scroll">
         <table className="tbl sh-grid" style={{ minWidth: minWidth || 760 }}>{children}</table>
       </div></div>
     </div>

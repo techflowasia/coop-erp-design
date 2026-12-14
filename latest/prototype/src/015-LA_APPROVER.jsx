@@ -207,8 +207,9 @@ window.laReqToForm = (rec) => {
   const product = window.lrFindProduct ? window.lrFindProduct(rec.productId) : null;
   const reqDate = (rec.submittedAt || '').slice(0, 10) || base.reqDate;
 
-  base.reqNo = rec.id;
+  base.reqNo = rec.crmRef || rec.id;   // เลขที่ใบขอกู้ = เลข CRM
   base.crmRef = rec.crmRef;
+  base.urgent = rec.priority === 'urgent';   // ติ๊ก "เร่งด่วน" จากใบคำขอกู้/บันทึกจ่ายเงินกู้พิเศษ
   base.productId = rec.productId;
   base.amount = rec.amount;
   base.prevDebt = 0;

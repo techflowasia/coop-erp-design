@@ -218,7 +218,7 @@ function LoanCollateralPage({ onToast }) {
   };
 
   const formPane = active ? (
-    <LcForm rec={active} onChange={updateActive} onUpdateItems={(u) => setItems(prev => prev.map(r => u[r.id] || r))} memberCollaterals={items} onToast={onToast} hideApprConfirm />
+    <LcForm rec={active} onChange={updateActive} onUpdateItems={(u) => setItems(prev => prev.map(r => u[r.id] || r))} memberCollaterals={items} onToast={onToast} hideApprConfirm showDocs />
   ) : isEmpty ? (
     <div className="search-card cs-empty">
       <div className="gc-ph-ico"><Icon name="plus" size={26} /></div>

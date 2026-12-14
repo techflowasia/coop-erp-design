@@ -420,6 +420,14 @@ html:where([data-sys="credit"]).lrq-printing .lotr-sheet { box-shadow: none !imp
 :where(html[data-sys="credit"]) .btn.primary.danger { background: var(--error); border-color: var(--error); color: rgb(255, 255, 255); box-shadow: rgba(255, 77, 79, 0.1) 0px 2px 0px; }
 :where(html[data-sys="credit"]) .btn.danger.primary:hover,
 :where(html[data-sys="credit"]) .btn.primary.danger:hover { background: rgb(255, 120, 117); border-color: rgb(255, 120, 117); color: rgb(255, 255, 255); }
+/* งานยกเลิก (ระบบสินเชื่อ) เท่านั้น: ปุ่มแดงมุมขวาบนที่ยังกดไม่ได้ = สีเทาแบบปุ่มอื่น · กดได้แล้วจึงเป็นสีแดง (2026-12-10) */
+:where(html[data-sys="credit"]) [data-screen-label="ยกเลิกการจ่ายเงินกู้ประจำวัน"] .icr-form-actions .btn.danger:disabled,
+:where(html[data-sys="credit"]) [data-screen-label="ยกเลิกลาออก"] .icr-form-actions .btn.danger:disabled,
+:where(html[data-sys="credit"]) [data-screen-label="ยกเลิกชำระพิเศษ"] .icr-form-actions .btn.danger:disabled,
+:where(html[data-sys="credit"]) [data-screen-label="ยกเลิกใบสั่งชำระพิเศษ"] .icr-form-actions .btn.danger:disabled,
+:where(html[data-sys="credit"]) [data-screen-label="ยกเลิกสัญญาเงินกู้"] .icr-form-actions .btn.danger:disabled {
+  background: rgba(0,0,0,.04); border-color: var(--border-strong); color: var(--text-disabled); box-shadow: none;
+}
 :where(html[data-sys="credit"]) .btn.sm { height: 28px; padding: 0px 11px; font-size: var(--font-sm); }
 :where(html[data-sys="credit"]) .btn.lg { height: 40px; padding: 0px 18px; font-size: 15px; }
 :where(html[data-sys="credit"]) .btn.block { width: 100%; }
@@ -3537,7 +3545,7 @@ html:where([data-sys="credit"]).dep-printing .dep-slip { position: fixed; left: 
 :where(html[data-sys="credit"]) .lrq-daterange input[type="date"] { height: 34px; padding: 0px 8px; font-size: var(--font-sm); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-panel); color: var(--text); }
 :where(html[data-sys="credit"]) .lrq-inbox-msearch { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 :where(html[data-sys="credit"]) .lrq-inbox-filters { display: flex; align-items: flex-end; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 14px; }
-:where(html[data-sys="credit"]) .lrq-inbox-filters > .spacer { flex: 1 1 auto; }
+:where(html[data-sys="credit"]) .lrq-inbox-filters > .spacer { display: none; } /* ปุ่มค้นหา/รีเซ็ต ต่อท้ายตัวกรอง ชิดซ้าย (ซิงก์สินเชื่อ 2026-12-08) */
 :where(html[data-sys="credit"]) .lrq-member-info { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 10px 14px; margin-bottom: 12px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius); }
 :where(html[data-sys="credit"]) .lrq-member-info > div { display: flex; flex-direction: column; gap: 2px; font-size: var(--font-sm); }
 :where(html[data-sys="credit"]) .lrq-member-info .muted { font-size: 11.5px; }
@@ -4968,6 +4976,9 @@ html:where([data-sys="credit"]).lrq-printing .spc-page:last-child { break-after:
 :where(html[data-sys="credit"]) .dxc-stat { flex: 1 1 0%; min-width: 150px; background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 16px; display: flex; flex-direction: column; gap: 3px; }
 :where(html[data-sys="credit"]) .dxc-stat .k { font-size: 11.5px; color: var(--text-muted); }
 :where(html[data-sys="credit"]) .dxc-stat .v { font-size: 20px; font-weight: 700; color: var(--text); }
+/* ตาม DS StatCard (2026-12-11): มุมเท่าการ์ดอื่นของระบบ · ชื่อ 12px สีเทา · ตัวเลข Sarabun 20px ตัวหนา tabular-nums (ไม่ใช้ mono) */
+:where(html[data-sys="credit"]) .dxc-stat .k { font-size: 12px; }
+:where(html[data-sys="credit"]) .dxc-stat .v, :where(html[data-sys="credit"]) .dxc-stat .v.mono { font-family: var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0; line-height: 1.3; }
 :where(html[data-sys="credit"]) .dxc-share-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
 @media (max-width: 560px){
 :where(html[data-sys="credit"]) .dxc-share-strip { grid-template-columns: 1fr; }
@@ -6763,7 +6774,7 @@ html:where([data-sys="credit"]).lrq-printing .ly-sheet { font-size: 11.5px; brea
 :where(html[data-sys="credit"]) .lrq-itab { flex: 0 0 auto; }
 :where(html[data-sys="credit"]) .lrq-inbox-tabs { flex-wrap: nowrap; }
 :where(html[data-sys="credit"]) .lrq-st-link { padding: 0px; height: auto; margin-top: 2px; font-size: 11px; }
-:where(html[data-sys="credit"]) .lrq-inbox-search-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; justify-content: flex-end; }
+:where(html[data-sys="credit"]) .lrq-inbox-search-actions { display: flex; align-items: center; gap: 8px; margin-left: 0; justify-content: flex-start; }
 :where(html[data-sys="credit"]) .lrq-st-cell { display: inline-flex; align-items: center; gap: 6px; }
 :where(html[data-sys="credit"]) .lrq-st-eye { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0px; flex: 0 0 auto; background: rgb(255, 255, 255); border: 0px; border-radius: var(--radius-sm, 4px); color: var(--brand, #237450); cursor: pointer; transition: background 0.15s, color 0.15s; }
 :where(html[data-sys="credit"]) .lrq-st-eye:hover { background: var(--brand-100, #EAFEF2); }
@@ -6834,3 +6845,38 @@ html:where([data-sys="credit"]).lrq-printing .ly-sheet { font-size: 11.5px; brea
 :where(html[data-sys="credit"]) .lc-form-view .modal-card textarea { pointer-events: auto; background-color: rgb(255, 255, 255); color: var(--text); }
 
 :where(html[data-sys="credit"]) .tx-item { cursor: pointer; }
+
+/* ══ อนุมัติสินเชื่อ › รายละเอียดใบคำขอกู้ — จัดวางเป็นระเบียบ (เฉพาะหน้าอนุมัติ: .lrq-apv) ══
+   ข้อมูล/ลำดับการ์ดเดิม — ปรับเป็นกริด 4 คอลัมน์ทั้งหน้า ช่องกว้างเท่ากัน ตรงแนวกัน ไม่ล้นจอ */
+:where(html[data-sys="credit"]) .lrq-apv .lrq-top-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-left { padding: 0 0 16px; border: 0; border-bottom: 1px solid var(--divider); }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-right { padding: 16px 0 0; border: 0; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3,
+:where(html[data-sys="credit"]) .lrq-apv .lrq-grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(1) { order: 1; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(2) { order: 2; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(6) { order: 3; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(8) { order: 4; grid-column: auto; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(4) { order: 5; grid-column: span 2; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(5) { order: 6; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(10) { order: 7; grid-column: auto; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(3) { order: 8; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(7) { order: 9; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(9) { order: 10; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-checklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 28px; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-chk-summary { grid-column: 1 / -1; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-rr { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-rr > :first-child { padding-right: 0; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-rr-pay { padding-left: 0; border-left: 0; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-rr .lrq-grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-two { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-items: stretch; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-two > .search-card { min-width: 0; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-two .lrq-tbl .cfg-input { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-two .lrq-tbl th, :where(html[data-sys="credit"]) .lrq-apv .lrq-two .lrq-tbl td { padding-left: 6px; padding-right: 6px; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-two .lrq-tbl td:nth-child(2) { white-space: normal; }
+:where(html[data-sys="credit"]) .lrq-apv .lrq-two .lrq-tbl td.mono { white-space: nowrap; }
+@media (max-width: 1100px) {
+  :where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3, :where(html[data-sys="credit"]) .lrq-apv .lrq-grid.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :where(html[data-sys="credit"]) .lrq-apv .lrq-col-left > .lrq-grid.c3 > :nth-child(4) { grid-column: 1 / -1; }
+  :where(html[data-sys="credit"]) .lrq-apv .lrq-checklist, :where(html[data-sys="credit"]) .lrq-apv .lrq-rr, :where(html[data-sys="credit"]) .lrq-apv .lrq-two { grid-template-columns: minmax(0, 1fr) !important; }
+}

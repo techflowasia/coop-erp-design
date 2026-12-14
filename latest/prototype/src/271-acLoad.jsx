@@ -23,6 +23,7 @@ const acUid = () => 'AC-' + Date.now().toString(36) + '-' + (++_acSeq);
 //  Add / edit modal
 // ════════════════════════════════════════════════════════════════════
 function AcctCatModal({ mode, draft0, existing, nextOrder, onClose, onSubmit }) {
+  const guard = window.useAcctCloseGuard(onClose);
   const isEdit = mode === 'edit';
   const [code, setCode]   = useState(isEdit ? draft0.code : '');
   const [name, setName]   = useState(isEdit ? draft0.name : '');
@@ -30,7 +31,7 @@ function AcctCatModal({ mode, draft0, existing, nextOrder, onClose, onSubmit }) 
   const [type, setType]   = useState(isEdit ? draft0.type : 'asset');
   const [order, setOrder] = useState(isEdit ? String(draft0.order ?? '') : String(nextOrder));
   const [note, setNote]   = useState(isEdit ? (draft0.note || '') : '');
-  const [enabled, setEnabled] = useState(isEdit ? !!draft0.enabled : true);
+  const enabled = isEdit ? !!draft0.enabled : true;   // เพิ่มใหม่ = ใช้งาน · ปิด/เปิดที่สวิตช์ในตาราง
   const [error, setError] = useState('');
 
   const submit = (e) => {
@@ -48,8 +49,8 @@ function AcctCatModal({ mode, draft0, existing, nextOrder, onClose, onSubmit }) 
 
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 560 }}>
+      <div className="modal-backdrop" />
+      <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 560 }} {...guard.props}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name={isEdit ? 'edit' : 'plus'} /></div>
           <div style={{ minWidth: 0 }}>
@@ -58,7 +59,7 @@ function AcctCatModal({ mode, draft0, existing, nextOrder, onClose, onSubmit }) 
               หมวดบัญชีเป็นค่าคงที่ที่ผังบัญชีและเมนูบัญชีอื่นเรียกใช้
             </div>
           </div>
-          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+          <button className="close-btn" onClick={guard.requestClose} aria-label="ปิด"><Icon name="close" /></button>
         </div>
 
         <form className="modal-body" onSubmit={submit}>
@@ -107,23 +108,6 @@ function AcctCatModal({ mode, draft0, existing, nextOrder, onClose, onSubmit }) 
               <div className="bud-fld-hint">ระบุว่าเป็นหมวดหลักของบัญชีประเภทใด</div>
             </div>
 
-            {/* สถานะใช้งาน */}
-            <div className="bud-fld span2">
-              <label className="lt-modal-label">สถานะใช้งาน</label>
-              <div className="ac-status-pick">
-                <button type="button"
-                        className={"ac-status-opt" + (enabled ? ' active' : '')}
-                        onClick={() => setEnabled(true)}>
-                  <span className="ac-dot ok" /> ใช้งาน (Active)
-                </button>
-                <button type="button"
-                        className={"ac-status-opt" + (!enabled ? ' active off' : '')}
-                        onClick={() => setEnabled(false)}>
-                  <span className="ac-dot off" /> ปิดใช้งาน (Inactive)
-                </button>
-              </div>
-            </div>
-
             {/* หมายเหตุ */}
             <div className="bud-fld span2">
               <label className="lt-modal-label">หมายเหตุ</label>
@@ -134,17 +118,111 @@ function AcctCatModal({ mode, draft0, existing, nextOrder, onClose, onSubmit }) 
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
-              <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'บันทึกหมวดบัญชี'}
-            </button>
-          </div>
+          {guard.bar ? <div style={{ marginTop: 18 }}>{guard.bar}</div> : (
+            <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
+              <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={guard.requestClose}>ยกเลิก</button>
+              <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
+                <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'บันทึกหมวดบัญชี'}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </>
   );
 }
+
+// ════════════════════════════════════════════════════════════════════
+//  ส่วนกลางหน้าค่าคงที่ระบบบัญชี — หน้าตาเดียวกับค่าคงที่เงินฝาก / การเงิน
+//  หัวข้อติดด้านบน · ค้นหา + ค้นหา/รีเซ็ต · ตาราง สถานะ / ใช้งาน / แก้ไข
+// ════════════════════════════════════════════════════════════════════
+window.acctStickyRef = (el) => {
+  if (!el || el.__stk) return; el.__stk = true;
+  const sc = el.closest('.main') || window;
+  const bc = sc.querySelector ? sc.querySelector('.breadcrumb-bar') : null;
+  const topPx = (bc ? bc.offsetHeight : 0) - 16;
+  el.style.top = topPx + 'px';
+  const on = () => {
+    const r = el.getBoundingClientRect(), s = sc.getBoundingClientRect ? sc.getBoundingClientRect() : { top: 0 };
+    el.classList.toggle('stuck', (sc.scrollTop || 0) > 4 && Math.abs(r.top - (s.top + topPx + 16)) < 2);
+  };
+  sc.addEventListener('scroll', on, { passive: true }); on();
+};
+window.AcctCstHead = function AcctCstHead({ title, desc, addLabel, onAdd, onReset }) {
+  return (
+    <div className="page-actions dep-open-sticky" ref={window.acctStickyRef}>
+      <div>
+        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{title}</h1>
+        <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{desc}</div>
+      </div>
+      <span className="spacer" />
+      {onReset && <button className="btn sm" onClick={onReset}>คืนค่าตั้งต้น</button>}
+      <button className="btn primary sm" onClick={onAdd}><Icon name="plus" /> {addLabel}</button>
+    </div>
+  );
+};
+window.AcctCstSearch = function AcctCstSearch({ placeholder, onApply }) {
+  const [q, setQ] = React.useState('');
+  return (
+    <div className="toolbar" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+      <div className="search" style={{ flex: '0 1 340px', width: 340, minWidth: 0, height: 32, boxSizing: 'border-box' }}>
+        <Icon name="search" size={14} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} style={{ height: 32, width: '100%', minWidth: 0 }}
+               onKeyDown={(e) => { if (e.key === 'Enter') onApply(q.trim()); }} placeholder={placeholder} />
+      </div>
+      <button className="btn primary pa-tb-btn" onClick={() => onApply(q.trim())}>ค้นหา</button>
+      <button className="btn pa-tb-btn" onClick={() => { setQ(''); onApply(''); }}>รีเซ็ต</button>
+    </div>
+  );
+};
+window.acctCstMatch = (vals, query) => {
+  if (!query) return true;
+  const n = query.toLowerCase();
+  return vals.some(v => String(v ?? '').toLowerCase().includes(n));
+};
+// ─── popup แก้ไข: กดยกเลิก / ✕ ตอนมีการแก้ไข → แถบเตือนในตัว popup (ไม่เปิด popup ซ้อน) ──
+//  const guard = window.useAcctCloseGuard(onClose[, dirty]) · ใส่ {...guard.props} ที่ modal-card
+//  ปุ่มยกเลิก / ✕ เรียก guard.requestClose · แสดง {guard.bar || ปุ่มเดิม} ที่ท้าย popup
+if (!document.getElementById('acct-guard-style')) {
+  const st = document.createElement('style');
+  st.id = 'acct-guard-style';
+  st.textContent = '.acct-guard-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid #FFD591; background: #FFF7E6; border-radius: 8px; font-size: 13px; color: #874D00; }'
+    + '.acct-guard-bar .acct-guard-txt { flex: 1 1 auto; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }';
+  document.head.appendChild(st);
+}
+// ถามก่อนทิ้งการแก้ไข (หน้าต่างเล็กซ้อนบน popup · popup แรกจางลง) — เรียกแบบคำสั่ง ไม่ต้องวางใน JSX
+window.acctAskDiscard = function (onDiscard, onKeep) {
+  const host = document.createElement('div'); document.body.appendChild(host);
+  const done = () => { try { ReactDOM.unmountComponentAtNode(host); } catch (e) {} host.remove(); };
+  const C = window.DepDiscardConfirm;
+  if (!C) { onDiscard && onDiscard(); host.remove(); return; }
+  ReactDOM.render(<C onKeep={() => { done(); onKeep && onKeep(); }} onDiscard={() => { done(); onDiscard && onDiscard(); }} />, host);
+};
+// popup ค่าคงที่: ไม่ได้แก้ไข → ปิดทันที · แก้ไขแล้ว → ถาม “ทิ้งการแก้ไข?” (แก้ไขต่อ / ละทิ้ง)
+//  ใช้ ref จำว่ามีการแก้ไข (ไม่ setState ตอนพิมพ์ → ตัวอักษรแรกไม่หาย)
+window.useAcctCloseGuard = function useAcctCloseGuard(onClose, dirtyExplicit) {
+  const touched = React.useRef(false);
+  const mark = () => { touched.current = true; };
+  const requestClose = () => {
+    const dirty = dirtyExplicit === undefined ? touched.current : !!dirtyExplicit;
+    if (dirty) window.acctAskDiscard(onClose); else onClose();
+  };
+  const props = {
+    onInputCapture: mark, onChangeCapture: mark,
+    onClickCapture: (e) => { if (e.target && e.target.closest && e.target.closest('.ac-status-opt, [data-guard-dirty], [role="switch"], .const-switch')) mark(); },
+  };
+  return { requestClose, bar: null, props, ask: false };
+};
+// บันทึกใน popup สำเร็จ → ปิด popup แล้วแสดง "เสร็จสิ้น"
+window.acctSaved = function (title, onToast) {
+  if (window.depSuccess) window.depSuccess({ title });
+  else if (onToast) onToast(title);
+};
+window.AcctCstEditBtn = ({ onClick }) => (
+  <button className="btn sm ex-row-btn" style={{ width: 84, justifyContent: 'center' }} onClick={onClick}>
+    <Icon name="edit" size={13} /> แก้ไข
+  </button>
+);
 
 // ════════════════════════════════════════════════════════════════════
 //  Main page
@@ -202,7 +280,7 @@ function AccountCategoryConfigPage({ onToast }) {
         action: 'update', module: 'บัญชี — ค่าคงที่หมวดบัญชี',
         target: `${vals.code} · ${vals.name}`, summary: `แก้ไขหมวดบัญชี “${vals.name}”`,
       });
-      onToast && onToast(`บันทึกการแก้ไขหมวด “${vals.name}” เรียบร้อยแล้ว`);
+      window.acctSaved(`บันทึกการแก้ไขหมวด “${vals.name}” เรียบร้อยแล้ว`, onToast);
     } else {
       persist([...list, { id: acUid(), ...vals }]);
       audit.log({
@@ -213,7 +291,7 @@ function AccountCategoryConfigPage({ onToast }) {
           { field: 'ประเภทหมวดบัญชี', before: '—', after: window.acctCatLabel('type', vals.type) },
         ],
       });
-      onToast && onToast(`เพิ่มหมวดบัญชี “${vals.name}” เรียบร้อยแล้ว`);
+      window.acctSaved(`เพิ่มหมวดบัญชี “${vals.name}” เรียบร้อยแล้ว`, onToast);
     }
     setModal(null);
   };
@@ -237,95 +315,57 @@ function AccountCategoryConfigPage({ onToast }) {
 
   const activeCount = list.filter(c => c.enabled).length;
 
+  const [cstQuery, setCstQuery] = React.useState('');
+  const cstShown = sorted.filter(c => window.acctCstMatch([c.code, c.name, c.en, c.note, window.acctCatLabel('type', c.type)], cstQuery));
+
   return (
     <div data-screen-label="หน้าค่าคงที่หมวดบัญชี">
-      <div className="page-actions">
-        <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>หมวดบัญชี</h1>
-          <div className="muted" style={{ fontSize: 12, marginTop: 2, maxWidth: 760 }}>
-            กำหนดหมวดบัญชีหลักเป็นค่าคงที่ของระบบ — ระบุรหัส ชื่อหมวด ประเภทหมวดบัญชี และลำดับการแสดงผล
-            เพื่อให้ “ผังบัญชี” และเมนูบัญชีอื่น ๆ เรียกใช้เป็นแกนจัดกลุ่มเดียวกัน
-          </div>
-        </div>
-        <span className="spacer" />
-        <button className="btn primary sm" onClick={() => setModal({ mode: 'add', cat: null })}>
-          <Icon name="plus" /> เพิ่มหมวดบัญชี
-        </button>
-      </div>
+      <window.AcctCstHead title="หมวดบัญชี" desc="กำหนดหมวดบัญชีหลักของระบบ — รหัส ชื่อหมวด ประเภทหมวดบัญชี และลำดับการแสดงผล ซึ่งเมนู “ผังบัญชี” ใช้จัดกลุ่มบัญชี" addLabel="เพิ่มหมวดบัญชี"
+                          onAdd={() => setModal({ mode: 'add', cat: null })} onReset={resetSeed} />
 
-      <div className="search-card fbt-card">
-        <div className="muted" style={{ fontSize: 11.5, marginBottom: 10 }}>
-          <Icon name="info" size={12} /> คลิกสวิตช์ในคอลัมน์ “สถานะใช้งาน” เพื่อปรับ ใช้งาน / ไม่ใช้งาน ได้ทันที · กดไอคอนดินสอเพื่อแก้ไข
-        </div>
-
-        <div className="table-wrap" style={{ border: 0, overflowX: 'auto' }}>
-          <table className="tbl ac-tbl" style={{ width: '100%', minWidth: 0, tableLayout: 'fixed' }}>
+      <div className="search-card">
+        <window.AcctCstSearch placeholder="ค้นหารหัส, ชื่อหมวดบัญชี, ประเภท" onApply={setCstQuery} />
+        <div className="table-wrap"><div className="table-scroll">
+          <table className="tbl" style={{ minWidth: 760 }}>
             <thead>
               <tr>
-                <th className="center" style={{ width: 70 }}>ลำดับ</th>
-                <th className="center" style={{ width: 80 }}>รหัส</th>
-                <th>ชื่อหมวดบัญชี</th>
-                <th style={{ width: 130 }}>ประเภทหมวดบัญชี</th>
-                <th className="center" style={{ width: 120 }}>สถานะใช้งาน</th>
-                <th className="center" style={{ width: 110 }}>จัดการ</th>
+                <th style={{ width: 150 }}>รหัสหมวดบัญชี</th>
+                <th style={{ minWidth: 280 }}>ชื่อหมวดบัญชี</th>
+                <th style={{ width: 150 }}>ประเภทหมวดบัญชี</th>
+                <th className="center" style={{ width: 110 }}>สถานะ</th>
+                <th className="center" style={{ width: 100 }}>ใช้งาน</th>
+                <th className="center" style={{ width: 120 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
-              {sorted.length === 0 && (
-                <tr><td colSpan={6} className="center muted" style={{ padding: '32px 12px' }}>
-                  ยังไม่มีหมวดบัญชี — กดปุ่ม “เพิ่มหมวดบัญชี” เพื่อเริ่มกำหนดค่าคงที่
-                </td></tr>
-              )}
-              {sorted.map(c => {
-                const tone = window.acctCatTypeTone(c.type);
-                return (
-                  <tr key={c.id} className={"ac-row" + (c.enabled ? '' : ' is-off')}
-                      style={c.enabled ? null : { opacity: .55, background: '#FAFAFA' }}>
-                    <td className="center mono ac-order-cell">{c.order}</td>
-                    <td className="center mono">{c.code}</td>
-                    <td className="ac-name-cell">
-                      <div className="ac-name-line">
-                        <span className="ac-name">{c.name}</span>
-                        {c.en && <span className="ac-en">{c.en}</span>}
-                      </div>
-                      {c.note && <div className="ac-note">{c.note}</div>}
-                    </td>
-                    <td>
-                      <span className={"ac-type-chip " + tone}>
-                        <span className="ac-type-dot" />
-                        {window.acctCatLabel('type', c.type)}
-                      </span>
-                    </td>
-                    <td className="center">
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                        <window.ConstSwitch on={c.enabled}
+              {cstShown.map(c => (
+                <tr key={c.id} className={c.enabled ? '' : 'dat-off'}>
+                  <td className="mono">{c.code}</td>
+                  <td>
+                    <div className="lt-row-name">{c.name}{c.en && <span className="muted" style={{ fontWeight: 400, marginLeft: 6 }}>{c.en}</span>}</div>
+                    {c.note && <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{c.note}</div>}
+                  </td>
+                  <td><span className={"ac-type-chip " + window.acctCatTypeTone(c.type)}><span className="ac-type-dot" />{window.acctCatLabel('type', c.type)}</span></td>
+                  <td className="center"><window.ConstStatusPill on={c.enabled} /></td>
+                  <td className="center">
+                    <window.ConstSwitch on={c.enabled}
                           onClick={() => window.depConfirmOff(c.enabled, (c.code || '') + ' · ' + (c.name || ''), () => toggleEnabled(c),
                             'หมวดบัญชีนี้จะไม่แสดงเป็นตัวเลือกในการทำรายการบัญชี ข้อมูลเดิมยังคงอยู่', 'ปิดการใช้งานหมวดบัญชี',
                             { effectOn: 'หมวดบัญชีนี้จะแสดงเป็นตัวเลือกในการทำรายการบัญชีอีกครั้ง' })} />
-                        <window.ConstStatusPill on={c.enabled} />
-                      </span>
-                    </td>
-                    <td className="bud-act-cell">
-                      <div className="bud-acts" style={{ justifyContent: 'center' }}>
-                        <button className="bud-act" title="แก้ไข" onClick={() => setModal({ mode: 'edit', cat: c })}>
-                          <Icon name="edit" size={13} />
-                        </button>
-                        <button className="bud-act danger" title="ลบ" onClick={() => delCat(c)}
-                                dangerouslySetInnerHTML={{ __html: AC_TRASH }} />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+                  </td>
+                  <td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', cat: c })} /></td>
+                </tr>
+              ))}
+              {cstShown.length === 0 && (
+                <tr><td colSpan="6" className="empty-state" style={{ padding: 28 }}>— ไม่พบหมวดบัญชีตามเงื่อนไข —</td></tr>
+              )}
             </tbody>
           </table>
-        </div>
+        </div></div>
       </div>
 
       <div className="lt-list-foot muted">
-        <Icon name="info" size={12} /> หมวดบัญชีนี้เป็นค่าคงที่ของระบบบัญชี — เมนู “ผังบัญชี” จะนำหมวดเหล่านี้ไปจัดกลุ่มบัญชีย่อยและเรียงลำดับตามที่กำหนด
-        <span className="spacer" />
-        <button className="btn ghost sm" onClick={resetSeed}>คืนค่าตั้งต้น</button>
+        <Icon name="info" size={12} /> หมวดบัญชีที่ “เปิดใช้งาน” จะแสดงในเมนู “ผังบัญชี” ตามรหัสหลักแรกของเลขบัญชี และเรียงตามลำดับการแสดงผล
       </div>
 
       {modal && (modal.mode === 'add' || modal.mode === 'edit') && (

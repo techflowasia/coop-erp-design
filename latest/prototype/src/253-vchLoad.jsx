@@ -315,7 +315,6 @@ function VoucherWorkspace({ onToast }) {
       <div className="search-card">
         <div className="rcv-list-toolbar" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr) auto auto' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-            <span className="muted" style={{ fontSize: 11 }}>ค้นหา</span>
             <div className="dep-input" style={{ width: '100%', minWidth: 0, height: 32, boxSizing: 'border-box', background: '#fff' }}>
               <Icon name="search" size={14} />
               <input value={qD} onChange={(e) => setQD(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
@@ -323,7 +322,6 @@ function VoucherWorkspace({ onToast }) {
             </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-            <span className="muted" style={{ fontSize: 11 }}>สถานะ</span>
             <select className="filter-select" value={statusD} onChange={(e) => setStatusD(e.target.value)} style={{ width: '100%' }}>
               <option value="all">ทุกสถานะ</option>
               {window.VCH_STATUS_ORDER.map(k => <option key={k} value={k}>{window.VCH_STATUS[k].l}</option>)}
@@ -360,10 +358,16 @@ function VoucherWorkspace({ onToast }) {
                     <td className="mono">{v.id}</td>
                     <td className="mono" style={{ fontSize: 12 }}>{fmt.date(v.docDate)}</td>
                     <td>
-                      <div className="lt-row-name">{first}{plist.length > 1 ? <span className="muted"> +{plist.length - 1} ราย</span> : ''}</div>
-                      <div className="lt-row-note muted">
-                        {plist.length > 1 ? `ผู้รับเงิน ${plist.length} ราย` : ((window.VCH_PAYEE_TYPES.find(t => t.v === (plist[0] || {}).type) || {}).l || '')}
+                      <div className="lt-row-name" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <span>{first}</span>
+                        {/* จำนวนผู้รับเงิน — แสดงเฉพาะใบที่มีมากกว่า 1 ราย (แบบเดียวกับหน้าอนุมัติใบสำคัญจ่าย) */}
+                        {plist.length > 1 && <span style={{ display: 'inline-flex', alignItems: 'center', height: 18, padding: '0 7px', borderRadius: 4, background: 'var(--brand-100, #EAFEF2)', color: 'var(--primary, #237450)', fontSize: 11, fontWeight: 400, whiteSpace: 'nowrap', lineHeight: 1 }}>{plist.length} ราย</span>}
                       </div>
+                      <div className="lt-row-note muted">
+                        {(window.VCH_PAYEE_TYPES.find(t => t.v === (plist[0] || {}).type) || {}).l || ''}
+                      </div>
+                      {/* ถูกตีกลับจากเมนูอนุมัติใบสำคัญจ่าย */}
+                      {v.status === 'returned' && v.rejectReason && <div style={{ fontSize: 11, marginTop: 2, color: 'var(--danger)', whiteSpace: 'normal' }}>ตีกลับ: {v.rejectReason}</div>}
                     </td>
                     <td className="right mono" style={{ fontWeight: 600 }}>{fmt.money(net, 2)}</td>
                     <td className="center"><span className={"pill " + st.pill}>{st.l}</span></td>

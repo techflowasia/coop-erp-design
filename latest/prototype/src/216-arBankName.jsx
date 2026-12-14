@@ -45,6 +45,7 @@ function ArReconBox({ rec }) {
 
 // ─── รายละเอียดชุดโอนจากตัวแทน ───────────────────────────────────────
 function AgentRemitDetail({ rec, onBack, onUpdate, onToast }) {
+  window.useEbHist && window.useEbHist({ doc: rec ? rec.id : '', label: rec ? rec.id + ' · ' + (rec.agentName || rec.agent || '') : '', t: 'ประวัติรายการเงินจากตัวแทน', m: ['การเงินการลงทุน — เงินจากตัวแทน'], ds: [[2, '11:00', 'create', '@', 'บันทึกเงินจากตัวแทน']] });
   const itemsTotal = window.arItemsTotal(rec.items);
   const declared = rec.declaredAmount || 0;
   const unlinked = rec.items.filter(it => it.status === 'unlinked').length;
@@ -81,7 +82,7 @@ function AgentRemitDetail({ rec, onBack, onUpdate, onToast }) {
   return (
     <div data-screen-label="หน้ารายละเอียดเงินจากตัวแทน">
       <div className="page-actions">
-        <button className="btn ghost sm" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการเงินจากตัวแทน</button>
+        <button className="btn sm" data-keep-top="" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
         <span className="spacer" />
         <button className="btn sm" onClick={() => onToast && onToast('กำลังพิมพ์รายงานยอดจากตัวแทน ' + rec.id)}><Icon name="print" /> รายงานยอดจากตัวแทน</button>
         <button className="btn sm" onClick={() => onToast && onToast('Export รายการสมาชิก (.xlsx) แล้ว')}><Icon name="download" /> Export</button>

@@ -89,6 +89,14 @@ const asLoad = (key, def) => {
 };
 const asSave = (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} };
 
+if (!document.getElementById('acct-del-style')) {
+  const st = document.createElement('style');
+  st.id = 'acct-del-style';
+  st.textContent = '.acct-del-btn { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--border, #d9d9d9); border-radius: 4px; background: #fff; color: var(--danger, #DC2626); cursor: pointer; transition: border-color .15s, background .15s; }'
+    + '.acct-del-btn:hover { border-color: var(--danger, #DC2626); background: #FEF2F2; color: var(--danger, #DC2626); }';
+  document.head.appendChild(st);
+}
+
 if (!document.getElementById('as-period-style')) {
   const st = document.createElement('style');
   st.id = 'as-period-style';
@@ -130,38 +138,274 @@ function AsSectionHead({ title, sub }) {
 }
 
 // ╭─────────────────────────────────────────────────────────────────╮
-// │   หน้าหลัก — แท็บ 4 รายการ                                       │
+// │   หน้าหลัก — วางแบบเดียวกับ “ข้อกำหนดระบบเงินฝาก”                 │
+// │   ปุ่มแก้ไขบนหัว → ยกเลิก / บันทึก · แถบสถานะ · แท็บในการ์ด · 2 คอลัมน์ │
 // ╰─────────────────────────────────────────────────────────────────╯
-function AccountingSettingsPage({ onToast }) {
-  const [tab, setTab] = asUseState('org');
-  const tabs = [
-    ['org',    'ตั้งค่าข้อมูลองค์กร'],
-    ['docnum', 'ตั้งค่าเลขที่เอกสาร'],
-  ];
+const AS_MON_SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const asBeDate = (s, withYear) => {
+  const p = String(s || '').split('-');
+  if (p.length < 3) return '—';
+  return Number(p[2]) + ' ' + AS_MON_SHORT[Number(p[1]) - 1] + (withYear ? ' ' + p[0] : '');
+};
+// ปีบัญชีปัจจุบันจากค่าคงที่ “ปีบัญชี” — ปีที่ครอบวันนี้ (พ.ศ.) ถ้าไม่มีใช้ปีล่าสุด
+const asCurrentFiscal = () => {
+  const list = window.acctFiscalYears ? window.acctFiscalYears() : [];
+  if (!list.length) return null;
+  const d = new Date();
+  const today = (d.getFullYear() + 543) + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return list.find(y => y.start <= today && today <= y.end) || list[0];
+};
+function AsVal({ v, mono }) {
+  return <div className={"l2-val" + (mono ? ' mono' : '')}>{v || '—'}</div>;
+}
+function AsRow({ label, required, children, stack }) {
   return (
-    <div data-screen-label="หน้าตั้งค่าระบบบัญชี">
-      <div className="page-actions">
-        <div>
+    <div className={"l2-row" + (stack ? ' stack' : '')}>
+      <div className="l2-label">{label}{required && <span className="cfg-required">*</span>}</div>
+      <div className="l2-ctrl">{children}</div>
+    </div>
+  );
+}
+
+// รายการค่าที่เปลี่ยน (ใช้ในหน้าต่างยืนยันก่อนบันทึก)
+function asDiffAll(o0, o1, d0, d1) {
+  const out = [];
+  const short = (v) => { v = String(v || '').replace(/\s+/g, ' ').trim(); return v.length > 40 ? v.slice(0, 40) + '…' : v; };
+  [['name', 'ชื่อสหกรณ์'], ['registrationNo', 'เลขทะเบียนสหกรณ์'], ['taxId', 'เลขประจำตัวผู้เสียภาษี'], ['address', 'ที่อยู่']].forEach(([k, l]) => {
+    if ((o0[k] || '') !== (o1[k] || '')) out.push({ field: l, before: short(o0[k]), after: short(o1[k]) });
+  });
+  // ผู้มีอำนาจลงนาม — สรุปเป็นจำนวน เพิ่ม / แก้ไข / ลบ
+  const s0 = o0.signatories || [], s1 = (o1.signatories || []).filter(x => (x.name || '').trim() || (x.position || '').trim());
+  const add = s1.filter(x => !s0.some(y => y.id === x.id)).length;
+  const del = s0.filter(y => !s1.some(x => x.id === y.id)).length;
+  const upd = s1.filter(x => { const y = s0.find(z => z.id === x.id); return y && ((y.name || '') !== (x.name || '') || (y.position || '') !== (x.position || '')); }).length;
+  const sigParts = [add && 'เพิ่ม ' + add, upd && 'แก้ไข ' + upd, del && 'ลบ ' + del].filter(Boolean);
+  if (sigParts.length) out.push({ field: 'ผู้มีอำนาจลงนาม', before: '', after: sigParts.join(' · ') });
+  // เลขที่เอกสาร — ต่อประเภทเอกสาร บอกเฉพาะส่วนที่แก้
+  (d1 || []).forEach(r => {
+    const p = (d0 || []).find(x => x.id === r.id) || {};
+    const parts = [p.prefix !== r.prefix && 'คำนำหน้า', p.pattern !== r.pattern && 'รูปแบบ', p.reset !== r.reset && 'รีเซ็ตเลข'].filter(Boolean);
+    if (parts.length) out.push({ field: r.name, before: '', after: 'แก้ไข' + parts.join(', ') });
+  });
+  return out;
+}
+
+function AccountingSettingsPage({ onToast }) {
+  const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
+  const loadOrg = () => {
+    const base = asLoad('coop_info', () => ({ ...window.COOP_INFO_DEFAULTS }));
+    return { ...window.COOP_INFO_DEFAULTS, ...AS_ORG_EXTRA_DEFAULTS, ...base };
+  };
+  const [tab, setTab] = asUseState('org');
+  const [org, setOrg] = asUseState(loadOrg);
+  const [docs, setDocs] = asUseState(() => asLoad('acct_docnum', AS_DOCNUM_DEFAULTS));
+  const [editing, setEditing] = asUseState(false);
+  const [dOrg, setDOrg] = asUseState(org);
+  const [dDocs, setDDocs] = asUseState(docs);
+  const [errors, setErrors] = asUseState({});
+  const [askCancel, setAskCancel] = asUseState(false);
+  const [askSave, setAskSave] = asUseState(null);
+
+  const v = editing ? dOrg : org;
+  const rows = (editing ? dDocs : docs).filter(r => ['rv', 'pv', 'jv', 'adj'].includes(r.id));
+  const set = (k, val) => setDOrg(d => ({ ...d, [k]: val }));
+  const digits = (s, n) => (s || '').replace(/\D/g, '').slice(0, n);
+  const setRow = (id, k, val) => setDDocs(ds => ds.map(r => r.id === id ? { ...r, [k]: val } : r));
+  const sigs = [...(v.signatories || [])].sort((a, b) => a.order - b.order);
+  const addSig = () => set('signatories', [...(dOrg.signatories || []), { id: 's' + Date.now(), name: '', position: '', order: (dOrg.signatories || []).length + 1 }]);
+  const setSig = (id, k, val) => set('signatories', (dOrg.signatories || []).map(s => s.id === id ? { ...s, [k]: val } : s));
+  const delSig = (id) => set('signatories', (dOrg.signatories || []).filter(s => s.id !== id));
+
+  const startEdit = () => { setDOrg(org); setDDocs(docs); setErrors({}); setEditing(true); };
+  const cancel = () => { setErrors({}); setEditing(false); setAskCancel(false); };
+  const isDirty = JSON.stringify(dOrg) !== JSON.stringify(org) || JSON.stringify(dDocs) !== JSON.stringify(docs);
+  const askToCancel = () => { if (isDirty && window.DepDiscardConfirm) setAskCancel(true); else cancel(); };
+  const save = () => {
+    const e = {};
+    if (!dOrg.name?.trim()) e.name = 'กรุณาระบุชื่อสหกรณ์';
+    if (!/^\d{13}$/.test(dOrg.taxId || '')) e.taxId = 'เลขประจำตัวผู้เสียภาษีต้องเป็นตัวเลข 13 หลัก';
+    if (!dOrg.address?.trim()) e.address = 'กรุณาระบุที่อยู่';
+    setErrors(e);
+    if (Object.keys(e).length) { setTab('org'); onToast && onToast('กรุณาตรวจสอบข้อมูลที่ยังไม่ถูกต้อง'); return; }
+    setAskSave(asDiffAll(org, dOrg, docs, dDocs));
+  };
+  const doSave = () => {
+    const changes = askSave || [];
+    setAskSave(null);
+    const finalOrg = { ...dOrg, signatories: (dOrg.signatories || []).filter(x => (x.name || '').trim() || (x.position || '').trim()) };
+    setOrg(finalOrg); asSave('coop_info', finalOrg);
+    setDocs(dDocs); asSave('acct_docnum', dDocs);
+    setEditing(false);
+    audit.log && audit.log({ action: 'update', module: 'บัญชี — ตั้งค่าระบบบัญชี', target: 'ข้อมูลองค์กร / เลขที่เอกสาร',
+      summary: changes.length ? `แก้ไขการตั้งค่าระบบบัญชี (${changes.length} รายการ)` : 'บันทึกการตั้งค่าระบบบัญชี (ไม่มีการเปลี่ยนแปลง)', changes });
+    if (window.depSuccess) window.depSuccess({ title: 'บันทึกการตั้งค่าระบบบัญชีเรียบร้อยแล้ว', desc: changes.length ? 'เปลี่ยนแปลง ' + changes.length + ' รายการ' : 'ไม่มีค่าที่เปลี่ยนแปลง' });
+    else onToast && onToast('บันทึกการตั้งค่าระบบบัญชีเรียบร้อยแล้ว');
+  };
+
+  const fy = asCurrentFiscal();
+  const err = (k) => errors[k] && <div className="cfg-error" style={{ textAlign: 'left' }}><Icon name="info" size={11} /> {errors[k]}</div>;
+  const tabs = [['org', 'ข้อมูลองค์กร'], ['docnum', 'เลขที่เอกสาร']];
+
+  return (
+    <div data-screen-label="หน้าตั้งค่าระบบบัญชี" className="sc-page">
+      <div className="page-actions dep-open-sticky" ref={window.acctStickyRef}>
+        <div style={{ flex: '1 1 260px', minWidth: 0 }}>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ตั้งค่าระบบบัญชี</h1>
-          <div className="muted" style={{ fontSize: 12, marginTop: 2, maxWidth: 820 }}>
-            กำหนดข้อมูลพื้นฐานที่จำเป็นต่อการทำงานของระบบบัญชีทั้งหมด — ข้อมูลองค์กร งวดบัญชี ภาษี และรูปแบบเลขที่เอกสาร
-            ค่าที่กำหนดในหน้านี้จะถูกเรียกใช้ร่วมกันทุกเมนูในระบบบัญชี
+          <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>ข้อมูลองค์กร รอบปีบัญชี ผู้มีอำนาจลงนาม และรูปแบบเลขที่เอกสาร ที่ทุกเมนูในระบบบัญชีใช้ร่วมกัน</div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', flex: '0 0 auto' }}>
+          {!editing
+            ? <button data-keep-top="" className="btn primary sm" onClick={startEdit}><Icon name="edit" /> แก้ไขการตั้งค่า</button>
+            : <>
+                <button data-keep-top="" className="btn sm" onClick={askToCancel}>ยกเลิก</button>
+                <button data-keep-top="" className="btn primary sm" onClick={save}><Icon name="check" /> บันทึกการตั้งค่า</button>
+              </>}
+        </div>
+      </div>
+
+      <div className="lt-active-banner">
+        <div className="lt-ab-ico"><Icon name="cog" /></div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="lt-ab-label">การกำหนดค่าระดับระบบ (System Configuration)</div>
+          <div className="lt-ab-name">ระบบบัญชี
+            <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}> · ใช้พิมพ์หัวเอกสาร ใบเสร็จ ใบกำกับภาษี และรายงานทางบัญชี</span>
           </div>
         </div>
+        {editing
+          ? <span className="chip warning"><Icon name="edit" size={11} /> กำลังแก้ไข</span>
+          : <span className="chip"><Icon name="info" size={11} /> โหมดดูอย่างเดียว</span>}
       </div>
 
-      <div className="tabs-container" style={{ marginTop: 4 }}>
-        <div className="tabs-bar" style={{ flexWrap: 'wrap' }}>
-          {tabs.map(([k, l]) => (
-            <button key={k} className={"tab" + (tab === k ? ' active' : '')} onClick={() => setTab(k)}>{l}</button>
-          ))}
+      <div className="tabs-container sc-scroll" style={{ marginTop: 12, borderRadius: 'var(--radius-lg)' }}>
+        <div className="sc-scroll-inner">
+          <div className="tabs-bar">
+            {tabs.map(([k, l]) => (
+              <button key={k} className={"tab" + (tab === k ? ' active' : '')} onClick={() => setTab(k)}>{l}</button>
+            ))}
+          </div>
+
+          {tab === 'org' && (
+            <div className="l2-card" style={{ background: 'transparent', border: 0, borderRadius: 0, padding: 16 }}>
+              <div className="l2-cols">
+                <div className="l2-col">
+                  <div className="l2-group">
+                    <div className="l2-gh"><span className="l2-gh-t">ข้อมูลทั่วไปของสหกรณ์</span></div>
+                    <AsRow label="ชื่อสหกรณ์" required stack={editing}>
+                      {editing
+                        ? <div style={{ width: '100%' }}><input className={"cfg-input" + (errors.name ? ' has-error' : '')} style={{ width: '100%' }} value={v.name || ''} onChange={e => set('name', e.target.value)} placeholder="ชื่อเต็มของสหกรณ์" />{err('name')}</div>
+                        : <AsVal v={v.name} />}
+                    </AsRow>
+                    <AsRow label="เลขทะเบียนสหกรณ์">
+                      {editing ? <input className="l2-input mono" value={v.registrationNo || ''} onChange={e => set('registrationNo', e.target.value)} placeholder="กพ.0123/2520" /> : <AsVal v={v.registrationNo} mono />}
+                    </AsRow>
+                    <AsRow label="เลขประจำตัวผู้เสียภาษี" required>
+                      {editing
+                        ? <div><input className={"l2-input mono" + (errors.taxId ? ' has-error' : '')} value={v.taxId || ''} inputMode="numeric" onChange={e => set('taxId', digits(e.target.value, 13))} placeholder="ตัวเลข 13 หลัก" />{err('taxId')}</div>
+                        : <AsVal v={v.taxId} mono />}
+                    </AsRow>
+                    <AsRow label="ที่อยู่" required stack>
+                      {editing
+                        ? <div style={{ width: '100%' }}><textarea className={"cfg-input" + (errors.address ? ' has-error' : '')} rows={2} style={{ width: '100%', resize: 'vertical' }} value={v.address || ''} onChange={e => set('address', e.target.value)} placeholder="บ้านเลขที่ ถนน แขวง เขต จังหวัด รหัสไปรษณีย์" />{err('address')}</div>
+                        : <div className="l2-val" style={{ whiteSpace: 'pre-wrap', textAlign: 'left', minHeight: 'auto' }}>{v.address || '—'}</div>}
+                    </AsRow>
+                  </div>
+                  <div className="l2-group">
+                    <div className="l2-gh"><span className="l2-gh-t">รอบปีบัญชี</span></div>
+                    <div className="muted" style={{ fontSize: 11, padding: '0 0 6px', lineHeight: 1.4 }}>ดึงจากเมนู “ปีบัญชี” — แก้ไขที่เมนูนั้น</div>
+                    <AsRow label="รอบปีบัญชี"><AsVal v={fy ? asBeDate(fy.start) + ' – ' + asBeDate(fy.end) : '—'} /></AsRow>
+                    <AsRow label="ปีบัญชีปัจจุบัน"><AsVal v={fy ? fy.year + ' (' + asBeDate(fy.start, 1) + ' – ' + asBeDate(fy.end, 1) + ')' : '—'} /></AsRow>
+                    <AsRow label="สถานะปีบัญชี">
+                      {fy ? (fy.closed ? <span className="pill neutral">ปิดปีบัญชีแล้ว</span> : <span className="pill ok">ยังไม่ปิด</span>) : <AsVal v="—" />}
+                    </AsRow>
+                  </div>
+                </div>
+                <div className="l2-col">
+                  <div className="l2-group">
+                    <div className="l2-gh"><span className="l2-gh-t">ผู้มีอำนาจลงนาม</span></div>
+                    <div className="table-wrap" style={{ marginTop: 6 }}>
+                      <table className="tbl" style={{ minWidth: 0, width: '100%' }}>
+                        <thead>
+                          <tr>
+                            <th className="center" style={{ width: 56 }}>ลำดับ</th>
+                            <th>ชื่อ–สกุล</th>
+                            <th>ตำแหน่ง</th>
+                            {editing && <th className="center" style={{ width: 56 }}>ลบ</th>}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {sigs.length === 0 && (
+                            <tr><td colSpan={editing ? 4 : 3} className="center muted" style={{ padding: '16px 12px' }}>ยังไม่ได้กำหนดผู้มีอำนาจลงนาม</td></tr>
+                          )}
+                          {sigs.map((s, i) => (
+                            <tr key={s.id}>
+                              <td className="center mono">{i + 1}</td>
+                              <td>{editing ? <input className="cfg-input" value={s.name} onChange={e => setSig(s.id, 'name', e.target.value)} placeholder="ชื่อ–สกุล" /> : (s.name || '—')}</td>
+                              <td>{editing ? <input className="cfg-input" value={s.position} onChange={e => setSig(s.id, 'position', e.target.value)} placeholder="ตำแหน่ง" /> : (s.position || '—')}</td>
+                              {editing && <td className="center"><button className="acct-del-btn" title="ลบ" onClick={() => delSig(s.id)} dangerouslySetInnerHTML={{ __html: AS_TRASH }} /></td>}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {editing && <button className="btn dashed sm" style={{ marginTop: 10 }} onClick={addSig}><Icon name="plus" /> เพิ่มผู้มีอำนาจลงนาม</button>}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tab === 'docnum' && (
+            <div className="l2-card" style={{ background: 'transparent', border: 0, borderRadius: 0, padding: 16 }}>
+              <div className="l2-group">
+                <div className="l2-gh"><span className="l2-gh-t">รูปแบบเลขที่เอกสาร</span></div>
+                <div className="muted" style={{ fontSize: 11, padding: '0 0 6px', lineHeight: 1.4 }}>
+                  ตัวแปร <span className="mono">{`{YYYY}`}</span> ปี พ.ศ. · <span className="mono">{`{YY}`}</span> ปี 2 หลัก · <span className="mono">{`{MM}`}</span> เดือน · <span className="mono">{`{####}`}</span> เลขรันนิ่ง
+                </div>
+                <div className="table-wrap" style={{ marginTop: 6 }}>
+                  <table className="tbl" style={{ minWidth: 760 }}>
+                    <thead>
+                      <tr>
+                        <th style={{ minWidth: 200 }}>ประเภทเอกสาร</th>
+                        <th style={{ width: 110 }}>คำนำหน้า</th>
+                        <th style={{ minWidth: 200 }}>รูปแบบ</th>
+                        <th className="center" style={{ width: 130 }}>รีเซ็ตเลข</th>
+                        <th className="center" style={{ width: 110 }}>เลขล่าสุด</th>
+                        <th style={{ minWidth: 170 }}>ตัวอย่างถัดไป</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map(d => (
+                        <tr key={d.id}>
+                          <td style={{ fontWeight: 600 }}>{d.name}</td>
+                          <td>{editing ? <input className="cfg-input mono" style={{ width: 84 }} value={d.prefix} onChange={e => setRow(d.id, 'prefix', e.target.value)} /> : <span className="mono">{d.prefix}</span>}</td>
+                          <td>{editing ? <input className="cfg-input mono" value={d.pattern} onChange={e => setRow(d.id, 'pattern', e.target.value)} /> : <span className="mono">{d.pattern}</span>}</td>
+                          <td className="center">
+                            {editing
+                              ? <select className="cfg-input" value={d.reset} onChange={e => setRow(d.id, 'reset', e.target.value)}><option value="month">รายเดือน</option><option value="year">รายปี</option><option value="never">ต่อเนื่อง</option></select>
+                              : <span className="chip">{AS_RESET_LABEL[d.reset]}</span>}
+                          </td>
+                          <td className="center mono">{d.current}</td>
+                          <td><span className="pill ok mono">{asDocPreview(d)}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      <div style={{ marginTop: 14 }}>
-        {tab === 'org'    && <AsOrgTab onToast={onToast} />}
-        {tab === 'docnum' && <AsDocNumTab onToast={onToast} />}
+      <div className="lt-list-foot muted">
+        <Icon name="info" size={12} /> ทุกการแก้ไขบันทึกใน Audit Log · ระบบออกเลขที่เอกสารถัดไปอัตโนมัติและรีเซ็ตเลขรันนิ่งตามรอบที่กำหนด
       </div>
+
+      {askCancel && window.DepDiscardConfirm && <window.DepDiscardConfirm onKeep={() => setAskCancel(false)} onDiscard={cancel} />}
+      {askSave && window.DepChangeConfirm && (
+        <window.DepChangeConfirm title="บันทึกการเปลี่ยนแปลง?"
+          changes={askSave} okLabel="ยืนยันบันทึก" onOk={doSave} onClose={() => setAskSave(null)} />
+      )}
     </div>
   );
 }
@@ -316,55 +560,99 @@ function AsOrgTab({ onToast }) {
 // ╭─────────────────────────────────────────────────────────────────╮
 // │   Tab 2 — ตั้งค่างวดบัญชี                                        │
 // ╰─────────────────────────────────────────────────────────────────╯
+// งวดของปีบัญชี: เริ่มตามวันเริ่มปีบัญชีในค่าคงที่ “ปีบัญชี” (เช่น ต.ค.–ก.ย.) · ไม่พบ = ม.ค.–ธ.ค.
+const asDmy = (y, m, d) => String(d).padStart(2, '0') + '/' + String(m).padStart(2, '0') + '/' + y;
+function asPeriodsOf(fy) {
+  const f = (window.acctFiscalYears ? window.acctFiscalYears() : []).find(y => y.year === Number(fy));
+  let sy = Number(fy), sm = 1;
+  if (f && f.start) { const [y, m] = String(f.start).split('-').map(Number); if (y && m) { sy = y; sm = m; } }
+  return Array.from({ length: 12 }).map((_, i) => { const k = sm - 1 + i; return { p: i + 1, m: (k % 12) + 1, y: sy + Math.floor(k / 12) }; });
+}
+// สถานะตั้งต้นของปี: ปีที่ปิดแล้ว = ล็อกทั้งหมด · เดือนที่ผ่านไปแล้ว = ปิดงวด · เดือนปัจจุบัน = เปิดอยู่ · อนาคต = ยังไม่เปิด
+function asDefaultStatus(fy, list) {
+  const closed = !!(window.acctFiscalYears ? window.acctFiscalYears() : []).find(y => y.year === Number(fy) && y.closed);
+  const now = new Date(); const cur = (now.getFullYear() + 543) * 12 + now.getMonth();
+  return list.map(x => { const k = x.y * 12 + (x.m - 1); return closed ? 'locked' : k < cur ? 'closed' : k === cur ? 'open' : 'pending'; });
+}
+// รายการค้าง = ใบสำคัญที่ยังไม่ผ่านรายการ (รออนุมัติ / ร่าง) ในเดือนนั้น
+function asPendingByMonth() {
+  const out = {};
+  (window.jvLoad ? window.jvLoad() : []).forEach(v => {
+    if (!v.docDate || v.status === 'posted' || v.status === 'cancelled' || v.status === 'void') return;
+    const [y, m] = String(v.docDate).split('-').map(Number); if (!y || !m) return;
+    const k = (y < 2400 ? y + 543 : y) + '-' + m; out[k] = (out[k] || 0) + 1;
+  });
+  return out;
+}
+const AS_PERIOD_KEY = 'acct_periods_v2';
+const asPeriodCfgDefault = () => {
+  const fys = (window.acctFiscalYears ? window.acctFiscalYears() : []).map(y => y.year);
+  return { fiscalYear: fys.length ? Math.max(...fys) : 2569, requirePendingCheck: true,
+    openRoles: ['ผู้จัดการฝ่ายบัญชี', 'ผู้จัดการสหกรณ์'], closeRoles: ['ผู้จัดการฝ่ายบัญชี'], years: {} };
+};
+
 function AsPeriodTab({ onToast }) {
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
-  const [cfg, setCfg] = asUseState(() => asLoad('acct_periods', AS_PERIOD_DEFAULTS));
-  const [permOpen, setPermOpen] = asUseState(false);
-  const persist = (next) => { setCfg(next); asSave('acct_periods', next); };
+  const [cfg, setCfg] = asUseState(() => asLoad(AS_PERIOD_KEY, asPeriodCfgDefault));
+  const persist = (next) => { setCfg(next); asSave(AS_PERIOD_KEY, next); };
+  const fy = Number(cfg.fiscalYear);
+  const list = asUseMemo(() => asPeriodsOf(fy), [fy]);
+  const statuses = (cfg.years && cfg.years[fy]) || asDefaultStatus(fy, list);
+  const pendMap = asUseMemo(() => asPendingByMonth(), [cfg]);
+  const rows = list.map((x, i) => ({ ...x, status: statuses[i] || 'pending', pending: pendMap[x.y + '-' + x.m] || 0, label: AS_MONTH_TH[x.m - 1] + ' ' + x.y }));
 
-  const setMonth = (m, status) => {
-    persist({ ...cfg, months: cfg.months.map(x => x.m === m ? { ...x, status } : x) });
+  // ปีบัญชีจากค่าคงที่ “ปีบัญชี” — เลื่อนปีได้เฉพาะปีที่กำหนดไว้ · ปีที่ปิดแล้วเปิด/ปิดงวดไม่ได้
+  const fyAll = window.acctFiscalYears ? window.acctFiscalYears() : [];
+  const fyYears = fyAll.map(y => y.year).sort((a, b) => a - b);
+  const fyMin = fyYears.length ? fyYears[0] : -Infinity, fyMax = fyYears.length ? fyYears[fyYears.length - 1] : Infinity;
+  const fyClosed = !!fyAll.find(y => y.year === fy && y.closed);
+  const actionLabel = (st) => st === 'pending' ? 'เปิดงวด' : st === 'open' ? 'ปิดงวด' : st === 'closed' ? 'ล็อกงวด' : 'ปลดล็อก';
+  const nextOf = { pending: 'open', open: 'closed', closed: 'locked', locked: 'closed' };
+  const effect = {
+    pending: 'งวดนี้จะเปิดให้บันทึกรายการบัญชีได้',
+    open: 'งวดนี้จะปิด บันทึกรายการเพิ่มไม่ได้ ยังล็อกงวดต่อได้',
+    closed: 'งวดนี้จะถูกล็อก แก้ไขรายการไม่ได้จนกว่าจะปลดล็อก',
+    locked: 'งวดนี้จะกลับเป็นสถานะปิดงวด',
   };
-  const handleAction = (mo) => {
-    if (mo.status === 'pending') { setMonth(mo.m, 'open'); onToast && onToast(`เปิดงวด ${AS_MONTH_TH[mo.m - 1]} แล้ว`); return; }
-    if (mo.status === 'open') {
-      if (cfg.requirePendingCheck && mo.pending > 0) { onToast && onToast(`ปิดงวดไม่ได้ — มีรายการค้าง ${mo.pending} รายการ ต้องเคลียร์ก่อน`); return; }
-      setMonth(mo.m, 'closed');
-      audit.log && audit.log({ action: 'update', module: 'บัญชี — งวดบัญชี', target: `งวด ${AS_MONTH_TH[mo.m - 1]} ${cfg.fiscalYear}`, summary: `ปิดงวดบัญชี ${AS_MONTH_TH[mo.m - 1]}` });
-      onToast && onToast(`ปิดงวด ${AS_MONTH_TH[mo.m - 1]} แล้ว`);
-      return;
-    }
-    if (mo.status === 'closed') {
-      setMonth(mo.m, 'locked');
-      audit.log && audit.log({ action: 'update', module: 'บัญชี — งวดบัญชี', target: `งวด ${AS_MONTH_TH[mo.m - 1]} ${cfg.fiscalYear}`, summary: `ล็อกงวดบัญชี ${AS_MONTH_TH[mo.m - 1]}` });
-      onToast && onToast(`ล็อกงวด ${AS_MONTH_TH[mo.m - 1]} แล้ว — แก้ไขรายการไม่ได้`);
-      return;
-    }
-    if (mo.status === 'locked') { setMonth(mo.m, 'closed'); onToast && onToast(`ปลดล็อกงวด ${AS_MONTH_TH[mo.m - 1]} แล้ว`); }
-  };
-  const actionLabel = (s) => s === 'pending' ? 'เปิดงวด' : s === 'open' ? 'ปิดงวด' : s === 'closed' ? 'ล็อกงวด' : 'ปลดล็อก';
 
-  const counts = asUseMemo(() => {
-    const c = { open: 0, closed: 0, locked: 0, pending: 0 };
-    cfg.months.forEach(m => c[m.status]++);
-    return c;
-  }, [cfg.months]);
+  const counts = { open: 0, closed: 0, locked: 0, pending: 0 };
+  rows.forEach(r => counts[r.status]++);
+
+  const handleAction = (r) => {
+    if (r.status === 'open' && cfg.requirePendingCheck && r.pending > 0) {
+      onToast && onToast('ปิดงวดไม่ได้ — มีรายการค้าง ' + r.pending + ' รายการ ต้องเคลียร์ก่อน'); return;
+    }
+    const to = nextOf[r.status];
+    const apply = () => {
+      const st = [...statuses]; st[r.p - 1] = to;
+      persist({ ...cfg, years: { ...(cfg.years || {}), [fy]: st } });
+      audit.log && audit.log({ action: 'update', module: 'บัญชี — งวดบัญชี', target: 'งวด ' + r.p + ' ' + r.label + ' (ปีบัญชี ' + fy + ')',
+        summary: actionLabel(r.status) + ' ' + r.label, changes: [{ field: 'สถานะงวด', before: AS_PERIOD_LABEL[r.status], after: AS_PERIOD_LABEL[to] }] });
+      onToast && onToast(actionLabel(r.status) + ' ' + r.label + ' แล้ว');
+    };
+    if (window.depAskConfirm) window.depAskConfirm({ title: actionLabel(r.status),
+      lines: [['งวด', 'งวดที่ ' + r.p + ' · ' + r.label], ['สถานะ', AS_PERIOD_LABEL[r.status] + ' → ' + AS_PERIOD_LABEL[to]], ['ผล', effect[r.status]]],
+      okLabel: actionLabel(r.status), onOk: apply });
+    else apply();
+  };
 
   return (
     <div>
-      <div className="as-tab-head">
-        <div className="muted as-tab-desc">กำหนดปีบัญชี เปิด–ปิด–ล็อกงวดบัญชีรายเดือน และสิทธิ์ผู้ดำเนินการ</div>
+      <div className="page-actions">
+        <div>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ตั้งค่างวดบัญชี</h1>
+        </div>
         <span className="spacer" />
-        <div className="year-switcher" style={{ marginLeft: 'auto' }}>
-          <button className="btn ghost sm" onClick={() => persist({ ...cfg, fiscalYear: cfg.fiscalYear - 1 })}><Icon name="chevLeft" /></button>
-          <div className="yr-display"><div className="yr-be">พ.ศ. {cfg.fiscalYear}</div></div>
-          <button className="btn ghost sm" onClick={() => persist({ ...cfg, fiscalYear: cfg.fiscalYear + 1 })}><Icon name="chevRight" /></button>
+        {fyClosed && <span className="pill neutral">ปิดปีบัญชีแล้ว</span>}
+        <div className="year-switcher" style={{ marginLeft: 8 }}>
+          <button className="btn ghost sm" disabled={fy <= fyMin} onClick={() => persist({ ...cfg, fiscalYear: fy - 1 })}><Icon name="chevLeft" /></button>
+          <div className="yr-display"><div className="yr-be">ปีบัญชี {fy}</div></div>
+          <button className="btn ghost sm" disabled={fy >= fyMax} onClick={() => persist({ ...cfg, fiscalYear: fy + 1 })}><Icon name="chevRight" /></button>
         </div>
       </div>
 
-      {/* สรุปสถานะ */}
       <div className="as-stat-row">
-        {[['open', 'เปิดอยู่', 'ok'], ['closed', 'ปิดงวด', 'info'], ['locked', 'ล็อกแล้ว', 'neutral'], ['pending', 'ยังไม่เปิด', 'warn']].map(([k, l, tone]) => (
+        {[['open', 'เปิดอยู่'], ['closed', 'ปิดงวด'], ['locked', 'ล็อกแล้ว'], ['pending', 'ยังไม่เปิด']].map(([k, l]) => (
           <div key={k} className={"as-stat as-stat-card" + (k === 'open' ? ' is-active' : '')}>
             <span className="as-stat-lab">{l}</span>
             <span className="as-stat-val"><b className="as-stat-num">{counts[k]}</b><span className="as-stat-unit">งวด</span></span>
@@ -373,36 +661,34 @@ function AsPeriodTab({ onToast }) {
       </div>
 
       <div className="search-card fbt-card" style={{ marginTop: 12 }}>
-        <div className="section-head" style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'nowrap' }}>
-          <span className="head-bar" /><h3>งวดบัญชีรายเดือน</h3>
-          <div className="head-actions" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
-            <span className="muted" style={{ fontSize: 11.5 }}>ทั้งหมด {cfg.months.length} งวด</span>
-          </div>
-        </div>
-        <div className="muted" style={{ fontSize: 11.5, marginBottom: 10 }}>
-          <Icon name="info" size={12} /> ขั้นตอนงวด: <strong>ยังไม่เปิด → เปิดงวด → ปิดงวด → ล็อก</strong> · งวดที่ล็อกแล้วจะแก้ไขรายการไม่ได้จนกว่าจะปลดล็อก
+        <div className="section-head" style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
+          <h3 style={{ margin: 0 }}>งวดบัญชีรายเดือน</h3>
         </div>
         <div className="table-wrap" style={{ border: 0 }}>
-          <table className="tbl" style={{ minWidth: 620 }}>
+          <table className="tbl" style={{ minWidth: 1000 }}>
             <thead>
               <tr>
                 <th className="center" style={{ width: 70 }}>งวดที่</th>
-                <th style={{ minWidth: 160 }}>เดือน</th>
+                <th style={{ minWidth: 150 }}>เดือน</th>
+                <th className="center" style={{ width: 230 }}>วันที่เริ่ม – วันสิ้นงวด</th>
+                <th className="center" style={{ width: 150 }}>งวดยกมา</th>
+                <th className="center" style={{ width: 120 }}>รายการค้าง</th>
                 <th className="center" style={{ width: 130 }}>สถานะ</th>
-                <th className="center" style={{ width: 220 }}>การดำเนินการ</th>
+                <th className="center" style={{ width: 160 }}>การดำเนินการ</th>
               </tr>
             </thead>
             <tbody>
-              {cfg.months.map(mo => (
-                <tr key={mo.m}>
-                  <td className="center mono">{String(mo.m).padStart(2, '0')}</td>
-                  <td>{AS_MONTH_TH[mo.m - 1]} {cfg.fiscalYear}</td>
-                  <td className="center"><span className={"pill " + AS_PERIOD_TONE[mo.status]}>{AS_PERIOD_LABEL[mo.status]}</span></td>
+              {rows.map(r => (
+                <tr key={r.p}>
+                  <td className="center mono">{String(r.p).padStart(2, '0')}</td>
+                  <td>{r.label}</td>
+                  <td className="center mono">{asDmy(r.y, r.m, 1)} – {asDmy(r.y, r.m, new Date(r.y - 543, r.m, 0).getDate())}</td>
+                  <td className="center">{r.p === 1 ? <>งวด 12 · ปี {fy - 1}</> : <>งวด {r.p - 1}</>}</td>
+                  <td className="center">{r.pending ? <span className="chip warning">{r.pending}</span> : '—'}</td>
+                  <td className="center"><span className={"pill " + AS_PERIOD_TONE[r.status]}>{AS_PERIOD_LABEL[r.status]}</span></td>
                   <td className="center">
-                    <button className={"btn sm " + (mo.status === 'open' ? 'primary' : mo.status === 'pending' ? 'accent' : '')}
-                            onClick={() => handleAction(mo)}>
-                      {actionLabel(mo.status)}
-                    </button>
+                    <button className={"btn sm " + (r.status === 'open' ? 'primary' : '')} style={{ width: 96, justifyContent: 'center' }}
+                            disabled={fyClosed} onClick={() => handleAction(r)}>{actionLabel(r.status)}</button>
                   </td>
                 </tr>
               ))}
@@ -411,14 +697,10 @@ function AsPeriodTab({ onToast }) {
         </div>
       </div>
 
-      {/* สิทธิ์ + ตรวจสอบรายการค้าง */}
       <div className="as-grid2" style={{ marginTop: 14, alignItems: 'start' }}>
         <div className="search-card" style={{ padding: 18 }}>
-          <div className="as-perm-head" role="button" tabIndex={0} aria-expanded={permOpen} onClick={() => setPermOpen(o => !o)} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-            <span style={{ flex: 1, minWidth: 0 }}><AsSectionHead title="สิทธิ์ผู้เปิด–ปิดงวดบัญชี" /></span>
-            <span className="as-perm-chev" style={{ display: 'inline-flex', color: 'var(--text-muted)', transform: permOpen ? 'none' : 'rotate(-90deg)', transition: 'transform .15s ease' }}><Icon name="chevDown" size={14} /></span>
-          </div>
-          <div className="as-perm as-perm-body" style={{ display: permOpen ? '' : 'none' }}>
+          <AsSectionHead title="สิทธิ์ผู้เปิด–ปิดงวดบัญชี" />
+          <div className="as-perm">
             <div className="as-perm-row">
               <span className="as-perm-lab">ผู้มีสิทธิ์เปิดงวด</span>
               <div className="as-perm-chips">{cfg.openRoles.map(r => <span key={r} className="chip info">{r}</span>)}</div>
@@ -428,20 +710,19 @@ function AsPeriodTab({ onToast }) {
               <div className="as-perm-chips">{cfg.closeRoles.map(r => <span key={r} className="chip primary">{r}</span>)}</div>
             </div>
           </div>
-          <div className="muted" style={{ fontSize: 11, marginTop: 10, display: permOpen ? '' : 'none' }}><Icon name="info" size={11} /> กำหนดบทบาทผู้ใช้งานได้ที่เมนู “ผู้ดูแลระบบ › ผู้ใช้งานและสิทธิ์”</div>
         </div>
 
         <div className="search-card" style={{ padding: 18 }}>
           <AsSectionHead title="ตรวจสอบรายการค้างก่อนปิดงวด" />
-          <label className="as-toggle-row">
-            <button className={"ac-switch" + (cfg.requirePendingCheck ? ' on' : '')} onClick={() => persist({ ...cfg, requirePendingCheck: !cfg.requirePendingCheck })} aria-pressed={cfg.requirePendingCheck}>
-              <span className="ac-switch-track"><span className="ac-switch-knob" /></span>
-            </button>
-            <div>
-              <div style={{ fontWeight: 600 }}>บังคับเคลียร์รายการค้างก่อนปิดงวด</div>
-              <div className="muted" style={{ fontSize: 11.5 }}>หากเปิดใช้งาน ระบบจะไม่อนุญาตให้ปิดงวดที่ยังมีใบสำคัญรอผ่านรายการหรือยังไม่ผ่านการอนุมัติ</div>
-            </div>
-          </label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {window.ConstSwitch && <window.ConstSwitch on={!!cfg.requirePendingCheck} onClick={() => {
+              const on = !!cfg.requirePendingCheck;
+              const apply = () => { persist({ ...cfg, requirePendingCheck: !on }); onToast && onToast((on ? 'ปิด' : 'เปิด') + 'การบังคับเคลียร์รายการค้างแล้ว'); };
+              if (window.depConfirmOff) window.depConfirmOff(on, 'บังคับเคลียร์รายการค้างก่อนปิดงวด', apply, 'ปิดงวดได้แม้ยังมีใบสำคัญรอผ่านรายการ', 'ปิดการบังคับเคลียร์รายการค้าง', { effectOn: 'ปิดงวดไม่ได้ถ้ายังมีใบสำคัญรอผ่านรายการ' });
+              else apply();
+            }} />}
+            <span style={{ fontWeight: 600 }}>บังคับเคลียร์รายการค้างก่อนปิดงวด</span>
+          </div>
         </div>
       </div>
     </div>
@@ -661,17 +942,7 @@ function AsDocNumTab({ onToast }) {
 function AccountingPeriodPage({ onToast }) {
   return (
     <div data-screen-label="หน้าตั้งค่างวดบัญชี">
-      <div className="page-actions">
-        <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ตั้งค่างวดบัญชี</h1>
-          <div className="muted" style={{ fontSize: 12, marginTop: 2, maxWidth: 820 }}>
-            กำหนดปีบัญชีและงวดบัญชีรายเดือน เปิด–ปิด–ล็อกงวด พร้อมสิทธิ์ผู้ดำเนินการและการตรวจสอบรายการค้างก่อนปิดงวด
-          </div>
-        </div>
-      </div>
-      <div style={{ marginTop: 6 }}>
-        <AsPeriodTab onToast={onToast} />
-      </div>
+      <AsPeriodTab onToast={onToast} />
     </div>
   );
 }

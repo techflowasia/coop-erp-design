@@ -3,7 +3,8 @@
 //  รายการใบสำคัญรับ + สถานะ → เปิด/แก้ไข/พิมพ์ RV/พิมพ์ใบเสร็จ · สร้างใหม่
 // ════════════════════════════════════════════════════════════════════
 
-const rcvTodayIso = () => new Date().toISOString().slice(0, 10);
+// วันทำการ — วันเดียวกับระบบเงินฝาก/การเงิน
+const rcvTodayIso = () => (window.DaySession ? window.DaySession.todayISO() : new Date().toISOString().slice(0, 10));
 
 function rcvBlankDoc(list) {
   const today = rcvTodayIso();
@@ -44,7 +45,7 @@ function RcvSaveSuccessModal({ doc, onPrintRv, onPrintReceipt, onClose }) {
   ];
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
+      <div className="modal-backdrop dep-dlg-stack-bd" onClick={onClose} />
       <div className="modal-card gc-modal" style={{ width: 460 }}>
         <div className="modal-body" style={{ paddingTop: 24 }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8, marginBottom: 16 }}>
@@ -100,15 +101,53 @@ function ReceiptWorkspace({ onToast }) {
   const [savedDoc, setSavedDoc] = useState(null);   // เอกสารที่เพิ่งบันทึกสำเร็จ → popup
 
   const persist = (next) => { setList(next); window.rcvSave(next); };
+  const __rvOpen = mode === 'form' && editDoc && list.some(v => v.id === editDoc.id) ? editDoc : null;
+  window.useEbHist && window.useEbHist({ doc: __rvOpen ? __rvOpen.id : '', label: __rvOpen ? __rvOpen.id + ' · ' + ((__rvOpen.payer && __rvOpen.payer.name) || '') : '', t: 'ประวัติใบสำคัญรับ', m: ['บัญชี — ใบสำคัญรับ'], ds: [[2, '10:15', 'create', '@', 'สร้างใบสำคัญรับ'], [2, '10:20', 'print', '@', 'พิมพ์ใบเสร็จรับเงิน']] });
 
+  // กดพิมพ์ / ใบเสร็จ → สั่งพิมพ์ทันที (แบบเดียวกับระบบอื่น)
   const doPrint = (v, what) => {
-    setPrintMode(what === 'receipt' ? 'receipt' : 'rv');
-    setPrintDoc(v);
-    setTimeout(() => window.printReceiptDoc(onToast, what === 'receipt' ? 'ใบเสร็จรับเงิน' : 'ใบสำคัญรับ'), 80);
+    // เรนเดอร์เอกสารให้เสร็จก่อน แล้วสั่งพิมพ์ต่อจากการกดปุ่มทันที (จังหวะเดียวกับเมนูอื่น)
+    const apply = () => { setPrintMode(what === 'receipt' ? 'receipt' : 'rv'); setPrintDoc(v); };
+    if (ReactDOM.flushSync) ReactDOM.flushSync(apply); else apply();
+    window.printReceiptDoc(onToast, what === 'receipt' ? 'ใบเสร็จรับเงิน' : 'ใบสำคัญรับ');
   };
 
   const newReceipt = () => { setEditDoc(rcvBlankDoc(list)); setMode('form'); };
   const openReceipt = (v) => { setEditDoc(JSON.parse(JSON.stringify(v))); setMode('form'); };
+
+  // ลงรายการฝากเข้าบัญชีเงินฝากจริง — ทำครั้งเดียวต่อบรรทัด (ออกใบเสร็จ = รับเงินแล้ว) · ยกเลิกใบเสร็จ = กลับรายการ
+  const rcvPostDeposits = (doc) => {
+    const posted = [];
+    if (!window.depTxnLoadAccounts) return posted;
+    const cancelled = doc.receipt && doc.receipt.status === 'cancelled';
+    let accs = window.depTxnLoadAccounts(); const add = [];
+    const date = rcvTodayIso();
+    doc.lines = (doc.lines || []).map(l => {
+      if (l.srcSystem !== 'deposit' || !l.contractNo) return l;
+      const amt = Number(l.amount) || 0;
+      const idx = accs.findIndex(a => a.accNo === l.contractNo);
+      if (idx < 0) return l;
+      if (!cancelled && !l.depTxnId && amt > 0 && accs[idx].status !== 'closed') {
+        const nb = Math.round((accs[idx].balance + amt) * 100) / 100;
+        accs = accs.map((a, j) => j === idx ? { ...a, balance: nb } : a);
+        const id = window.depTxnNextId();
+        add.push({ id, date, accNo: l.contractNo, member: accs[idx].member, type: 'deposit', channel: 'รับฝากผ่านใบสำคัญรับ', amount: amt, balance: nb, ref: doc.id, by: doc.createdBy });
+        posted.push(['ลงรายการฝากเข้าบัญชี ' + l.contractNo, fmt.money(amt, 2) + ' บาท']);
+        return { ...l, depTxnId: id };
+      }
+      if (cancelled && l.depTxnId && !l.depRevId) {
+        const nb = Math.round((accs[idx].balance - amt) * 100) / 100;
+        accs = accs.map((a, j) => j === idx ? { ...a, balance: nb } : a);
+        const id = window.depTxnNextId();
+        add.push({ id, date, accNo: l.contractNo, member: accs[idx].member, type: 'withdraw', channel: 'ยกเลิกใบเสร็จ (ใบสำคัญรับ)', amount: amt, balance: nb, ref: doc.id, by: doc.createdBy });
+        posted.push(['กลับรายการฝากบัญชี ' + l.contractNo, fmt.money(amt, 2) + ' บาท']);
+        return { ...l, depRevId: id };
+      }
+      return l;
+    });
+    if (add.length) { window.depTxnSaveAccounts(accs); window.depTxnSaveLedger([...add, ...window.depTxnLoadLedger()]); }
+    return posted;
+  };
 
   const handleSave = (doc, alsoPrint) => {
     const clean = { ...doc }; delete clean._new;
@@ -119,6 +158,7 @@ function ReceiptWorkspace({ onToast }) {
       clean.receipt = { ...rcp, issue: true, no, date: rcp.date || clean.docDate, status: 'issued',
         name: rcp.name || clean.payer.name, address: rcp.address || clean.payer.address };
     }
+    const depPosted = rcvPostDeposits(clean);
     const exists = list.some(v => v.id === clean.id);
     const next = exists ? list.map(v => v.id === clean.id ? clean : v) : [clean, ...list];
     persist(next);
@@ -137,7 +177,7 @@ function ReceiptWorkspace({ onToast }) {
     window.depSuccess ? window.depSuccess({
       title: 'บันทึกใบสำคัญรับเรียบร้อยแล้ว', desc: 'เลขที่ ' + clean.id,
       lines: [['ผู้ชำระเงิน', clean.payerName || (clean.payer && clean.payer.name) || '—'], ...(rcNo ? [['เลขที่ใบเสร็จ', rcNo]] : []),
-        ['ยอดรับสุทธิ', fmt.money((window.rcvTotals ? window.rcvTotals(clean).net : clean.total) || 0, 2) + ' บาท']],
+        ['ยอดรับสุทธิ', fmt.money((window.rcvTotals ? window.rcvTotals(clean).net : clean.total) || 0, 2) + ' บาท'], ...depPosted],
       onPrint: () => doPrint(clean, rcNo ? 'receipt' : 'rv'), printLabel: rcNo ? 'พิมพ์ใบเสร็จรับเงิน' : 'พิมพ์ใบสำคัญรับ',
     }) : setSavedDoc(clean);
   };
@@ -214,12 +254,12 @@ function ReceiptWorkspace({ onToast }) {
           <table className="tbl">
             <thead>
               <tr>
-                <th style={{ width: 150 }}>เลขที่</th>
+                <th style={{ width: 125 }}>เลขที่</th>
                 <th style={{ width: 110 }}>วันที่เอกสาร</th>
-                <th style={{ minWidth: 200 }}>ผู้ชำระเงิน</th>
-                <th style={{ width: 130 }}>ประเภท</th>
+                <th style={{ minWidth: 170 }}>ผู้ชำระเงิน</th>
+                <th style={{ width: 160, minWidth: 160 }}>ประเภท</th>
                 <th className="num" style={{ width: 130 }}>ยอดรับ (บาท)</th>
-                <th className="center" style={{ width: 100 }}>ใบเสร็จ</th>
+                <th className="center" style={{ width: 80 }}>ใบเสร็จ</th>
                 <th className="center" style={{ width: 130 }}>สถานะ</th>
                 <th className="center" style={{ width: 260, whiteSpace: 'nowrap' }}>จัดการ</th>
               </tr>
@@ -237,17 +277,17 @@ function ReceiptWorkspace({ onToast }) {
                 const rcp = v.receipt || {};
                 const rcpIssued = rcp.status === 'issued';
                 return (
-                  <tr key={v.id} className="clickable" onClick={() => openReceipt(v)}>
+                  <tr key={v.id}>
                     <td>
                       <div className="mono">{v.id}</div>
                       {v.refNo && <div className="muted mono" style={{ fontSize: 10.5 }}>{v.refNo}</div>}
                     </td>
                     <td className="mono" style={{ fontSize: 12 }}>{fmt.date(v.docDate)}</td>
                     <td>
-                      <div style={{ whiteSpace: 'nowrap' }}>{v.payer.name || '—'}</div>
-                      <div className="muted" style={{ fontSize: 10.5 }}>{window.rcvPayerTypeLabel(v.payer.type)}{v.payer.memberNo ? ` · ${v.payer.memberNo}` : ''}</div>
+                      <div style={{ maxWidth: 180, whiteSpace: 'normal' }}>{v.payer.name || '—'}</div>
+                      <div className="muted" style={{ fontSize: 10.5, maxWidth: 180, whiteSpace: 'normal' }}>{window.rcvPayerTypeLabel(v.payer.type)}{v.payer.memberNo ? ` · ${v.payer.memberNo}` : ''}</div>
                     </td>
-                    <td style={{ fontSize: 12.5 }}>{window.rcvDocTypeLabel(v)}</td>
+                    <td style={{ fontSize: 12.5, minWidth: 160, maxWidth: 190, whiteSpace: 'normal' }}>{window.rcvDocTypeLabel(v)}</td>
                     <td className="num"><div className="mono" style={{ fontWeight: 600 }}>{fmt.money(gross, 2)}</div></td>
                     <td className="center">{rcpIssued ? <span className="chip success" style={{ fontSize: 11 }}>ออกแล้ว</span>
                       : rcp.status === 'cancelled' ? <span className="chip danger" style={{ fontSize: 11 }}>ยกเลิก</span>

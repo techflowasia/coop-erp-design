@@ -118,7 +118,10 @@ function CollectStopRequestPage({
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "info",
     size: 14
-  }), " ", error), /*#__PURE__*/React.createElement(PcxSec, {
+  }), " ", error), /*#__PURE__*/React.createElement(PcxDemoNote, {
+    text: "ลองพิมพ์เลขสมาชิก M-910001 (มี 2 สัญญา) แล้วกด Enter · หรือกดแว่นขยายเพื่อเลือกจากรายการ (ตัวเลขสมมติ)",
+    locked: !pcEditing && !!member
+  }), /*#__PURE__*/React.createElement(PcxSec, {
     title: "รายละเอียดสมาชิก"
   }, /*#__PURE__*/React.createElement("div", {
     className: "pc-grid7"
@@ -127,18 +130,12 @@ function CollectStopRequestPage({
   }, pcxDocNo(savedNo)), /*#__PURE__*/React.createElement(PcxG, {
     label: "เลขสมาชิก",
     required: true
-  }, window.ErpMemberPicker ? /*#__PURE__*/React.createElement(window.ErpMemberPicker, {
+  }, /*#__PURE__*/React.createElement(PcxMemberPicker, {
     member: member,
     onPick: pickMember,
-    source: window.DN_MEMBERS,
-    codeOnly: true,
-    title: "ค้นหาสมาชิก \u2014 ใบคำขอหยุดเก็บหนี้",
+    source: pcxMembers(),
+    title: "ค้นหาสมาชิก — ใบคำขอหยุดเก็บหนี้",
     placeholder: "ค้นหาเลขสมาชิก…"
-  }) : /*#__PURE__*/React.createElement(MemberSearchField, {
-    member: member,
-    onPick: pickMember,
-    source: window.DN_MEMBERS,
-    title: "ค้นหาสมาชิก \u2014 ใบคำขอหยุดเก็บหนี้"
   })), /*#__PURE__*/React.createElement(PcxG, {
     label: "ชื่อ-ชื่อสกุล",
     span: 2
@@ -928,27 +925,27 @@ const PCX_AA_KEY = 'process_agent_affiliation';
 const PCX_AA_SEED = [{
   code: '10160',
   name: 'กสท. สำนักงานใหญ่',
-  contact: 'วรรณา ศรีสุข',
+  contact: 'ผู้ติดต่อตัวอย่าง ก',
   address: '99 ถ.แจ้งวัฒนะ แขวงทุ่งสองห้อง เขตหลักสี่ กรุงเทพฯ 10210'
 }, {
   code: '10240',
   name: 'กสท. เขตภาคกลาง',
-  contact: 'ประสิทธิ์ ทองใบ',
+  contact: 'ผู้ติดต่อตัวอย่าง ข',
   address: '210 ถ.พหลโยธิน อ.เมือง จ.พระนครศรีอยุธยา 13000'
 }, {
   code: '20110',
   name: 'กสท. เขตภาคเหนือ',
-  contact: 'สุนีย์ วงศ์คำ',
+  contact: 'ผู้ติดต่อตัวอย่าง ค',
   address: '45 ถ.ห้วยแก้ว อ.เมือง จ.เชียงใหม่ 50200'
 }, {
   code: '30140',
   name: 'กสท. เขตภาคอีสาน',
-  contact: 'ธนากร แสงทอง',
+  contact: 'ผู้ติดต่อตัวอย่าง ง',
   address: '77 ถ.มิตรภาพ อ.เมือง จ.ขอนแก่น 40000'
 }, {
   code: '40130',
   name: 'กสท. เขตภาคใต้',
-  contact: 'อารีย์ บุญมาก',
+  contact: 'ผู้ติดต่อตัวอย่าง จ',
   address: '12 ถ.กาญจนวนิช อ.หาดใหญ่ จ.สงขลา 90110'
 }];
 const pcxAaLoad = () => {

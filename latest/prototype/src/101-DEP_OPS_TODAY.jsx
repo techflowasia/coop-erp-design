@@ -26,7 +26,16 @@ window.depAccrued = function (acc, asOf) {
 window.DEP_INT_RUN_SEED = [
   { id: 'INT-2568-02', period: 'ครึ่งปีหลัง 2568', scope: 'ทุกประเภท', calcDate: '2025-12-31',
     fromDate: '2025-07-01', toDate: '2025-12-31', accounts: 6, gross: 18420.55, tax: 1162.50, net: 17258.05,
-    status: 'posted', postDate: '2025-12-31', by: 'ประภาส ทองสุข' },
+    status: 'posted', postDate: '2025-12-31', by: 'ประภาส ทองสุข',
+    // รายบัญชีที่จ่าย (ยอดรวมตรงกับชุด) — ใช้ในหนังสือรับรองภาษี
+    acctLines: [
+      { accNo: '005-2-90001-6', member: 'L00001', name: 'บริษัท ทรัพย์เจริญพัฒนา จำกัด', type: 'ออมทรัพย์', typeCode: '10', days: 184, gross: 3750.00, taxRate: 0.01, tax: 37.50, net: 3712.50 },
+      { accNo: '003-1-70013-5', member: '70013', name: 'อรวรรณ แก้วมณี', type: 'ฝากประจำ 12 เดือน', typeCode: '12', days: 184, gross: 4650.00, taxRate: 0.15, tax: 697.50, net: 3952.50 },
+      { accNo: '003-1-58241-4', member: '58241', name: 'สมชาย ใจดี', type: 'ฝากประจำ 12 เดือน', typeCode: '12', days: 184, gross: 2850.00, taxRate: 0.15, tax: 427.50, net: 2422.50 },
+      { accNo: '001-2-58241-0', member: '58241', name: 'สมชาย ใจดี', type: 'ออมทรัพย์', typeCode: '10', days: 184, gross: 3120.40, taxRate: 0, tax: 0, net: 3120.40 },
+      { accNo: '002-5-60112-3', member: '60112', name: 'วิภาวดี รังสิต', type: 'ออมทรัพย์พิเศษ', typeCode: '11', days: 184, gross: 2150.15, taxRate: 0, tax: 0, net: 2150.15 },
+      { accNo: '001-2-57003-9', member: '57003', name: 'ธีรพงษ์ มากมี', type: 'ออมทรัพย์', typeCode: '10', days: 184, gross: 1900.00, taxRate: 0, tax: 0, net: 1900.00 },
+    ] },
   { id: 'INT-2569-01', period: 'ครึ่งปีแรก 2569', scope: 'ออมทรัพย์ + ออมทรัพย์พิเศษ', calcDate: '2026-06-14',
     fromDate: '2026-01-01', toDate: '2026-06-30', accounts: 5, gross: 9870.20, tax: 0, net: 9870.20,
     status: 'calculated', postDate: '', by: 'จันทร์เพ็ญ มาลี' },

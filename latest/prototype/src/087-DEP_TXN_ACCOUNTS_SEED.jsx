@@ -6,6 +6,24 @@
 
 // บัญชีเงินฝากใช้งาน (ข้ามสมาชิกหลายราย)
 window.DEP_TXN_ACCOUNTS_SEED = [
+  // ── บัญชีรับเงินโอนจากระบบอื่น (ตัวอย่างให้ทดลองเมนู ฝาก-เงินกู้ / ฝาก-เงินสวัสดิการ ได้ครบขั้นตอน) ──
+  //    001-2-58251-4 = บัญชีรับเงินกู้ LR-2569-04812 · 101-2-58245-3 / 58249-1 / 58250-9 = บัญชีรับเงินสวัสดิการ
+  { accNo: '001-2-58251-4', member: '58251', name: 'วิภา จันทร์เพ็ญ', sample: true, dept: 'กองการศึกษา', memberStatus: 'ปฏิบัติงาน',
+    typeCode: '10', type: 'ออมทรัพย์', openDate: '2019-08-01', rate: 1.25, balance: 42500.00, status: 'active',
+    payrollLinked: false, intMethod: 'compound', bank: '', bankAcc: '', bankLinkStatus: 'none',
+    useLoan: false, useFuneral: false, freeQuota: 0, freeUsed: 0, ytdInterest: 410.20, withdrawCond: 'ถอนได้คนเดียว' },
+  { accNo: '101-2-58245-3', member: '58245', name: 'วีระ ขำเพชร', sample: true, dept: 'กองช่าง', memberStatus: 'ปฏิบัติงาน',
+    typeCode: '10', type: 'ออมทรัพย์', openDate: '2021-02-15', rate: 1.25, balance: 8650.50, status: 'active',
+    payrollLinked: false, intMethod: 'compound', bank: '', bankAcc: '', bankLinkStatus: 'none',
+    useLoan: false, useFuneral: false, freeQuota: 0, freeUsed: 0, ytdInterest: 96.30, withdrawCond: 'ถอนได้คนเดียว' },
+  { accNo: '101-2-58249-1', member: '58249', name: 'เอกพงษ์ วงศ์ประเสริฐ', sample: true, dept: 'สำนักปลัด', memberStatus: 'ปฏิบัติงาน',
+    typeCode: '10', type: 'ออมทรัพย์', openDate: '2020-06-10', rate: 1.25, balance: 15200.00, status: 'active',
+    payrollLinked: false, intMethod: 'compound', bank: '', bankAcc: '', bankLinkStatus: 'none',
+    useLoan: false, useFuneral: false, freeQuota: 0, freeUsed: 0, ytdInterest: 168.75, withdrawCond: 'ถอนได้คนเดียว' },
+  { accNo: '101-2-58250-9', member: '58250', name: 'สุดารัตน์ พงษ์ไพร', sample: true, dept: 'กองคลัง', memberStatus: 'ปฏิบัติงาน',
+    typeCode: '10', type: 'ออมทรัพย์', openDate: '2018-11-05', rate: 1.25, balance: 23400.00, status: 'active',
+    payrollLinked: false, intMethod: 'compound', bank: '', bankAcc: '', bankLinkStatus: 'none',
+    useLoan: false, useFuneral: false, freeQuota: 0, freeUsed: 0, ytdInterest: 251.60, withdrawCond: 'ถอนได้คนเดียว' },
   // ── ตัวอย่างบัญชียอดสูง — ทดสอบถอนเกิน 2,000,000 บาท (ต้องให้หัวหน้าอนุมัติ) ──
   { accNo: '001-2-70020-5', member: '70020', name: 'วรเชษฐ์ ธนพัฒน์', sample: true, dept: 'สำนักงานผู้จัดการ', memberStatus: 'ปฏิบัติงาน',
     typeCode: '10', type: 'ออมทรัพย์', openDate: '2015-03-02', rate: 1.25, balance: 3500000.00, status: 'active',
@@ -49,6 +67,11 @@ window.DEP_TXN_ACCOUNTS_SEED = [
     typeCode: '12', type: 'ฝากประจำ 12 เดือน', openDate: '2024-01-15', rate: 3.10, balance: 500000.00, status: 'active',
     payrollLinked: false, bank: '', bankAcc: '', bankLinkStatus: 'none',
     useLoan: false, useFuneral: false, freeQuota: 0, freeUsed: 0, ytdInterest: 7750.00, maturityDate: '2025-01-15' },
+  // ตัวอย่างหนังสือรับรองภาษี: ฝากประจำที่จ่ายดอกเบี้ยงวด ครึ่งปีหลัง 2568 (INT-2568-02) และหักภาษี 15%
+  { accNo: '003-1-70013-5', member: '70013', name: 'อรวรรณ แก้วมณี', sample: true, citizenId: '3-1012-00456-71-2', dept: 'กองบริหารงานบุคคล', memberStatus: 'ปฏิบัติงาน',
+    typeCode: '12', type: 'ฝากประจำ 12 เดือน', openDate: '2025-07-01', rate: 3.10, balance: 300000.00, status: 'active',
+    payrollLinked: false, bank: '', bankAcc: '', bankLinkStatus: 'none',
+    useLoan: false, useFuneral: false, freeQuota: 0, freeUsed: 0, ytdInterest: 4650.00, maturityDate: '2026-07-01', lastIntDate: '2025-12-31' },
   { accNo: '002-5-60112-3', member: '60112', name: 'วิภาวดี รังสิต', dept: 'กองการศึกษา', memberStatus: 'ปฏิบัติงาน',
     typeCode: '11', type: 'ออมทรัพย์พิเศษ', openDate: '2018-07-20', rate: 2.75, balance: 158200.00, status: 'active',
     payrollLinked: true, bank: 'ธ.ออมสิน', bankAcc: '020-6-71188-2', bankLinkStatus: 'linked',
@@ -62,6 +85,23 @@ window.DEP_TXN_ACCOUNTS_SEED = [
     typeCode: '10', type: 'ออมทรัพย์', openDate: '2016-05-05', rate: 1.25, balance: 12050.00, status: 'active',
     payrollLinked: false, bank: '', bankAcc: '', bankLinkStatus: 'none',
     useLoan: false, useFuneral: false, freeQuota: 0, freeUsed: 0, ytdInterest: 95.20 },
+  // เงินฝากสำหรับหัก ฌปท / ฌาปนกิจ (ประเภท 14) — เงินพักรอนำส่งกองทุน (แสดงในใบสถานะการเงิน “เงินฝากกองทุนฯ”)
+  { accNo: '014-2-58241-3', member: '58241', name: 'สมชาย ใจดี', dept: 'กองคลัง สำนักงานปลัด', memberStatus: 'ปฏิบัติงาน',
+    typeCode: '14', type: 'เงินฝากสำหรับหัก ฌปท / ฌาปนกิจ', openDate: '2016-02-01', rate: 0.50, balance: 18650.00, status: 'active',
+    payrollLinked: true, bank: '', bankAcc: '', bankLinkStatus: 'none',
+    useLoan: false, useFuneral: true, freeQuota: 0, freeUsed: 0, ytdInterest: 82.15 },
+  { accNo: '014-2-70012-8', member: '70012', name: 'ธนากร วงศ์ไพบูลย์', dept: 'กองการเงิน', memberStatus: 'ปฏิบัติงาน',
+    typeCode: '14', type: 'เงินฝากสำหรับหัก ฌปท / ฌาปนกิจ', openDate: '2018-07-01', rate: 0.50, balance: 9420.00, status: 'active',
+    payrollLinked: true, bank: '', bankAcc: '', bankLinkStatus: 'none',
+    useLoan: false, useFuneral: true, freeQuota: 0, freeUsed: 0, ytdInterest: 41.30 },
+  { accNo: '014-2-70013-6', member: '70013', name: 'อรวรรณ แก้วมณี', dept: 'กองแผนงาน', memberStatus: 'ปฏิบัติงาน',
+    typeCode: '14', type: 'เงินฝากสำหรับหัก ฌปท / ฌาปนกิจ', openDate: '2021-06-01', rate: 0.50, balance: 12780.00, status: 'active',
+    payrollLinked: true, bank: '', bankAcc: '', bankLinkStatus: 'none',
+    useLoan: false, useFuneral: true, freeQuota: 0, freeUsed: 0, ytdInterest: 55.60 },
+  { accNo: '014-2-60112-0', member: '60112', name: 'วิภาวดี รังสิต', dept: 'กองการศึกษา', memberStatus: 'ปฏิบัติงาน',
+    typeCode: '14', type: 'เงินฝากสำหรับหัก ฌปท / ฌาปนกิจ', openDate: '2019-03-01', rate: 0.50, balance: 7350.00, status: 'active',
+    payrollLinked: true, bank: '', bankAcc: '', bankLinkStatus: 'none',
+    useLoan: false, useFuneral: true, freeQuota: 0, freeUsed: 0, ytdInterest: 30.25 },
 ];
 
 // สมาชิกที่ค้นเจอได้ตอนเปิดบัญชี (รวมรายที่ยังไม่มีบัญชี)
@@ -132,7 +172,8 @@ window.depTxnLoadAccounts = function () {
   try {
     const s = localStorage.getItem('dep_txn_accounts');
     if (s) {
-      const list = JSON.parse(s);
+      // บัญชีตัวอย่างที่เลิกใช้แล้ว — ลบออกจากข้อมูลที่บันทึกไว้
+      const list = JSON.parse(s).filter(x => !['003-1-00009-2'].includes(x.accNo));
       const have = new Set(list.map(x => x.accNo));
       window.DEP_TXN_ACCOUNTS_SEED.filter(x => x.sample).forEach(x => {
         const o = list.find(y => y.accNo === x.accNo);

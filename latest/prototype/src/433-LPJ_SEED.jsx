@@ -751,7 +751,7 @@ function LpjDetail({ project, onBack, onSaveProject, onAddRound, onEditRound, on
           ? <button className="btn primary sm" onClick={startEdit}><Icon name="edit" /> แก้ไขโครงการ</button>
           : (
             <>
-              <button className="btn sm" data-discard="1" onClick={() => { setEdit(null); setEditErr(''); }}>ละทิ้ง</button>
+              <button className="btn sm" data-discard="1" onClick={() => { setEdit(null); setEditErr(''); }}>ยกเลิก</button>
               <button className="btn primary sm" onClick={saveEdit}><Icon name="check" /> บันทึกโครงการ</button>
             </>
           )}

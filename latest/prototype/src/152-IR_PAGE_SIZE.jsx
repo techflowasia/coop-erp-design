@@ -11,7 +11,7 @@ const irDate = (iso) => {
   if (!iso) return '—';
   const d = new Date(iso + 'T00:00:00');
   if (isNaN(d)) return iso;
-  return d.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' });
+  return (String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + (d.getFullYear() + 543));
 };
 const irNorm = (s) => String(s || '').toLowerCase().replace(/[\s-]/g, '');
 const irAddYear = (startISO) => {
@@ -267,61 +267,40 @@ function InsuranceRenewalPage({ onToast }) {
       </div>
 
       {/* การ์ดตาราง */}
-      <div className="search-card" style={{ padding: 0, overflow: 'hidden' }}>
-        {/* ตัวกรอง */}
-        <div style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12, padding: '14px 16px 12px', borderBottom: '1px solid #f0f0f0' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 12 }}>ค้นหา</span>
-            <div className="gcc-search-input" style={{ flex: 'none', width: 340, maxWidth: 'none' }}>
-              <Icon name="search" size={14} />
-              <input className="cfg-input" value={draft.q} onChange={setD('q')} onKeyDown={(e) => { if (e.key === 'Enter') doSearch(); }}
-                     placeholder="รหัสสมาชิก / ชื่อ-สกุล / เลขบัตร / เลขที่สัญญา…" />
-            </div>
+      <div className="search-card gcc-listcard" style={{ padding: 0, overflow: 'hidden' }}>
+        {/* ตัวกรอง — แถวเดียว ไม่มีหัวข้อ (รูปแบบเดียวกับหน้าประเภทเงินกู้) */}
+        <div className="gcc-searchbar-row" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '14px 16px 12px', borderBottom: '1px solid #f0f0f0' }}>
+          <div className="gcc-search-input" style={{ flex: '0 1 340px', minWidth: 300 }}>
+            <Icon name="search" size={14} />
+            <input className="cfg-input" value={draft.q} onChange={setD('q')} onKeyDown={(e) => { if (e.key === 'Enter') doSearch(); }}
+                   placeholder="ค้นหารหัสสมาชิก / ชื่อ-สกุล / เลขบัตร / เลขที่สัญญา" />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 12 }}>โครงการเงินกู้</span>
-            <select className="cfg-input" style={{ width: 240 }} value={draft.loanTypeF} onChange={setD('loanTypeF')}>
-              <option value="all">ทั้งหมด</option>
-              {window.INSURANCE_LOAN_PROJECTS().map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 12 }}>ช่วงครบกำหนด</span>
-            <select className="cfg-input" style={{ width: 150 }} value={draft.dueWin} onChange={setD('dueWin')}>
-              <option value="all">ทั้งหมด</option>
-              <option value="30">ภายใน 30 วัน</option>
-              <option value="60">ภายใน 60 วัน</option>
-              <option value="90">ภายใน 90 วัน</option>
-            </select>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 12 }}>ประเภทประกัน</span>
-            <select className="cfg-input" style={{ width: 200 }} value={draft.typeF} onChange={setD('typeF')}>
-              <option value="all">ทั้งหมด</option>
-              {window.INSURANCE_RENEWAL_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 12 }}>สถานะ</span>
-            <select className="cfg-input" style={{ width: 150 }} value={draft.statusF} onChange={setD('statusF')}>
-              <option value="all">ทั้งหมด</option>
-              <option value="pending">ยังไม่ต่ออายุ</option>
-              <option value="review">รอตรวจสอบ</option>
-              <option value="renewed">ต่ออายุแล้ว</option>
-            </select>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 12 }}>สถานะสมาชิก</span>
-            <select className="cfg-input" style={{ width: 150 }} value={draft.mStatusF} onChange={setD('mStatusF')}>
-              <option value="all">ทั้งหมด</option>
-              {window.IR_MEMBER_STATUSES.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-          <span className="spacer" />
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="btn primary" onClick={doSearch}>ค้นหา</button>
-            <button type="button" className="btn" onClick={doReset}>รีเซ็ต</button>
-          </div>
+          <select className="cfg-input" style={{ width: 220 }} value={draft.loanTypeF} onChange={setD('loanTypeF')} aria-label="โครงการเงินกู้">
+            <option value="all">ทุกโครงการเงินกู้</option>
+            {window.INSURANCE_LOAN_PROJECTS().map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <select className="cfg-input" style={{ width: 160 }} value={draft.dueWin} onChange={setD('dueWin')} aria-label="ช่วงครบกำหนด">
+            <option value="all">ทุกช่วงครบกำหนด</option>
+            <option value="30">ภายใน 30 วัน</option>
+            <option value="60">ภายใน 60 วัน</option>
+            <option value="90">ภายใน 90 วัน</option>
+          </select>
+          <select className="cfg-input" style={{ width: 190 }} value={draft.typeF} onChange={setD('typeF')} aria-label="ประเภทประกัน">
+            <option value="all">ทุกประเภทประกัน</option>
+            {window.INSURANCE_RENEWAL_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <select className="cfg-input" style={{ width: 140 }} value={draft.statusF} onChange={setD('statusF')} aria-label="สถานะ">
+            <option value="all">ทุกสถานะ</option>
+            <option value="pending">ยังไม่ต่ออายุ</option>
+            <option value="review">รอตรวจสอบ</option>
+            <option value="renewed">ต่ออายุแล้ว</option>
+          </select>
+          <select className="cfg-input" style={{ width: 160 }} value={draft.mStatusF} onChange={setD('mStatusF')} aria-label="สถานะสมาชิก">
+            <option value="all">ทุกสถานะสมาชิก</option>
+            {window.IR_MEMBER_STATUSES.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <button type="button" className="btn primary" onClick={doSearch}>ค้นหา</button>
+          <button type="button" className="btn" onClick={doReset}>รีเซ็ต</button>
         </div>
 
         <div style={{ padding: '16px 16px 0' }}>

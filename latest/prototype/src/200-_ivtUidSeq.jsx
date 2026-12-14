@@ -8,12 +8,27 @@ const ivtUid = () => 'IVT-N' + (++_ivtUidSeq);
 const ivtToday = () => new Date().toISOString().slice(0, 10);
 const IVT_USER = 'จันทร์เพ็ญ มาลี';
 
+// แถวหัวข้อติดด้านบนเมื่อเลื่อน (แบบหน้าอนุมัติจ่ายสินเชื่อ)
+const ivtSticky = (el) => {
+  if (!el || el.__stk) return; el.__stk = true;
+  const sc = el.closest('.main') || window;
+  const bc = sc.querySelector ? sc.querySelector('.breadcrumb-bar') : null;
+  const topPx = (bc ? bc.offsetHeight : 0) - 16;
+  el.style.top = topPx + 'px';
+  const on = () => {
+    const r = el.getBoundingClientRect(), s2 = sc.getBoundingClientRect ? sc.getBoundingClientRect() : { top: 0 };
+    el.classList.toggle('stuck', (sc.scrollTop || 0) > 4 && Math.abs(r.top - (s2.top + topPx + 16)) < 2);
+  };
+  sc.addEventListener('scroll', on, { passive: true }); on();
+};
+
 function ivtLoad() {
   try { const s = localStorage.getItem('invest_asset_types'); if (s) return JSON.parse(s).map(ivtNormalize); } catch (e) {}
   return window.IV_ASSET_TYPE_SEED.map(r => ({ ...r }));
 }
 // รองรับข้อมูลเก่าใน localStorage ที่ยังไม่มีฟิลด์ใหม่
-const ivtNormalize = (r) => ({ valuationMode: 'value', needTerm: false, termUnits: [], ...r });
+const ivtNormalize = (r) => ({ valuationMode: 'value', needTerm: false, termUnits: [],
+  principalInstallment: !!((window.IV_ASSET_TYPE_SEED || []).find(x => x.code === r.code) || {}).principalInstallment, ...r });
 function ivtSaveLS(list) { try { localStorage.setItem('invest_asset_types', JSON.stringify(list)); } catch (e) {} }
 
 const ivRiskPill = (risk) => {
@@ -109,44 +124,110 @@ function IvtTermUnitsField({ units, editing, onChange }) {
 }
 
 // ════════════════════════════════════════════════════════════════════
-//  Detail / edit
+//  Detail / edit — รูปแบบเดียวกับหน้าประเภทเงินฝาก
+//  ‹ กลับสู่รายการ + การ์ดหัว + แถว "ชื่อช่อง ซ้าย – ค่า ขวา"
+//  ตอนดู = ข้อความล้วน · ตอนแก้ไข = ช่องกรอก/สวิตช์
 // ════════════════════════════════════════════════════════════════════
+function IvtGroup({ title, sub, children }) {
+  return (
+    <div className="l2-group">
+      <div className="l2-gh"><span className="l2-gh-t">{title}</span></div>
+      {sub && <div className="muted" style={{ fontSize: 11, padding: '0 0 6px', lineHeight: 1.4 }}>{sub}</div>}
+      {children}
+    </div>
+  );
+}
+function IvtRow({ label, hint, children }) {
+  return (
+    <div className="l2-row" style={{ padding: '5px 0', gridTemplateColumns: 'minmax(0, 1.5fr) minmax(0, 1fr)' }}>
+      <div className="l2-label">{label}{hint && <div className="muted" style={{ fontSize: 11, fontWeight: 400, marginTop: 2 }}>{hint}</div>}</div>
+      <div className="l2-ctrl">{children}</div>
+    </div>
+  );
+}
+const IvtVal = ({ children }) => <div className="l2-val">{children}</div>;
+// แถวเงื่อนไข: ดู = ข้อความ · แก้ไข = สวิตช์ + ข้อความ
+function IvtFlagRow({ label, hint, on, onText, offText, editing, onChange }) {
+  return (
+    <IvtRow label={label} hint={hint}>
+      {editing
+        ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, width: '100%' }}>
+            <IvtToggle on={on} onChange={onChange} />
+            <span className="muted" style={{ fontSize: 12, width: 64 }}>{on ? onText : offText}</span>
+          </div>
+        : <IvtVal>{on ? onText : <span className="muted">{offText}</span>}</IvtVal>}
+    </IvtRow>
+  );
+}
+
 function IvtDetail({ record, onBack, onSave, startEditing }) {
   const [editing, setEditing] = useState(!!startEditing);
   const [draft, setDraft] = useState(record);
-  const [savedAt, setSavedAt] = useState(null);
+  const [err, setErr] = useState('');
+  const [askSave, setAskSave] = useState(null);
+  const [askLeave, setAskLeave] = useState(null);   // 'cancel' | 'back'
   useEffect(() => { if (!editing) setDraft(record); }, [record, editing]);
+  const dirty = editing && JSON.stringify(draft) !== JSON.stringify(record);
 
   const cur = editing ? draft : record;
-  const set = (k, v) => setDraft(d => ({ ...d, [k]: v }));
+  const set = (k, v) => { setDraft(d => ({ ...d, [k]: v })); if (k === 'name') setErr(''); };
+  const modes = window.IV_VALUATION_MODES;
+  const mode = modes[cur.valuationMode] || modes.value;
+  const units = cur.termUnits || [];
+  const toggleUnit = (u) => {
+    const next = units.includes(u) ? units.filter(x => x !== u) : [...units, u];
+    set('termUnits', window.IV_TERM_UNITS.filter(x => next.includes(x)));
+  };
 
-  const startEdit = () => { setDraft(record); setEditing(true); };
-  const cancel    = () => { setDraft(record); setEditing(false); };
-  const save      = () => { onSave(draft); setSavedAt(new Date()); setEditing(false); };
+  const IVT_LABELS = { name: 'ชื่อประเภทสินทรัพย์', group: 'กลุ่มสินทรัพย์', risk: 'ระดับความเสี่ยง', valuationMode: 'บันทึกการลงทุนแบบ',
+    countLimit: 'นับรวมวงเงินลงทุนประจำปี', needMaturity: 'ต้องบันทึกวันครบกำหนด', needRate: 'ต้องบันทึกอัตราดอกเบี้ย',
+    needMarketValue: 'ต้องบันทึกมูลค่าตลาด', needTerm: 'กำหนดระยะเวลา/อายุตราสาร', termUnits: 'หน่วยระยะเวลา', principalInstallment: 'รองรับการทยอยคืนเงินต้น', note: 'หมายเหตุ' };
+  const canInst = window.ivCanSetPrincipalInstallment(cur);   // ติ๊กได้เฉพาะพันธบัตร/หุ้นกู้ (รอบ 10)
+  const fmtV = (k, v) => k === 'valuationMode' ? (modes[v] || modes.value).label : typeof v === 'boolean' ? (v ? 'ใช่' : 'ไม่ใช่')
+    : Array.isArray(v) ? (v.length ? v.join(' / ') : 'ทุกหน่วย') : v;
+  const startEdit = () => { setDraft(record); setErr(''); setEditing(true); };
+  const cancel    = () => { setDraft(record); setErr(''); setEditing(false); };
+  const askCancel = () => { if (dirty) setAskLeave('cancel'); else cancel(); };
+  const askBack   = () => { if (dirty) setAskLeave('back'); else onBack(); };
+  const requestSave = () => {
+    if (!String(draft.name || '').trim()) return setErr('กรุณาระบุชื่อประเภทสินทรัพย์');
+    if ((draft.valuationMode || 'value') !== (record.valuationMode || 'value')) {
+      const used = window.ivPortRefsText(p => p.assetTypeCode === record.code);
+      if (used.length) return setErr('เปลี่ยนรูปแบบการบันทึกไม่ได้ เพราะมีรายการลงทุนใช้ประเภทนี้อยู่ ' + used.length + ' รายการ (เช่น ' + used[0].replace('รายการลงทุน ', '') + ')');
+    }
+    setAskSave(ivDiff(record, { ...draft, name: draft.name.trim() }, IVT_LABELS, fmtV));
+  };
+  const save = () => {
+    const rec = { ...draft, name: draft.name.trim(), principalInstallment: !!draft.principalInstallment && window.ivCanSetPrincipalInstallment(draft), updatedDate: ivtToday(), updatedBy: IVT_USER };
+    setAskSave(null); onSave(rec); setEditing(false);
+    ivSuccess('บันทึกข้อมูลเรียบร้อยแล้ว', 'บันทึกประเภทสินทรัพย์ “' + rec.code + ' · ' + rec.name + '” เรียบร้อยแล้ว');
+  };
 
   return (
     <div data-screen-label="หน้ารายละเอียดประเภทสินทรัพย์ลงทุน">
-      <div className="page-actions">
-        <button className="btn ghost sm" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
+      <div className="page-actions dep-open-sticky" ref={ivtSticky}>
+        <button className="btn sm" onClick={askBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
         <span className="spacer" />
-        {savedAt && !editing && <span className="chip success"><Icon name="check" size={11} /> บันทึกล่าสุด {savedAt.toLocaleTimeString('th-TH')}</span>}
+        <span className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+          <Icon name="clock-circle" size={11} /> แก้ไขล่าสุด: {record.updatedDate ? fmt.date(record.updatedDate) + (record.updatedBy ? ' โดย ' + record.updatedBy : '') : 'ยังไม่มีการแก้ไข'}
+        </span>
         {!editing
-          ? <button className="btn primary sm" onClick={startEdit}><Icon name="edit" /> แก้ข้อมูล</button>
+          ? <button className="btn primary sm" data-keep-top="" onClick={startEdit}><Icon name="edit" /> แก้ไขข้อมูล</button>
           : <>
-              <button className="btn sm" onClick={cancel}>ยกเลิก</button>
-              <button className="btn primary sm" onClick={save}><Icon name="check" /> บันทึกข้อมูล</button>
+              <button className="btn sm" data-keep-top="" onClick={askCancel}>ยกเลิก</button>
+              <button className="btn primary sm" data-keep-top="" onClick={requestSave}><Icon name="check" /> บันทึกข้อมูล</button>
             </>}
       </div>
 
-      {/* หัวเรื่อง */}
       <div className="search-card lt-head-card">
         <div className="lt-head-main">
           <div className="lt-head-ico"><Icon name="shares" size={20} /></div>
           <div style={{ minWidth: 0, flex: 1 }}>
             {editing ? (
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                <input className="cfg-input mono" style={{ width: 120 }} value={draft.code} placeholder="รหัส" onChange={(e) => set('code', e.target.value)} />
-                <input className="cfg-input lt-name-input" style={{ flex: 1, minWidth: 240 }} value={draft.name} placeholder="ชื่อประเภทสินทรัพย์" onChange={(e) => set('name', e.target.value)} />
+                <input className="cfg-input mono" style={{ width: 110 }} value={draft.code} placeholder="รหัส" disabled />
+                <input className={"cfg-input lt-name-input" + (err ? ' err' : '')} style={{ flex: 1, minWidth: 240, borderColor: err ? 'var(--danger)' : undefined }} value={draft.name} placeholder="ชื่อประเภทสินทรัพย์" onChange={(e) => set('name', e.target.value)} />
+                {err && <div style={{ flexBasis: '100%', color: 'var(--danger)', fontSize: 12 }}>{err}</div>}
               </div>
             ) : (
               <h1 className="lt-head-title"><span className="mono" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{record.code}</span> · {record.name}</h1>
@@ -156,11 +237,24 @@ function IvtDetail({ record, onBack, onSave, startEditing }) {
               <span>สร้าง {fmt.date(record.createdDate)} โดย {record.createdBy}</span>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span className="muted" style={{ fontSize: 12 }}>{cur.enabled ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</span>
-            <IvtToggle on={cur.enabled} disabled={!editing} onChange={(v) => set('enabled', v)} />
-          </div>
+          {record.enabled
+              ? <span className="chip success" style={{ height: 24 }}><span className="dot-c" /> เปิดใช้งาน</span>
+              : <span className="chip" style={{ height: 24 }}>ปิดใช้งาน</span>}
         </div>
+        <div className="lt-head-dates">
+          <div className="lt-date"><span className="lt-date-k">กลุ่มสินทรัพย์</span><span className="lt-date-v">{cur.group}</span></div>
+          <div className="lt-date"><span className="lt-date-k">ระดับความเสี่ยง</span><span className="lt-date-v">{cur.risk}</span></div>
+          {!editing && (
+            <div className="lt-date" style={{ flex: 1 }}><span className="lt-date-k">หมายเหตุ</span>
+              <span className="lt-date-v" style={{ fontWeight: 400 }}>{record.note || <span className="muted">—</span>}</span></div>
+          )}
+        </div>
+        {editing && (
+          <div className="lt-head-dates" style={{ marginTop: 8, paddingTop: 8 }}>
+            <div className="lt-date" style={{ flex: 1 }}><span className="lt-date-k">หมายเหตุ</span>
+              <input className="cfg-input" value={draft.note || ''} onChange={(e) => set('note', e.target.value)} placeholder="คำอธิบายประกอบ (ไม่บังคับ)" /></div>
+          </div>
+        )}
       </div>
 
       {!cur.countLimit && (
@@ -170,55 +264,70 @@ function IvtDetail({ record, onBack, onSave, startEditing }) {
         </div>
       )}
 
-      <div className="dat-cols">
-        <IvtSection icon="shares" title="การจัดประเภท" sub="กลุ่มสินทรัพย์ ระดับความเสี่ยง และรูปแบบการบันทึกมูลค่า">
-          <IvtField label="กลุ่มสินทรัพย์">
-            {editing
-              ? <select className="cfg-input" value={cur.group} onChange={(e) => set('group', e.target.value)}>
-                  {window.IV_ASSET_GROUPS.map(g => <option key={g} value={g}>{g}</option>)}
-                </select>
-              : <IvtRead><span className="chip info"><span className="dot-c" />{cur.group}</span></IvtRead>}
-          </IvtField>
-          <IvtField label="ระดับความเสี่ยง">
-            {editing
-              ? <div className="seg">{Object.keys(window.IV_RISK).map(k => (
-                  <button key={k} type="button" className={"seg-btn" + (cur.risk === k ? ' active' : '')} onClick={() => set('risk', k)}>{k}</button>))}</div>
-              : <IvtRead>{ivRiskPill(cur.risk)}</IvtRead>}
-          </IvtField>
-          <IvtValuationField value={cur.valuationMode} editing={editing} onChange={(v) => set('valuationMode', v)} />
-          <IvtFlagField label="นับรวมวงเงินลงทุนประจำปี" hint="นำมูลค่าลงทุนไปตรวจสอบกับเพดานวงเงินที่ประกาศ"
-                        on={cur.countLimit} onText="นับรวม" offText="ไม่นับรวม" editing={editing}
-                        onChange={(v) => set('countLimit', v)} />
-        </IvtSection>
-
-        <IvtSection icon="report" title="เงื่อนไขการบันทึกข้อมูล" sub="ฟิลด์ที่บังคับกรอกเมื่อบันทึกรายการลงทุนประเภทนี้">
-          <IvtFlagField label="ต้องบันทึกวันครบกำหนด" hint="วันไถ่ถอน/ครบกำหนดของตราสาร"
-                        on={cur.needMaturity} onText="บังคับกรอก" offText="ไม่บังคับ" editing={editing}
-                        onChange={(v) => set('needMaturity', v)} />
-          <IvtFlagField label="ต้องบันทึกอัตราดอกเบี้ย" hint="อัตราผลตอบแทน/คูปองต่อปี"
-                        on={cur.needRate} onText="บังคับกรอก" offText="ไม่บังคับ" editing={editing}
-                        onChange={(v) => set('needRate', v)} />
-          <IvtFlagField label="ต้องบันทึกมูลค่าตลาด" hint="Mark-to-market / NAV ณ วันประเมิน"
-                        on={cur.needMarketValue} onText="บังคับกรอก" offText="ไม่บังคับ" editing={editing}
-                        onChange={(v) => set('needMarketValue', v)} />
-          <IvtFlagField label="กำหนดระยะเวลา/อายุตราสาร" hint="สำหรับบัตรเงินฝาก ตั๋วสัญญาใช้เงิน เงินฝากประจำ ฯลฯ"
-                        on={cur.needTerm} onText="กำหนดได้" offText="ไม่กำหนด" editing={editing}
-                        onChange={(v) => set('needTerm', v)} />
-          {cur.needTerm && (
-            <IvtTermUnitsField units={cur.termUnits} editing={editing} onChange={(v) => set('termUnits', v)} />
-          )}
-        </IvtSection>
-
-        <div style={{ gridColumn: '1 / -1' }}>
-          <IvtSection icon="info" title="หมายเหตุ" sub="คำอธิบายเพิ่มเติมของประเภทสินทรัพย์">
-            <IvtField label="หมายเหตุ" span={2}>
-              {editing
-                ? <input className="cfg-input" value={cur.note} onChange={(e) => set('note', e.target.value)} placeholder="คำอธิบายประกอบ (ไม่บังคับ)" />
-                : <IvtRead>{cur.note || '—'}</IvtRead>}
-            </IvtField>
-          </IvtSection>
+      <div className="search-card l2-card">
+        <div className="l2-cols">
+          <div className="l2-col">
+            <IvtGroup title="การจัดประเภท" sub="กลุ่มสินทรัพย์ ระดับความเสี่ยง และรูปแบบการบันทึกมูลค่า">
+              <IvtRow label="กลุ่มสินทรัพย์">
+                {editing
+                  ? <select className="l2-select" style={{ maxWidth: 210 }} value={cur.group} onChange={(e) => set('group', e.target.value)}>
+                      {window.IV_ASSET_GROUPS.map(g => <option key={g} value={g}>{g}</option>)}</select>
+                  : <IvtVal>{cur.group}</IvtVal>}
+              </IvtRow>
+              <IvtRow label="ระดับความเสี่ยง">
+                {editing
+                  ? <select className="l2-select" style={{ maxWidth: 210 }} value={cur.risk} onChange={(e) => set('risk', e.target.value)}>
+                      {Object.keys(window.IV_RISK).map(k => <option key={k} value={k}>{k}</option>)}</select>
+                  : <IvtVal>{cur.risk}</IvtVal>}
+              </IvtRow>
+              <IvtRow label="บันทึกการลงทุนแบบ" hint="มูลค่า = กรอกจำนวนเงิน · หน่วย = จำนวนหน่วย × ราคาต่อหน่วย">
+                {editing
+                  ? <select className="l2-select" style={{ maxWidth: 210 }} value={cur.valuationMode || 'value'} onChange={(e) => set('valuationMode', e.target.value)}>
+                      {Object.keys(modes).map(k => <option key={k} value={k}>{modes[k].label}</option>)}</select>
+                  : <IvtVal>{mode.label}</IvtVal>}
+              </IvtRow>
+              <IvtFlagRow label="นับรวมวงเงินลงทุนประจำปี" hint="นำมูลค่าลงทุนไปตรวจสอบกับเพดานวงเงินที่ประกาศ"
+                          on={cur.countLimit} onText="นับรวม" offText="ไม่นับรวม" editing={editing} onChange={(v) => set('countLimit', v)} />
+            </IvtGroup>
+          </div>
+          <div className="l2-col">
+            <IvtGroup title="เงื่อนไขการบันทึกข้อมูล" sub="ฟิลด์ที่บังคับกรอกเมื่อบันทึกรายการลงทุนประเภทนี้">
+              <IvtFlagRow label="ต้องบันทึกวันครบกำหนด" hint="วันไถ่ถอน/ครบกำหนดของตราสาร"
+                          on={cur.needMaturity} onText="บังคับกรอก" offText="ไม่บังคับ" editing={editing} onChange={(v) => set('needMaturity', v)} />
+              <IvtFlagRow label="ต้องบันทึกอัตราดอกเบี้ย" hint="อัตราผลตอบแทน/คูปองต่อปี"
+                          on={cur.needRate} onText="บังคับกรอก" offText="ไม่บังคับ" editing={editing} onChange={(v) => set('needRate', v)} />
+              <IvtFlagRow label="ต้องบันทึกมูลค่าตลาด" hint="ต้องกรอกราคาตลาด / NAV ทุกครั้งที่ประเมินมูลค่า"
+                          on={cur.needMarketValue} onText="บังคับกรอก" offText="ไม่บังคับ" editing={editing} onChange={(v) => set('needMarketValue', v)} />
+              <IvtFlagRow label="กำหนดระยะเวลา/อายุตราสาร" hint="บัตรเงินฝาก ตั๋วสัญญาใช้เงิน เงินฝากประจำ ฯลฯ"
+                          on={cur.needTerm} onText="กำหนดได้" offText="ไม่กำหนด" editing={editing} onChange={(v) => set('needTerm', v)} />
+              {/* รอบ 10 (CHG-121): ช่องติ๊ก "รองรับการทยอยคืนเงินต้น" · ติ๊กได้เฉพาะพันธบัตร/หุ้นกู้ · ตั๋วและบัตรเงินฝากติ๊กไม่ได้ */}
+              <IvtRow label="รองรับการทยอยคืนเงินต้น" hint={canInst
+                ? 'ติ๊กแล้ว หน้าบันทึกการลงทุนจะมีช่อง “วิธีคืนต้น” ให้เลือก คืนครั้งเดียว หรือ ทยอยคืนเป็นงวด · รายการที่บันทึกไว้แล้วไม่เปลี่ยน'
+                : 'ติ๊กไม่ได้ — ประเภทนี้ (ตั๋ว บัตรเงินฝาก เงินฝาก หุ้น กองทุน หรือประเภทพื้นฐาน) คืนเงินต้นครั้งเดียวเมื่อครบกำหนดเท่านั้น'}>
+                {editing
+                  ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, width: '100%', opacity: canInst ? 1 : 0.5 }}>
+                      <IvtToggle on={!!cur.principalInstallment && canInst} disabled={!canInst} onChange={(v) => canInst && set('principalInstallment', v)} />
+                      <span className="muted" style={{ fontSize: 12, width: 64 }}>{cur.principalInstallment && canInst ? 'รองรับ' : 'ไม่รองรับ'}</span>
+                    </div>
+                  : <IvtVal>{cur.principalInstallment && canInst ? 'รองรับ' : <span className="muted">ไม่รองรับ</span>}</IvtVal>}
+              </IvtRow>
+              {cur.needTerm && (
+                <IvtRow label="หน่วยระยะเวลาที่เลือกได้" hint="หน่วยที่เลือกได้เมื่อกรอกระยะเวลา/อายุของตราสาร">
+                  {editing
+                    ? <div className="ivt-unit-group">{window.IV_TERM_UNITS.map(u => {
+                        const on = units.includes(u);
+                        return <button key={u} type="button" className={"ivt-unit-chip" + (on ? ' on' : '')} onClick={() => toggleUnit(u)}>
+                          <Icon name={on ? 'check' : 'plus'} size={11} /> {u}</button>;
+                      })}</div>
+                    : <IvtVal>{units.length ? units.join(' / ') : 'ทุกหน่วย'}</IvtVal>}
+                </IvtRow>
+              )}
+            </IvtGroup>
+          </div>
         </div>
       </div>
+      {askSave && <IvSaveConfirm subtitle={'มีผลกับการบันทึกรายการลงทุนประเภท “' + draft.name + '”'} changes={askSave} onOk={save} onClose={() => setAskSave(null)} />}
+      {askLeave && <IvDiscardConfirm onKeep={() => setAskLeave(null)} onDiscard={() => { const w = askLeave; setAskLeave(null); cancel(); if (w === 'back') onBack(); }} />}
     </div>
   );
 }
@@ -234,23 +343,23 @@ function IvtAddModal({ list, onClose, onCreate }) {
     e.preventDefault();
     if (!code.trim()) return setError('กรุณาระบุรหัสประเภทสินทรัพย์');
     if (!name.trim()) return setError('กรุณาระบุชื่อประเภทสินทรัพย์');
-    if (list.some(r => r.code === code.trim())) return setError('รหัสนี้ถูกใช้แล้ว');
+    if (list.some(r => String(r.code).toUpperCase() === code.trim().toUpperCase())) return setError('รหัสนี้ถูกใช้แล้ว');
     onCreate({
       id: ivtUid(), code: code.trim().toUpperCase(), name: name.trim(), group, risk,
       countLimit: true, needMaturity: false, needRate: false, needMarketValue: false,
-      valuationMode: 'value', needTerm: false, termUnits: [],
-      enabled: false, createdDate: ivtToday(), createdBy: IVT_USER, note: '',
+      valuationMode: 'value', needTerm: false, termUnits: [], detailType: 'BASIC', principalInstallment: false,
+      enabled: true, createdDate: ivtToday(), createdBy: IVT_USER, note: '',
     });
   };
   return (
     <>
-      <div className="modal-backdrop" onClick={onClose} />
+      <div className="modal-backdrop" />
       <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 520 }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="plus" /></div>
           <div style={{ minWidth: 0 }}>
             <h2>เพิ่มประเภทสินทรัพย์ลงทุน</h2>
-            <div className="muted" style={{ fontSize: 11 }}>สร้างประเภทใหม่ — ปิดใช้งานไว้จนกว่าจะตั้งค่าครบ</div>
+            <div className="muted" style={{ fontSize: 11 }}>กรอกข้อมูลหลัก แล้วตั้งเงื่อนไขการบันทึกข้อมูลต่อในขั้นถัดไป</div>
           </div>
           <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
         </div>
@@ -297,17 +406,25 @@ function InvestAssetTypeConfigPage({ onToast }) {
   const [openId, setOpenId] = useState(null);
   const [startEditing, setStartEditing] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [groupFilter, setGroupFilter] = useState('');
+  const IVT_F0 = { q: '', group: '', status: '' };
+  const [f, setF] = useState(IVT_F0);
+  const [qf, setQf] = useState(IVT_F0);
   const persist = (next) => { setList(next); ivtSaveLS(next); };
   const openRec = list.find(r => r.id === openId);
   const activeCount = list.filter(r => r.enabled).length;
+  // รายการที่อ้างประเภทนี้อยู่ (ทุกสถานะที่ยังไม่ถูกลบ): รายการลงทุน + แถววงเงินลงทุนประจำปี — ถ้ามี ห้ามปิด/ลบ
+  const typeRefs = (r) => {
+    let lim = []; try { lim = JSON.parse(localStorage.getItem('invest_limits') || 'null') || window.IV_LIMIT_SEED || []; } catch (e) { lim = window.IV_LIMIT_SEED || []; }
+    return [...lim.filter(l => (l.breakdown || []).some(b => b.typeCode === r.code)).map(l => 'วงเงินลงทุนประจำปี ' + l.year),
+      ...window.ivPortRefsText(p => p.assetTypeCode === r.code)];
+  };
 
   const handleCreate = (rec) => {
     persist([rec, ...list]);
     audit.log({ action: 'create', module: 'การเงินการลงทุน — ค่าคงที่ประเภทสินทรัพย์',
       target: `${rec.code} · ${rec.name}`, summary: `เพิ่มประเภทสินทรัพย์ลงทุน “${rec.name}”`,
       changes: [{ field: 'รหัส', before: '—', after: rec.code }] });
-    setAdding(false); onToast && onToast(`สร้างประเภทสินทรัพย์ “${rec.name}” เรียบร้อยแล้ว`);
+    setAdding(false); onToast && onToast(`สร้างประเภทสินทรัพย์ “${rec.name}” เรียบร้อยแล้ว · เปิดใช้งานแล้ว ตั้งเงื่อนไขการบันทึกต่อได้ที่หน้านี้`);
     setStartEditing(true); setOpenId(rec.id);
   };
   const handleSave = (draft) => {
@@ -327,10 +444,16 @@ function InvestAssetTypeConfigPage({ onToast }) {
   if (openRec) return <IvtDetail record={openRec} startEditing={startEditing}
     onBack={() => { setOpenId(null); setStartEditing(false); }} onSave={handleSave} />;
 
-  const shown = groupFilter ? list.filter(r => r.group === groupFilter) : list;
+  const shown = list.filter(r => {
+    if (qf.group && r.group !== qf.group) return false;
+    if (qf.status === 'on' && !r.enabled) return false;
+    if (qf.status === 'off' && r.enabled) return false;
+    if (qf.q.trim()) { const n = qf.q.toLowerCase(); return [r.code, r.name, r.note].some(v => String(v ?? '').toLowerCase().includes(n)); }
+    return true;
+  });
 
   return (
-    <div data-screen-label="หน้าค่าคงที่ประเภทสินทรัพย์ลงทุน">
+    <div className="cfg-srch-std" data-screen-label="หน้าค่าคงที่ประเภทสินทรัพย์ลงทุน">
       <div className="page-actions">
         <div>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ค่าคงที่ประเภทสินทรัพย์ลงทุน</h1>
@@ -350,18 +473,21 @@ function InvestAssetTypeConfigPage({ onToast }) {
         </div>
       </div>
 
-      <div className="toolbar" style={{ marginBottom: 10 }}>
-        <button className={"filter-chip" + (groupFilter === '' ? ' active' : '')} onClick={() => setGroupFilter('')}>ทุกกลุ่ม</button>
-        {window.IV_ASSET_GROUPS.map(g => (
-          <button key={g} className={"filter-chip" + (groupFilter === g ? ' active' : '')} onClick={() => setGroupFilter(groupFilter === g ? '' : g)}>
-            {g} <span className="count">{list.filter(r => r.group === g).length}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="search-card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div className="table-wrap" style={{ border: 0, borderRadius: 0 }}>
-          <table className="tbl" style={{ minWidth: 1240 }}>
+      <div className="search-card">
+        <IvCfgToolbar q={f.q} onQ={(v) => setF(s => ({ ...s, q: v }))} placeholder="ค้นหารหัส, ชื่อประเภทสินทรัพย์, หมายเหตุ..."
+          onSearch={() => setQf(f)} onReset={() => { setF(IVT_F0); setQf(IVT_F0); }}
+          count={shown.length} total={list.length} unit="ประเภท">
+          <select className="filter-select" value={f.group} onChange={(e) => setF(s => ({ ...s, group: e.target.value }))}>
+            <option value="">ทุกกลุ่ม</option>
+            {window.IV_ASSET_GROUPS.map(g => <option key={g} value={g}>{g} ({list.filter(r => r.group === g).length})</option>)}
+          </select>
+          <select className="filter-select" value={f.status} onChange={(e) => setF(s => ({ ...s, status: e.target.value }))}>
+            <option value="">ทุกสถานะ</option><option value="on">เปิดใช้งาน</option><option value="off">ปิดใช้งาน</option>
+          </select>
+        </IvCfgToolbar>
+        <div className="table-wrap">
+          <div className="table-scroll">
+<table className="tbl" style={{ minWidth: 1300 }}>
             <thead>
               <tr>
                 <th style={{ width: 80 }}>รหัส</th>
@@ -374,19 +500,18 @@ function InvestAssetTypeConfigPage({ onToast }) {
                 <th className="center" style={{ width: 80 }}>ดอกเบี้ย</th>
                 <th className="center" style={{ width: 80 }}>มูลค่าตลาด</th>
                 <th className="center" style={{ width: 130 }}>ระยะเวลา</th>
-                <th className="center" style={{ width: 90 }}>สถานะ</th>
-                <th className="center" style={{ width: 70 }}>ใช้งาน</th>
-                <th className="center" style={{ width: 64 }} />
+                <th className="center" style={{ width: 100 }}>ทยอยคืนต้น</th>
+                <th className="center" style={{ width: 80 }}>ใช้งาน</th>
+                <th className="center" style={{ width: 90 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
               {shown.map(r => (
-                <tr key={r.id} className={"clickable" + (r.enabled ? ' selected' : '')}
-                    onClick={() => { setStartEditing(false); setOpenId(r.id); }}>
+                <tr key={r.id} className={r.enabled ? undefined : 'dat-off'}>
                   <td className="mono">{r.code}</td>
                   <td>
                     <div className="lt-row-name">{r.name}</div>
-                    {r.note && <div className="lt-row-note muted">{r.note}</div>}
+                    {r.note && <div className="lt-row-note muted" title={r.note} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 300 }}>{r.note}</div>}
                   </td>
                   <td><span className="muted" style={{ fontSize: 12 }}>{r.group}</span></td>
                   <td className="center">{ivRiskPill(r.risk)}</td>
@@ -398,24 +523,22 @@ function InvestAssetTypeConfigPage({ onToast }) {
                   <td className="center">{r.needTerm
                     ? <span className="mono" style={{ fontSize: 11.5 }}>{(r.termUnits && r.termUnits.length) ? r.termUnits.join(' / ') : 'ทุกหน่วย'}</span>
                     : <span className="muted">—</span>}</td>
-                  <td className="center">{r.enabled ? <span className="pill ok">เปิดใช้งาน</span> : <span className="pill neutral">ปิดใช้งาน</span>}</td>
+                  <td className="center">{r.principalInstallment ? <Icon name="check" size={14} /> : <span className="muted">—</span>}</td>
+                  <td className="center"><IvStatusSwitch on={r.enabled} name={r.code + ' · ' + r.name} onToggle={() => toggle(r)} usedBy={typeRefs(r)} /></td>
                   <td className="center" onClick={(e) => e.stopPropagation()}>
-                    <button className={"lt-switch" + (r.enabled ? ' on' : '')} role="switch" aria-checked={r.enabled} onClick={() => toggle(r)}>
-                      <span className="lt-switch-knob" />
-                    </button>
-                  </td>
-                  <td className="center" onClick={(e) => e.stopPropagation()}>
-                    <button className="btn ghost sm" onClick={() => { setStartEditing(false); setOpenId(r.id); }}>เปิด <Icon name="chevRight" size={13} /></button>
+                    <IvRowViewBtn onClick={() => { setStartEditing(false); setOpenId(r.id); }} />
                   </td>
                 </tr>
               ))}
+              {shown.length === 0 && <tr><td colSpan="14" className="empty-state" style={{ padding: 28 }}>— ไม่พบประเภทสินทรัพย์ตามเงื่อนไข —</td></tr>}
             </tbody>
           </table>
+          </div>
         </div>
       </div>
 
       <div className="lt-list-foot muted">
-        <Icon name="info" size={12} /> เครื่องหมาย ✓ ในคอลัมน์ “วันครบกำหนด / ดอกเบี้ย / มูลค่าตลาด” หมายถึงฟิลด์ที่บังคับกรอกเมื่อบันทึกรายการลงทุนของประเภทนั้น
+        <Icon name="info" size={12} /> เครื่องหมาย ✓ ในคอลัมน์ “วันครบกำหนด / ดอกเบี้ย / มูลค่าตลาด” หมายถึงฟิลด์ที่บังคับกรอกเมื่อบันทึกรายการลงทุนของประเภทนั้น · คอลัมน์ “ทยอยคืนต้น” = บันทึกการลงทุนเลือกทยอยคืนเงินต้นเป็นงวดได้
       </div>
 
       {adding && <IvtAddModal list={list} onClose={() => setAdding(false)} onCreate={handleCreate} />}

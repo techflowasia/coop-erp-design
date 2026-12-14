@@ -720,12 +720,13 @@ function StockWorkspace({ type, onToast }) {
                 <th style={{ minWidth: 170 }}>{isReceive ? 'ผู้ส่งมอบ / ผู้ขาย' : 'หน่วยงานผู้เบิก'}</th>
                 <th style={{ minWidth: 170 }}>{isReceive ? 'มูลค่า' : 'วัตถุประสงค์'}</th>
                 <th style={{ width: 150 }}>ผู้ทำรายการ</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th>
                 <th className="center" style={{ width: 170 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 && (
-                <tr><td colSpan={isReceive ? 8 : 9} className="center muted" style={{ padding: '32px 12px' }}>
+                <tr><td colSpan={isReceive ? 9 : 10} className="center muted" style={{ padding: '32px 12px' }}>
                   ยังไม่มี{isReceive ? 'การรับเข้า' : 'การเบิก'} — กดปุ่ม “{isReceive ? 'รับครุภัณฑ์เข้าสต็อก' : 'ทำรายการเบิก'}” เพื่อเริ่ม
                 </td></tr>
               )}
@@ -748,6 +749,7 @@ function StockWorkspace({ type, onToast }) {
                       : <span>{m.purpose || '—'}{m.requester ? <div className="lt-row-note muted">ผู้รับ: {stkCust(m.requester)}</div> : null}</span>}
                   </td>
                   <td style={{ fontSize: 12 }}>{m.by || '—'}</td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title={isReceive ? 'ประวัติรายการรับเข้าครุภัณฑ์' : 'ประวัติรายการเบิกครุภัณฑ์'} module={isReceive ? 'บัญชี — รับเข้าครุภัณฑ์' : 'บัญชี — เบิกครุภัณฑ์'} code={m.id} name={m.assetName} smp={(isReceive ? 'รับเข้าครุภัณฑ์ ' : 'เบิกครุภัณฑ์ ') + m.id} />}</td>
                   <td className="center">
                     <div style={{ display: 'inline-flex', gap: 6 }}>
                       <button className="btn sm ex-row-btn ex-edit-k" onClick={() => setEditMove(m)}><Icon name="edit" size={13} /> แก้ไข</button>

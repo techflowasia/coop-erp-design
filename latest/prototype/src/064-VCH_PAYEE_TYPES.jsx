@@ -35,22 +35,53 @@ window.VCH_PAYMENT = [
 ];
 
 // ─── บัญชีธนาคารของสหกรณ์ (ฝั่งจ่าย) ────────────────────────────────
-window.VCH_COOP_BANKS = [
+// ดึงจากเมนู การเงิน › ค่าคงที่ › รายการธนาคาร (บัญชีที่สถานะ “ใช้งาน”) · ถ้ายังไม่มีข้อมูลใช้รายการเดิม
+const VCH_COOP_BANKS_LEGACY = [
   { v: 'kbank-001',  l: 'ธ.กสิกรไทย สาขาราชการ · 023-1-44521-0 (บัญชีจ่ายทั่วไป)' },
   { v: 'ktb-002',    l: 'ธ.กรุงไทย สาขาสำนักงานใหญ่ · 980-6-12233-7 (บัญชีสวัสดิการ)' },
   { v: 'gsb-003',    l: 'ธ.ออมสิน สาขาเทศบาล · 020-99-887766 (บัญชีลงทุน)' },
 ];
+// รหัสบัญชีเดิม → บัญชีในรายการธนาคาร (ใบสำคัญที่บันทึกไว้ก่อนเชื่อมเมนู)
+window.VCH_COOP_BANK_ALIAS = { 'kbank-001': 'b2', 'ktb-002': 'b1', 'gsb-003': 'b3' };
+window.finBankAccounts = () => {
+  try { if (typeof baLoad === 'function') return baLoad() || []; } catch (e) {}
+  try { return JSON.parse(localStorage.getItem('coop.bankAccounts.v1') || '[]') || []; } catch (e) { return []; }
+};
+window.finCoopBanks = () => {
+  const bn = (c) => { try { return typeof baBankName === 'function' ? baBankName(c) : c; } catch (e) { return c; } };
+  const list = window.finBankAccounts().filter(a => a.status !== 'ปิดบัญชี')
+    .map(a => ({ v: a.id, l: `${String(bn(a.bankCode)).replace(/ จำกัด \(มหาชน\)/, '').replace(/^ธ\. /, 'ธ.')} ${a.branch || ''} · ${a.acctNo} (${a.type || ''})`.replace(/\s+/g, ' '), acct: a }));
+  return list.length ? list : VCH_COOP_BANKS_LEGACY;
+};
+Object.defineProperty(window, 'VCH_COOP_BANKS', { configurable: true, get: () => window.finCoopBanks() });
+
+// อัตราภาษีหัก ณ ที่จ่าย — ดึงจากเมนู การเงิน › ค่าคงที่ › ข้อกำหนดระบบการเงิน (ชุด “อัตราภาษีหัก ณ ที่จ่าย”)
+window.finWhtRates = () => {
+  let rows = null;
+  try { const d = typeof ftLoad === 'function' ? ftLoad() : JSON.parse(localStorage.getItem('coop.finTerms.v1') || 'null'); rows = d && d.wht; } catch (e) {}
+  const norm = (f) => String(f || '').replace(/\s+/g, '');
+  const list = (rows || []).filter(r => Number(r.rate) > 0 && r.enabled !== false).map(r => ({
+    code: String(r.code), desc: r.desc, rate: Number(r.rate),
+    forms: (Array.isArray(r.forms) ? r.forms : r.form ? [r.form] : []).map(norm),
+  }));
+  return list.length ? list : [
+    { code: 'r1', desc: 'ค่าขนส่ง', rate: 1, forms: [] }, { code: 'r3', desc: 'ค่าบริการ / จ้างทำของ', rate: 3, forms: [] },
+    { code: 'r5', desc: 'ค่าเช่า', rate: 5, forms: [] }, { code: 'r10', desc: 'อื่น ๆ 10%', rate: 10, forms: [] },
+  ];
+};
+window.finWhtRateOf = (code) => window.finWhtRates().find(r => r.code === String(code)) || null;
 
 // ─── สถานะเอกสาร + สายอนุมัติ ───────────────────────────────────────
 window.VCH_STATUS = {
   draft:        { l: 'ร่าง',                    pill: 'neutral', step: 0 },
   pending_check:{ l: 'รอตรวจสอบ',              pill: 'info',    step: 1 },
   pending_appr: { l: 'รอผู้อำนวยการอนุมัติ',    pill: 'warn',    step: 2 },
+  returned:     { l: 'ตีกลับ / รอแก้ไข',        pill: 'bad',     step: 1 },   // ตีกลับจากเมนูอนุมัติใบสำคัญจ่าย
   approved:     { l: 'อนุมัติแล้ว / รอจ่ายเงิน', pill: 'info',    step: 3 },
   paid:         { l: 'จ่ายเงินแล้ว',            pill: 'ok',      step: 4 },
   cancelled:    { l: 'ยกเลิก',                  pill: 'bad',     step: -1 },
 };
-window.VCH_STATUS_ORDER = ['draft', 'pending_check', 'pending_appr', 'approved', 'paid', 'cancelled'];
+window.VCH_STATUS_ORDER = ['draft', 'pending_check', 'pending_appr', 'returned', 'approved', 'paid', 'cancelled'];
 // สถานะที่ถือว่า "ผูกพัน/ตัดงบแล้ว" — นำไปคำนวณยอดเบิกจ่ายสะสม
 window.VCH_COMMITTED = ['pending_appr', 'approved', 'paid'];
 
@@ -77,28 +108,51 @@ function buildPayees() {
   });
   // พนักงานสหกรณ์
   [
-    ['EMP-001', 'นางจันทร์เพ็ญ มาลี', 'เจ้าหน้าที่ทะเบียน'],
-    ['EMP-002', 'นายประสิทธิ์ คงทอง', 'ผู้จัดการสหกรณ์'],
-    ['EMP-003', 'นางสาวิตรี อินทรโชติ', 'เจ้าหน้าที่การเงิน'],
-    ['EMP-004', 'นายเกรียงไกร พูนผล', 'เจ้าหน้าที่บัญชี'],
-  ].forEach(([code, name, dept]) => list.push({
-    id: 'PE-' + code, type: 'staff', code, name, dept,
+    ['EMP-001', 'นางจันทร์เพ็ญ มาลี', 'เจ้าหน้าที่ทะเบียน', '3100500234561', '56/7 ซอยแจ้งวัฒนะ 10 แขวงทุ่งสองห้อง เขตหลักสี่ กรุงเทพมหานคร 10210'],
+    ['EMP-002', 'นายประสิทธิ์ คงทอง', 'ผู้จัดการสหกรณ์', '3120100456782', '88 หมู่ 4 ตำบลบางตลาด อำเภอปากเกร็ด จังหวัดนนทบุรี 11120'],
+    ['EMP-003', 'นางสาวิตรี อินทรโชติ', 'เจ้าหน้าที่การเงิน', '1101400678903', '19/3 ถนนงามวงศ์วาน ตำบลบางกระสอ อำเภอเมืองนนทบุรี จังหวัดนนทบุรี 11000'],
+    ['EMP-004', 'นายเกรียงไกร พูนผล', 'เจ้าหน้าที่บัญชี', '1100800890124', '210 ซอยพหลโยธิน 52 แขวงคลองถนน เขตสายไหม กรุงเทพมหานคร 10220'],
+  ].forEach(([code, name, dept, citizenId, address]) => list.push({
+    id: 'PE-' + code, type: 'staff', code, name, dept, citizenId, address,
     bank: 'ธ.กรุงไทย', branch: 'สาขาสำนักงานใหญ่', acctNo: _acct(code),
   }));
   // บุคคลภายนอก / คู่ค้า
+  // [รหัส, ชื่อ, ประเภทธุรกิจ, เลขผู้เสียภาษี, ที่อยู่] — ข้อมูลคู่ค้า (ใช้ออกหนังสือ 50 ทวิ)
   [
-    ['VEN-101', 'บจก. ไอทีโซลูชั่น ซิสเต็มส์', 'ผู้พัฒนาระบบสารสนเทศ'],
-    ['VEN-102', 'หจก. ศรีสมบูรณ์ เครื่องเขียน', 'จำหน่ายวัสดุสำนักงาน'],
-    ['VEN-103', 'บจก. เพาเวอร์เน็ต คอมพิวเตอร์', 'จำหน่ายครุภัณฑ์คอมพิวเตอร์'],
-    ['VEN-104', 'การไฟฟ้าส่วนภูมิภาค', 'ค่าสาธารณูปโภค'],
-    ['VEN-105', 'บจก. รักษ์ความสะอาด เซอร์วิส', 'บริการทำความสะอาด'],
-  ].forEach(([code, name, dept]) => list.push({
-    id: 'PV-' + code, type: 'vendor', code, name, dept,
+    ['VEN-101', 'บจก. ไอทีโซลูชั่น ซิสเต็มส์', 'ผู้พัฒนาระบบสารสนเทศ', '0105558123457', '99/9 อาคารเอ็มไพร์ทาวเวอร์ ชั้น 21 ถนนสาทรใต้ แขวงยานนาวา เขตสาทร กรุงเทพมหานคร 10120'],
+    ['VEN-102', 'หจก. ศรีสมบูรณ์ เครื่องเขียน', 'จำหน่ายวัสดุสำนักงาน', '0103549012346', '45 ถนนประชาชื่น แขวงลาดยาว เขตจตุจักร กรุงเทพมหานคร 10900'],
+    ['VEN-103', 'บจก. เพาเวอร์เน็ต คอมพิวเตอร์', 'จำหน่ายครุภัณฑ์คอมพิวเตอร์', '0105552034568', '1/88 ถนนรัชดาภิเษก แขวงดินแดง เขตดินแดง กรุงเทพมหานคร 10400'],
+    ['VEN-104', 'การไฟฟ้าส่วนภูมิภาค', 'ค่าสาธารณูปโภค', '0994000165510', '200 ถนนงามวงศ์วาน แขวงลาดยาว เขตจตุจักร กรุงเทพมหานคร 10900'],
+    ['VEN-105', 'บจก. รักษ์ความสะอาด เซอร์วิส', 'บริการทำความสะอาด', '0125561045679', '77/12 หมู่ 2 ถนนติวานนท์ ตำบลท่าทราย อำเภอเมืองนนทบุรี จังหวัดนนทบุรี 11000'],
+    ['VEN-201', 'นายสมศักดิ์ ใจกว้าง', 'ให้เช่าห้องประชุม', '3101200345671', '123 ซอยลาดพร้าว 101 แขวงคลองจั่น เขตบางกะปิ กรุงเทพมหานคร 10240'],
+    ['VEN-301', 'บจก. ขนส่งด่วนพิเศษ', 'บริการขนส่ง', '0105560078912', '555 ถนนวิภาวดีรังสิต แขวงจอมพล เขตจตุจักร กรุงเทพมหานคร 10900'],
+    ['SPK-01', 'ผศ.ดร.วิชัย ปัญญาดี', 'วิทยากร', '3102000567893', '50 ถนนงามวงศ์วาน แขวงลาดยาว เขตจตุจักร กรุงเทพมหานคร 10900'],
+    ['SPK-02', 'นางสาวอรุณี ศรีสว่าง', 'วิทยากร', '3100601234567', '88/12 ซอยงามวงศ์วาน 25 ตำบลบางกระสอ อำเภอเมืองนนทบุรี จังหวัดนนทบุรี 11000'],
+    ['SPK-03', 'นายธนากร มั่นคง', 'วิทยากร', '1103700789014', '15 ถนนรามอินทรา แขวงอนุสาวรีย์ เขตบางเขน กรุงเทพมหานคร 10220'],
+  ].forEach(([code, name, dept, taxId, address]) => list.push({
+    id: 'PV-' + code, type: 'vendor', code, name, dept, citizenId: taxId, address,
     bank: 'ธ.ไทยพาณิชย์', branch: 'สาขาถนนสีลม', acctNo: _acct(code),
   }));
   return list;
 }
-window.VCH_PAYEES = buildPayees();
+const VCH_PAYEES_BASE = buildPayees();
+// บุคคลภายนอก — ดึงจากเมนู การเงิน › ค่าคงที่ › บุคคลภายนอก (สถานะใช้งาน) เป็นผู้รับเงินประเภท “บุคคลภายนอก / คู่ค้า”
+window.finExternalPayees = () => {
+  let ex = [];
+  try { ex = typeof exLoad === 'function' ? exLoad() : (JSON.parse(localStorage.getItem('coop.externalParties.v1') || '[]') || []); } catch (e) {}
+  return (ex || []).filter(x => x.status !== 'ยกเลิก').map(x => ({
+    id: 'PX-' + x.code, type: 'vendor', code: x.code,
+    name: [x.title && x.title !== 'ไม่ระบุ' ? x.title : '', x.fname, x.lname].filter(Boolean).join(' ').replace(/^(นาย|นาง|นางสาว) /, '$1'),
+    dept: x.type || 'บุคคลภายนอก', citizenId: x.taxId,
+    address: [x.addr, x.soi && x.soi !== '-' ? 'ซอย' + x.soi : '', x.road ? 'ถนน' + x.road : '', x.sub, x.dist, x.prov, x.zip].filter(Boolean).join(' '),
+    bank: '', branch: '', acctNo: '',
+  }));
+};
+Object.defineProperty(window, 'VCH_PAYEES', { configurable: true, get: () => {
+  const ext = window.finExternalPayees();
+  const names = new Set(VCH_PAYEES_BASE.map(p => p.name));
+  return VCH_PAYEES_BASE.concat(ext.filter(p => !names.has(p.name)));
+} });
 window.vchPayee = (id) => (window.VCH_PAYEES || []).find(p => p.id === id) || null;
 
 // ─── เท็มเพลทคณะทำงาน / ชุดข้อมูลบุคคล ───────────────────────────────
@@ -191,6 +245,75 @@ const VCH_SAMPLE20 = (() => {
 })();
 
 window.VCH_SEED = [
+  // ── ตัวอย่างเคสหักภาษี ณ ที่จ่าย (สำหรับเมนูพิมพ์ใบหักภาษี / ทะเบียนภาษี) ──
+  {
+    id: 'PV-6904-0032', docDate: '2026-04-10', dueDate: '2026-04-15', createdBy: 'นางจันทร์เพ็ญ มาลี',
+    payees: [
+      { type: 'vendor', payeeId: '', code: 'VEN-105', name: 'บจก. รักษ์ความสะอาด เซอร์วิส', bank: 'ธ.ไทยพาณิชย์', branch: '', acctNo: '405-1-77120-3', amount: 45000, wht: '3' },
+    ],
+    payMethod: 'transfer', coopBank: 'gsb-003', chequeNo: '', chequeBank: '', chequeDate: '',
+    status: 'paid', note: 'ค่าบริการทำความสะอาดสำนักงาน เม.ย. 2569', files: [],
+    lines: [
+      { cat: 'B5301', desc: 'ค่าบริการทำความสะอาด เม.ย. 2569', amount: 45000, vat: 0, wht: '3' },
+    ],
+  },
+  {
+    id: 'PV-6904-0038', docDate: '2026-04-22', dueDate: '2026-04-25', createdBy: 'นางจันทร์เพ็ญ มาลี',
+    payees: [
+      { type: 'vendor', payeeId: '', code: 'VEN-201', name: 'นายสมศักดิ์ ใจกว้าง', bank: 'ธ.กสิกรไทย', branch: '', acctNo: '023-1-44510-9', amount: 30000, wht: '5' },
+    ],
+    payMethod: 'transfer', coopBank: 'gsb-003', chequeNo: '', chequeBank: '', chequeDate: '',
+    status: 'approved', note: 'ค่าเช่าห้องประชุมสัมมนาประจำปี', files: [],
+    lines: [
+      { cat: 'B5301', desc: 'ค่าเช่าห้องประชุม 2 วัน', amount: 30000, vat: 0, wht: '5' },
+    ],
+  },
+  {
+    id: 'PV-6905-0024', docDate: '2026-05-12', dueDate: '2026-05-15', createdBy: 'นางจันทร์เพ็ญ มาลี',
+    payees: [
+      { type: 'vendor', payeeId: '', code: 'SPK-01', name: 'ผศ.ดร.วิชัย ปัญญาดี', bank: 'ธ.กรุงไทย', branch: '', acctNo: '980-1-00000-0', amount: 6000, wht: '3' },
+      { type: 'vendor', payeeId: '', code: 'SPK-02', name: 'นางสาวอรุณี ศรีสว่าง', bank: 'ธ.กสิกรไทย', branch: '', acctNo: '023-9-11820-4', amount: 6000, wht: '3' },
+      { type: 'vendor', payeeId: '', code: 'SPK-03', name: 'นายธนากร มั่นคง', bank: 'ธ.ออมสิน', branch: '', acctNo: '020-2-55301-7', amount: 6000, wht: '3' },
+    ],
+    payMethod: 'transfer', coopBank: 'gsb-003', chequeNo: '', chequeBank: '', chequeDate: '',
+    status: 'paid', note: 'ค่าวิทยากรอบรมความรู้สหกรณ์ (3 ท่าน)', files: [],
+    lines: [
+      { cat: 'B5301', desc: 'ค่าวิทยากร 3 ท่าน', amount: 18000, vat: 0, wht: '3' },
+    ],
+  },
+  {
+    id: 'PV-6905-0029', docDate: '2026-05-18', dueDate: '2026-05-20', createdBy: 'นางจันทร์เพ็ญ มาลี',
+    payees: [
+      { type: 'vendor', payeeId: '', code: 'VEN-301', name: 'บจก. ขนส่งด่วนพิเศษ', bank: 'ธ.กรุงเทพ', branch: '', acctNo: '101-4-22870-1', amount: 12500, wht: '1' },
+    ],
+    payMethod: 'transfer', coopBank: 'gsb-003', chequeNo: '', chequeBank: '', chequeDate: '',
+    status: 'approved', note: 'ค่าขนส่งเอกสารและพัสดุ พ.ค. 2569', files: [],
+    lines: [
+      { cat: 'B5301', desc: 'ค่าขนส่งเอกสาร/พัสดุ', amount: 12500, vat: 0, wht: '1' },
+    ],
+  },
+  {
+    id: 'PV-6905-0033', docDate: '2026-05-25', dueDate: '2026-05-28', createdBy: 'นางจันทร์เพ็ญ มาลี',
+    payees: [
+      { type: 'member', payeeId: '', code: 'M-058241', name: 'นายสมชาย ใจดี รักษ์ออม', bank: 'ธ.กรุงไทย', branch: '', acctNo: '980-1-22033-1', amount: 8000, wht: '3', address: '42/7 หมู่ 5 ตำบลบางตลาด อำเภอปากเกร็ด จังหวัดนนทบุรี 11120' },
+    ],
+    payMethod: 'transfer', coopBank: 'gsb-003', chequeNo: '', chequeBank: '', chequeDate: '',
+    status: 'paid', note: 'ค่าตอบแทนตรวจสอบกิจการ (สมาชิก)', files: [],
+    lines: [
+      { cat: 'B5301', desc: 'ค่าตอบแทนผู้ตรวจสอบกิจการ', amount: 8000, vat: 0, wht: '3' },
+    ],
+  },
+  {
+    id: 'PV-6905-0036', docDate: '2026-05-28', dueDate: '2026-05-30', createdBy: 'นางจันทร์เพ็ญ มาลี',
+    payees: [
+      { type: 'staff', payeeId: '', code: 'EMP-003', name: 'นางสาวิตรี อินทรโชติ', bank: 'ธ.กรุงไทย', branch: '', acctNo: '980-1-00000-0', amount: 5000, wht: '3' },
+    ],
+    payMethod: 'transfer', coopBank: 'gsb-003', chequeNo: '', chequeBank: '', chequeDate: '',
+    status: 'approved', note: 'ค่าจ้างจัดทำสื่อประชาสัมพันธ์ (พนักงาน)', files: [],
+    lines: [
+      { cat: 'B5301', desc: 'ค่าจ้างจัดทำสื่อประชาสัมพันธ์', amount: 5000, vat: 0, wht: '3' },
+    ],
+  },
   VCH_SAMPLE20,
   {
     id: 'PV-6909-0031', docDate: '2026-09-24', dueDate: '2026-09-30', createdBy: 'นางจันทร์เพ็ญ มาลี',
@@ -291,8 +414,8 @@ window.VCH_SEED = [
   {
     id: 'PV-6906-0010', docDate: '2026-06-08', dueDate: '2026-06-15', createdBy: 'นางจันทร์เพ็ญ มาลี',
     payees: [
-      { type: 'vendor', payeeId: '', code: '', name: 'นายสมเกียรติ วิชาการ',  bank: 'ธ.กรุงเทพ',   branch: '', acctNo: '111-4-55620-8', amount: 20000, wht: '3' },
-      { type: 'vendor', payeeId: '', code: '', name: 'ผศ.ดร.มานพ เรืองปัญญา', bank: 'ธ.กสิกรไทย', branch: '', acctNo: '023-9-77410-2', amount: 20000, wht: '3' },
+      { type: 'vendor', payeeId: '', code: '', name: 'นายสมเกียรติ วิชาการ',  bank: 'ธ.กรุงเทพ',   branch: '', acctNo: '111-4-55620-8', amount: 20000, wht: '3', taxId: '3101500456782', address: '120 ซอยพหลโยธิน 48 แขวงอนุสาวรีย์ เขตบางเขน กรุงเทพมหานคร 10220' },
+      { type: 'vendor', payeeId: '', code: '', name: 'ผศ.ดร.มานพ เรืองปัญญา', bank: 'ธ.กสิกรไทย', branch: '', acctNo: '023-9-77410-2', amount: 20000, wht: '3', taxId: '3102200987654', address: '9/45 หมู่บ้านเมืองเอก ถนนพหลโยธิน ตำบลหลักหก อำเภอเมืองปทุมธานี จังหวัดปทุมธานี 12000' },
     ],
     payMethod: 'transfer', coopBank: 'kbank-001', chequeNo: '', chequeBank: '', chequeDate: '',
     status: 'approved', note: 'ค่าตอบแทนวิทยากรอบรมหลักสูตรการบริหารความเสี่ยง 8 มิ.ย. 2569',
@@ -462,24 +585,57 @@ window.vchMockTaxId = (seed) => {
   for (let i = 0; i < 13; i++) { out += String(s % 10); s = Math.floor(s / 10) + (s % 7) * 7 + i; }
   return out;
 };
-// ค้นเลขประจำตัวผู้เสียภาษี/บัตรประชาชนของผู้รับเงิน
-window.vchResolveTaxId = (payee) => {
-  if (!payee) return '';
-  if (payee.citizenId) return String(payee.citizenId).replace(/\D/g, '');
-  const ref = payee.payeeId ? window.vchPayee(payee.payeeId)
-            : (window.VCH_PAYEES || []).find(p => p.name === payee.name);
-  if (ref && ref.citizenId) return String(ref.citizenId).replace(/\D/g, '');
-  return window.vchMockTaxId((ref && ref.code) || payee.code || payee.name || '');
+// ─── ข้อมูลผู้ถูกหักภาษี (เลขผู้เสียภาษี/ที่อยู่) จากทะเบียน ─────────────────
+//  ลำดับการค้น: ข้อมูลผู้รับเงิน (สมาชิก/พนักงาน/คู่ค้า) → ทะเบียนสมาชิก → ทะเบียนบุคคลภายนอก
+const _digits = (v) => String(v || '').replace(/\D/g, '');
+const _normName = (n) => String(n || '').replace(/^(นาย|นางสาว|นาง|ดร\.|ผศ\.|รศ\.|ศ\.)+/g, '').replace(/บริษัท|บจก\.?|จำกัด|\(มหาชน\)|ห้างหุ้นส่วนจำกัด|หจก\.?/g, '').replace(/\s+/g, '');
+function _extParties() {
+  const out = [];
+  try {
+    const ex = JSON.parse(localStorage.getItem('coop.externalParties.v1') || 'null');
+    (ex && ex.length ? ex : []).forEach(x => out.push({
+      name: [x.title && x.title !== 'ไม่ระบุ' ? x.title : '', x.fname, x.lname].filter(Boolean).join(' '),
+      taxId: x.taxId, address: [x.addr, x.soi && x.soi !== '-' ? 'ซอย' + x.soi : '', x.road ? 'ถนน' + x.road : '', x.sub, x.dist, x.prov, x.zip].filter(Boolean).join(' '),
+    }));
+  } catch (e) {}
+  const dp = window.depExtPersonsLoad ? window.depExtPersonsLoad() : (window.DEP_EXT_PERSON_SEED || []);
+  (dp || []).forEach(x => out.push({
+    name: x.kind === 'juristic' ? x.orgName : [x.title, x.firstName, x.lastName].filter(Boolean).join(''),
+    taxId: x.taxId || x.citizenId,
+    address: [x.addr, x.moo && x.moo !== '-' ? 'หมู่ ' + x.moo : '', x.village, x.soi ? 'ซอย' + x.soi : '', x.road ? 'ถนน' + x.road : '', x.tambon, x.amphoe, x.province, x.zipcode].filter(Boolean).join(' '),
+  }));
+  return out;
+}
+window.vchPartyInfo = (payee) => {
+  const res = { taxId: '', address: '', taxSrc: '', addrSrc: '' };
+  if (!payee) return res;
+  const SRC = { member: 'ทะเบียนสมาชิก', staff: 'ทะเบียนพนักงาน', vendor: 'ทะเบียนคู่ค้า' };
+  const take = (taxId, address, src) => {
+    if (!res.taxId && _digits(taxId).length >= 10) { res.taxId = _digits(taxId); res.taxSrc = src; }
+    if (!res.address && String(address || '').trim()) { res.address = String(address).trim(); res.addrSrc = src; }
+  };
+  // ข้อมูลที่กรอก/ยืนยันไว้ในใบสำคัญจ่าย มาก่อนทะเบียน
+  take(payee.taxId || payee.citizenId, payee.address, 'ใบสำคัญจ่าย');
+  const ref = (payee.payeeId && window.vchPayee(payee.payeeId))
+    || (window.VCH_PAYEES || []).find(p => (payee.code && p.code === payee.code && p.type === payee.type) || p.name === payee.name);
+  if (ref) take(ref.citizenId, ref.address, SRC[ref.type] || 'ทะเบียนผู้รับเงิน');
+  const mem = (window.MEMBERS_LIST || []).find(m => (payee.code && m.code === payee.code) || m.name === payee.name);
+  if (mem) take(mem.citizenId, mem.address, 'ทะเบียนสมาชิก');
+  if (!res.taxId || !res.address) {
+    const n = _normName(payee.name);
+    const ext = n && _extParties().find(x => _normName(x.name) === n);
+    if (ext) take(ext.taxId, ext.address, 'ทะเบียนบุคคลภายนอก');
+  }
+  return res;
 };
-window.vchResolveAddress = (payee) => {
-  if (!payee) return '';
-  const ref = payee.payeeId ? window.vchPayee(payee.payeeId)
-            : (window.VCH_PAYEES || []).find(p => p.name === payee.name);
-  if (ref && ref.address) return ref.address;
-  // ผู้รับเงินที่เป็นสมาชิก — ลองดึงจากทะเบียนสมาชิก
-  const mem = (window.MEMBERS_LIST || []).find(m => m.name === payee.name);
-  if (mem && mem.dept) return mem.dept;
-  return '';
+window.vchResolveTaxId = (payee) => window.vchPartyInfo(payee).taxId;
+window.vchResolveAddress = (payee) => window.vchPartyInfo(payee).address;
+// ข้อมูลที่ยังขาดสำหรับออกหนังสือ 50 ทวิ
+window.vchCertMissing = (cert) => {
+  const m = [];
+  if (!cert || _digits(cert.taxId).length !== 13) m.push('เลขประจำตัวผู้เสียภาษี 13 หลัก');
+  if (!cert || !String(cert.address || '').trim()) m.push('ที่อยู่');
+  return m;
 };
 
 const _round2 = (n) => Math.round(Number(n || 0) * 100) / 100;
@@ -534,9 +690,13 @@ window.vchBuildCerts = (voucher) => {
       payeeKey: (p.code || '') + '|' + p.name,
       name: p.name,
       type: p.type,
-      taxId: window.vchResolveTaxId(p),
-      address: window.vchResolveAddress(p),
-      pndType: isCompany ? 'ภ.ง.ด.53' : 'ภ.ง.ด.3',
+      ...(() => { const pi = window.vchPartyInfo(p); return { taxId: pi.taxId, address: pi.address, taxSrc: pi.taxSrc, addrSrc: pi.addrSrc }; })(),
+      pndType: (() => {
+        const t = p.whtCode && window.finWhtRateOf ? window.finWhtRateOf(p.whtCode) : null;
+        const f = t ? t.forms.filter(x => x === 'ภ.ง.ด.3' || x === 'ภ.ง.ด.53') : [];
+        if (f.length === 1) return f[0];
+        return isCompany ? 'ภ.ง.ด.53' : 'ภ.ง.ด.3';
+      })(),
       seqNo: String(idx + 1),
       payerCondition: '1',
       payDate: voucher.docDate,
@@ -552,8 +712,11 @@ window.vchBuildCerts = (voucher) => {
 window.vchLoadVouchers = () => {
   let list = null;
   try { const s = localStorage.getItem('vouchers'); if (s) list = JSON.parse(s); } catch (e) {}
-  const seed = JSON.parse(JSON.stringify(window.VCH_SEED || []));
+  const alias = window.VCH_COOP_BANK_ALIAS || {};
+  const mig = (v) => (v && alias[v.coopBank] && window.finBankAccounts().length ? { ...v, coopBank: alias[v.coopBank] } : v);
+  const seed = JSON.parse(JSON.stringify(window.VCH_SEED || [])).map(mig);
   if (!list) return seed;
+  list = list.map(mig);
   const ids = new Set(list.map(v => v.id));
   const missing = seed.filter(s => !ids.has(s.id));
   return missing.length ? [...missing, ...list] : list;
@@ -584,6 +747,64 @@ window.vchWhtRegister = (vouchers) => {
   return out;
 };
 
+// ─── ทะเบียนการออกหนังสือรับรอง (50 ทวิ) — ใช้ร่วมกัน: ปุ่ม 50 ทวิ ในใบสำคัญจ่าย · ทะเบียนภาษี · เมนูพิมพ์ใบหักภาษี ──
+//  key = เลขที่ใบสำคัญจ่าย · ผู้รับเงิน → { certNo, firstAt, by, count, lastAt }
+//  ออกครั้งแรกได้เลขที่ใหม่ (WHT<ปี พ.ศ. 2 หลัก>-<ลำดับ 5 หลัก>) · ครั้งถัดไปเป็น "สำเนา" เลขเดิม
+window.WHT_ISSUE_KEY = 'wht_cert_issued_v1';
+window.vchCertIssueKey = (voucherId, cert) => voucherId + '·' + ((cert && cert.payeeKey) || '');
+// ตัวอย่าง: ออกหนังสือไปแล้ว 1 ฉบับ (ใช้เมื่อยังไม่เคยบันทึกในเบราว์เซอร์)
+window.WHT_ISSUE_SEED = {
+  'PV-6905-0012·VEN-101|บจก. ไอทีโซลูชั่น ซิสเต็มส์': { certNo: 'WHT69-00001', firstAt: '2026-05-15', by: 'สุนิสา พงษ์ภักดี', count: 1, lastAt: '2026-05-15' },
+};
+window.vchCertIssueMap = () => {
+  try { const s = localStorage.getItem(window.WHT_ISSUE_KEY); if (s) return JSON.parse(s) || {}; } catch (e) {}
+  return JSON.parse(JSON.stringify(window.WHT_ISSUE_SEED || {}));
+};
+// หนังสือที่ยกเลิกแล้ว (เก็บเป็นประวัติ ไม่นำเลขกลับมาใช้ซ้ำ)
+window.WHT_CANCEL_KEY = 'wht_cert_cancelled_v1';
+window.vchCertCancelledList = () => {
+  try { return JSON.parse(localStorage.getItem(window.WHT_CANCEL_KEY) || '[]') || []; } catch (e) { return []; }
+};
+window.vchCertCancelledOf = (voucherId, cert) => {
+  const key = window.vchCertIssueKey(voucherId, cert);
+  return window.vchCertCancelledList().filter(r => r.key === key);
+};
+window.vchCertCancel = (voucherId, cert, reason) => {
+  const map = window.vchCertIssueMap();
+  const key = window.vchCertIssueKey(voucherId, cert);
+  const cur = map[key];
+  if (!cur) return null;
+  const rec = { ...cur, key, voucherId, name: cert.name, totalTax: cert.totalTax, cancelReason: reason, cancelledAt: new Date().toISOString().slice(0, 10), cancelledBy: window.LC_USER || 'เจ้าหน้าที่การเงิน' };
+  delete map[key];
+  try {
+    localStorage.setItem(window.WHT_ISSUE_KEY, JSON.stringify(map));
+    localStorage.setItem(window.WHT_CANCEL_KEY, JSON.stringify([...window.vchCertCancelledList(), rec]));
+  } catch (e) {}
+  return rec;
+};
+window.vchCertIssueOf = (voucherId, cert) => window.vchCertIssueMap()[window.vchCertIssueKey(voucherId, cert)] || null;
+// เตรียมพิมพ์: บันทึกการออก แล้วคืน pages [{voucher, cert}] ที่ติด cert._certNo / cert._copy
+window.vchCertPrepPrint = (pages) => {
+  const map = window.vchCertIssueMap();
+  const now = new Date();
+  const iso = now.toISOString().slice(0, 10);
+  const yy = String((now.getFullYear() + 543) % 100).padStart(2, '0');
+  const by = window.LC_USER || 'เจ้าหน้าที่การเงิน';
+  let seq = [...Object.values(map), ...window.vchCertCancelledList()].reduce((m, r) => {
+    const mm = String((r && r.certNo) || '').match(/^WHT(\d{2})-(\d+)$/);
+    return mm && mm[1] === yy ? Math.max(m, Number(mm[2])) : m;
+  }, 0);
+  const out = (pages || []).map(pg => {
+    const key = window.vchCertIssueKey(pg.voucher.id, pg.cert);
+    const had = map[key];
+    if (had) { map[key] = { ...had, count: (had.count || 1) + 1, lastAt: iso }; }
+    else { seq += 1; map[key] = { certNo: 'WHT' + yy + '-' + String(seq).padStart(5, '0'), firstAt: iso, by, count: 1, lastAt: iso }; }
+    return { voucher: pg.voucher, cert: { ...pg.cert, _certNo: map[key].certNo, _copy: !!had } };
+  });
+  try { localStorage.setItem(window.WHT_ISSUE_KEY, JSON.stringify(map)); } catch (e) {}
+  return out;
+};
+
 // ─── จัดเก็บ/อ่านค่าที่ผู้ใช้แก้ไขบนหนังสือรับรอง (ต่อใบสำคัญจ่าย) ─────
 window.vchCertsLoad = (voucher) => {
   const base = window.vchBuildCerts(voucher);
@@ -593,7 +814,12 @@ window.vchCertsLoad = (voucher) => {
   // ผสานค่าที่บันทึกไว้กับฐานที่คำนวณใหม่ (จับคู่ตามชื่อผู้รับเงิน)
   return base.map(b => {
     const m = saved.find(s => s.name === b.name);
-    return m ? { ...b, ...m, rows: (m.rows && m.rows.length) ? m.rows : b.rows } : b;
+    // ยอดเงิน/ภาษี/ประเภทเงินได้ ยึดตามใบสำคัญจ่ายเสมอ — เก็บเฉพาะข้อมูลที่ใบสำคัญไม่มี
+    if (!m) return b;
+    const keep = {};
+    // เลขผู้เสียภาษี/ที่อยู่ ยึดตามใบสำคัญจ่าย (แก้ที่ใบสำคัญจ่าย) — เก็บเฉพาะค่าที่ใบสำคัญไม่มี
+    ['pndType', 'seqNo', 'payerCondition'].forEach(k => { if (m[k] != null && m[k] !== '') keep[k] = m[k]; });
+    return { ...b, ...keep };
   });
 };
 window.vchCertsSave = (voucherId, certs) => {

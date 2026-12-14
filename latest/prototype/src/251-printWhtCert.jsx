@@ -38,25 +38,14 @@ function WhtCertModal({ voucher, onClose, onToast }) {
   const coop = React.useMemo(() => window.vchCoopInfo(), []);
 
   const setCert = (i, patch) => setCerts(cs => cs.map((c, idx) => idx === i ? { ...c, ...patch } : c));
-  const setRow = (ci, ri, k, v) => setCerts(cs => cs.map((c, idx) => idx === ci
-    ? { ...c, rows: c.rows.map((r, j) => j === ri ? { ...r, [k]: v } : r) } : c));
-  const recalc = (ci) => setCerts(cs => cs.map((c, idx) => {
-    if (idx !== ci) return c;
-    const totalAmount = c.rows.reduce((s, r) => s + Number(r.amount || 0), 0);
-    const totalTax = c.rows.reduce((s, r) => s + Number(r.tax || 0), 0);
-    return { ...c, totalAmount, totalTax };
-  }));
-  const addRow = (ci) => setCerts(cs => cs.map((c, idx) => idx === ci
-    ? { ...c, rows: [...c.rows, { section: '6', detail: '', amount: 0, tax: 0 }] } : c));
-  const rmRow = (ci, ri) => setCerts(cs => cs.map((c, idx) => idx === ci
-    ? { ...c, rows: c.rows.filter((_, j) => j !== ri) } : c));
-
   const persist = () => { window.vchCertsSave(voucher.id, certs); };
 
   const [printSet, setPrintSet] = useState(null);
   const doPrint = (subset) => {
     persist();
-    setPrintSet(subset);
+    // บันทึกการออก (เลขที่ร่วมกับเมนูพิมพ์ใบหักภาษี) — ใบที่ออกแล้วพิมพ์เป็นสำเนา
+    const prepped = window.vchCertPrepPrint ? window.vchCertPrepPrint(subset.map(c => ({ voucher, cert: c }))).map(p => p.cert) : subset;
+    setPrintSet(prepped);
     setTimeout(() => window.printWhtCert(onToast), 90);
   };
 
@@ -117,6 +106,8 @@ function WhtCertModal({ voucher, onClose, onToast }) {
 
               {certs.map((c, ci) => {
                 const sec = (k) => (window.VCH_INCOME_SECTION(k) || {});
+                const issued = window.vchCertIssueOf ? window.vchCertIssueOf(voucher.id, c) : null;
+                const lock = !!issued;
                 return (
                   <div className="wht-recip-card" key={ci}>
                     <div className="wht-recip-top">
@@ -124,31 +115,41 @@ function WhtCertModal({ voucher, onClose, onToast }) {
                       <div className="wht-recip-name">{c.name}</div>
                       <span className="chip info">{(window.VCH_PAYEE_TYPES.find(t => t.v === c.type) || {}).l || '—'}</span>
                       <span className="spacer" style={{ flex: 1 }} />
-                      <button className="btn primary sm" onClick={() => doPrint([c])}>
-                        <Icon name="print" size={13} /> พิมพ์หนังสือรับรอง
-                      </button>
+                      {(() => { const iss = window.vchCertIssueOf ? window.vchCertIssueOf(voucher.id, c) : null; return (
+                        <>
+                          {iss && <span className="pill ok" title={'ออกครั้งแรก ' + fmt.date(iss.firstAt) + ' · ' + (iss.by || '')}>ออกแล้ว · {iss.certNo}</span>}
+                          <button className={'btn sm' + (iss ? '' : ' primary')} onClick={() => doPrint([c])}>
+                            <Icon name="print" size={13} /> {iss ? 'พิมพ์ซ้ำ (สำเนา)' : 'พิมพ์หนังสือรับรอง'}
+                          </button>
+                        </>
+                      ); })()}
                     </div>
 
+                    {lock && (
+                      <div className="wht-lock-note muted" style={{ fontSize: 11.5, margin: '2px 0 8px', display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <Icon name="lock" size={12} /> ออกหนังสือแล้ว — ข้อมูลถูกล็อก หากข้อมูลผิดให้ “ยกเลิกหนังสือ” ที่เมนูพิมพ์ใบหักภาษี ณ ที่จ่าย แล้วออกฉบับใหม่
+                      </div>
+                    )}
                     <div className="wht-grid">
                       <div className="wht-field wht-f2">
-                        <label>เลขประจำตัวผู้เสียภาษี / บัตรประชาชน</label>
-                        <input className="cfg-input mono" value={c.taxId} maxLength={13}
-                               onChange={(e) => setCert(ci, { taxId: e.target.value.replace(/\D/g, '') })} />
+                        <label>เลขประจำตัวผู้เสียภาษี / บัตรประชาชน <span className="muted" style={{ fontWeight: 400 }}>· แก้ที่ใบสำคัญจ่าย</span></label>
+                        <input className="cfg-input mono" value={c.taxId} maxLength={13} disabled readOnly
+                               onChange={(e) => setCert(ci, { taxId: e.target.value.replace(/\D/g, ''), taxSrc: '' })} />
                       </div>
                       <div className="wht-field">
                         <label>แบบยื่นรายการ</label>
-                        <select className="cfg-input" value={c.pndType} onChange={(e) => setCert(ci, { pndType: e.target.value })}>
+                        <select className="cfg-input" value={c.pndType} disabled={lock} onChange={(e) => setCert(ci, { pndType: e.target.value })}>
                           {window.VCH_PND_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                         </select>
                       </div>
                       <div className="wht-field">
                         <label>ลำดับที่ในแบบ</label>
-                        <input className="cfg-input mono" value={c.seqNo} onChange={(e) => setCert(ci, { seqNo: e.target.value })} />
+                        <input className="cfg-input mono" value={c.seqNo} disabled={lock} onChange={(e) => setCert(ci, { seqNo: e.target.value })} />
                       </div>
                       <div className="wht-field wht-f4">
-                        <label>ที่อยู่ผู้ถูกหักภาษี</label>
-                        <input className="cfg-input" value={c.address} placeholder="ระบุที่อยู่ตามหลักฐาน"
-                               onChange={(e) => setCert(ci, { address: e.target.value })} />
+                        <label>ที่อยู่ผู้ถูกหักภาษี <span className="muted" style={{ fontWeight: 400 }}>· แก้ที่ใบสำคัญจ่าย</span></label>
+                        <input className="cfg-input" value={c.address} disabled readOnly placeholder="ระบุที่อยู่ตามหลักฐาน"
+                               onChange={(e) => setCert(ci, { address: e.target.value, addrSrc: '' })} />
                       </div>
                     </div>
 
@@ -160,25 +161,16 @@ function WhtCertModal({ voucher, onClose, onToast }) {
                           <th style={{ width: 120 }}>วันที่จ่าย</th>
                           <th className="right" style={{ width: 120 }}>จำนวนเงินที่จ่าย</th>
                           <th className="right" style={{ width: 110 }}>ภาษีที่หัก</th>
-                          <th style={{ width: 32 }} />
                         </tr>
                       </thead>
                       <tbody>
                         {c.rows.map((r, ri) => (
                           <tr key={ri}>
-                            <td>
-                              <select className="vch-cell-input" value={r.section} onChange={(e) => setRow(ci, ri, 'section', e.target.value)}>
-                                {window.VCH_INCOME_SECTIONS.map(s => <option key={s.key} value={s.key}>{s.no} {sec(s.key).label.slice(0, 16)}…</option>)}
-                              </select>
-                            </td>
-                            <td><input className="vch-cell-input" value={r.detail} placeholder="คำอธิบาย"
-                                       onChange={(e) => setRow(ci, ri, 'detail', e.target.value)} /></td>
-                            <td><ErpDate value={r.date || c.payDate} onChange={(v) => ((e) => setRow(ci, ri, 'date', e.target.value))({ target: { value: v } })} className="vch-cell-input" /></td>
-                            <td><input className="vch-cell-input num" type="number" value={r.amount}
-                                       onChange={(e) => setRow(ci, ri, 'amount', Number(e.target.value || 0))} onBlur={() => recalc(ci)} /></td>
-                            <td><input className="vch-cell-input num" type="number" value={r.tax}
-                                       onChange={(e) => setRow(ci, ri, 'tax', Number(e.target.value || 0))} onBlur={() => recalc(ci)} /></td>
-                            <td className="center"><button className="bud-act danger" onClick={() => { rmRow(ci, ri); setTimeout(() => recalc(ci), 0); }}><Icon name="close" size={12} /></button></td>
+                            <td style={{ whiteSpace: 'normal' }}>{(window.VCH_SECTION_TAG || {})[r.section] || ((sec(r.section).no || '') + ' ' + (sec(r.section).label || '').slice(0, 22))}</td>
+                            <td>{r.detail || '—'}</td>
+                            <td>{fmt.date(r.date || c.payDate)}</td>
+                            <td className="right mono">{fmt.money(r.amount, 2)}</td>
+                            <td className="right mono">{fmt.money(r.tax, 2)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -187,16 +179,15 @@ function WhtCertModal({ voucher, onClose, onToast }) {
                           <td colSpan="3" className="right">รวมเงินที่จ่ายและภาษีที่หักนำส่ง</td>
                           <td className="right mono">{fmt.money(c.totalAmount, 2)}</td>
                           <td className="right mono" style={{ fontWeight: 700 }}>{fmt.money(c.totalTax, 2)}</td>
-                          <td />
                         </tr>
                       </tfoot>
                     </table>
 
                     <div className="wht-recip-foot">
-                      <button className="btn ghost sm" onClick={() => addRow(ci)}><Icon name="plus" size={12} /> เพิ่มประเภทเงินได้</button>
+                      <span className="muted" style={{ fontSize: 11.5 }}>ยอดเงิน/ภาษี ดึงจากใบสำคัญจ่าย — แก้ไขได้ที่ใบสำคัญจ่ายก่อนออกหนังสือ</span>
                       <span className="spacer" style={{ flex: 1 }} />
                       <span className="wht-cond-lab muted">ผู้จ่ายเงิน:</span>
-                      <select className="cfg-input sm" style={{ width: 190 }} value={c.payerCondition}
+                      <select className="cfg-input sm" style={{ width: 190 }} value={c.payerCondition} disabled={lock}
                               onChange={(e) => setCert(ci, { payerCondition: e.target.value })}>
                         {window.VCH_PAYER_CONDITIONS.map(o => <option key={o.v} value={o.v}>{`(${o.v}) ${o.l}`}</option>)}
                       </select>
@@ -210,11 +201,11 @@ function WhtCertModal({ voucher, onClose, onToast }) {
 
         <div className="bp-save-bar" style={{ borderTop: '1px solid var(--divider)' }}>
           <div className="muted" style={{ fontSize: 11.5 }}>
-            <Icon name="info" size={12} /> ข้อมูลที่แก้ไขจะถูกบันทึกไว้กับใบสำคัญจ่ายนี้
+            <Icon name="info" size={12} /> แก้ได้เฉพาะแบบ ลำดับที่ และผู้จ่ายเงิน · ผู้ถูกหักภาษี ยอดเงิน เลขผู้เสียภาษี และที่อยู่ แก้ที่ใบสำคัญจ่าย
           </div>
           <span className="spacer" style={{ flex: 1 }} />
           <button className="btn" onClick={() => { persist(); onClose(); }}>ปิด</button>
-          {certs.length > 0 && (
+          {certs.length > 1 && (
             <button className="btn primary" onClick={() => doPrint(certs)}>
               <Icon name="print" /> พิมพ์ทั้งหมด ({certs.length} ราย)
             </button>
@@ -231,7 +222,7 @@ function WhtCertModal({ voucher, onClose, onToast }) {
 //  แบบฟอร์มราชการ — หนังสือรับรองการหักภาษี ณ ที่จ่าย (มาตรา 50 ทวิ)
 //  รับได้ทั้ง { voucher, certs:[] } (จาก modal) หรือ { pages:[{voucher,cert}] }
 // ════════════════════════════════════════════════════════════════════
-function WhtCertSheet({ voucher, certs, pages }) {
+function WhtCertSheet({ voucher, certs, pages, inline }) {
   const items = pages || (certs || []).map(c => ({ voucher, cert: c }));
   if (!items.length) return null;
   const coop = window.vchCoopInfo();
@@ -293,7 +284,11 @@ function WhtCertSheet({ voucher, certs, pages }) {
             <div><b>ฉบับที่ 1</b> <span className="wht-copy-note">(สำหรับผู้ถูกหักภาษี ณ ที่จ่าย ใช้แนบพร้อมกับแบบแสดงรายการภาษี)</span></div>
             <div><b>ฉบับที่ 2</b> <span className="wht-copy-note">(สำหรับผู้ถูกหักภาษี ณ ที่จ่าย เก็บไว้เป็นหลักฐาน)</span></div>
           </div>
-          <div className="wht-jobref mono">{v.id}</div>
+          <div className="wht-jobref mono">
+            {cert._copyFor && <span style={{ display: 'inline-block', marginRight: 8, padding: '1px 8px', border: '1px solid #333', borderRadius: 3, fontWeight: 600 }}>{cert._copyFor === 'payer' ? 'ฉบับสำหรับผู้หักภาษี ณ ที่จ่าย' : 'ฉบับสำหรับผู้ถูกหักภาษี ณ ที่จ่าย'}</span>}
+            {cert._copy && <span style={{ display: 'inline-block', marginRight: 8, padding: '1px 8px', border: '1.5px solid #c0392b', color: '#c0392b', borderRadius: 3, fontWeight: 700, letterSpacing: 1 }}>สำเนา</span>}
+            {v.id}{cert._certNo ? ' · เลขที่ ' + cert._certNo : ''}
+          </div>
         </div>
 
         <div className="wht-form-box">
@@ -442,6 +437,7 @@ function WhtCertSheet({ voucher, certs, pages }) {
       {items.map((it, i) => <Page key={i} voucher={it.voucher} cert={it.cert} idx={i} last={i === items.length - 1} />)}
     </div>
   );
+  if (inline) return <div className="wht-cert-inline">{items.map((it, i) => <Page key={i} voucher={it.voucher} cert={it.cert} idx={i} last />)}</div>;
   return ReactDOM.createPortal(sheet, document.body);
 }
 

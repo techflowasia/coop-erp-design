@@ -117,8 +117,8 @@ function PvrRecvSearchModal({ current, onApply, onClose }) {
   return ReactDOM.createPortal((
     <>
       <div className="modal-backdrop" onClick={onClose} style={{ zIndex: 1990 }} />
-      <div className="modal-card gc-modal" role="dialog" aria-modal="true"
-           style={{ width: 900, maxWidth: '94vw', maxHeight: '86vh', display: 'flex', flexDirection: 'column', zIndex: 2000 }}>
+      <div className="modal-card list-modal gc-modal" role="dialog" aria-modal="true"
+           style={{ width: 880, maxWidth: '94vw', maxHeight: '86vh', display: 'flex', flexDirection: 'column', zIndex: 2000 }}>
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="receipt" /></div>
           <div style={{ minWidth: 0 }}>
@@ -167,7 +167,7 @@ function PvrRecvSearchModal({ current, onApply, onClose }) {
             </span>
           </div>
           <div className="table-wrap"><div className="table-scroll" style={{ maxHeight: 340 }}>
-            <table className="tbl cs-tbl">
+            <table className="tbl cs-tbl cs-hov-grey">
               <thead>
                 <tr>
                   <th style={{ width: 34 }} />
@@ -197,7 +197,7 @@ function PvrRecvSearchModal({ current, onApply, onClose }) {
                     {g.items.map(it => {
                       const cat = window.pvrRecvCat(it.category);
                       return (
-                        <tr key={it.id} className="clickable cs-crow" onClick={() => toggle(it.id)}>
+                        <tr key={it.id} className="clickable" onClick={() => toggle(it.id)}>
                           <td className="center"><input type="checkbox" checked={!!picked[it.id]} readOnly style={{ accentColor: 'var(--brand, #237450)', width: 15, height: 15 }} /></td>
                           <td>
                             <div className="lt-row-name"><span className="cs-indent" />{it.desc} <span className="muted mono" style={{ fontSize: 11, fontWeight: 400 }}>({it.id})</span></div>
@@ -301,10 +301,8 @@ function PvrForm({ voucher, onSave, onCancel, onToast }) {
   };
 
   // ── ไฟล์แนบ ──
-  const onFiles = (e) => {
-    const names = Array.from(e.target.files || []).map(f => f.name);
-    if (names.length) setD(p => ({ ...p, files: [...(p.files || []), ...names] }));
-    e.target.value = '';
+  const onFiles = (list) => {
+    window.erpAttachRead(list).then(metas => setD(p => ({ ...p, files: [...(p.files || []), ...metas.map(m => ({ ...m, by: p.createdBy || m.by }))] })));
   };
   const removeFile = (i) => setD(p => ({ ...p, files: p.files.filter((_, idx) => idx !== i) }));
 
@@ -326,8 +324,8 @@ function PvrForm({ voucher, onSave, onCancel, onToast }) {
   return (
     <div data-screen-label="หน้าสร้าง/แก้ไขใบสำคัญจ่ายเงินรอจ่ายคืน">
       <div className="page-actions">
-        <button className="btn ghost sm" onClick={onCancel}><Icon name="chevLeft" /> กลับสู่รายการ</button>
-        <span className="mono" style={{ fontWeight: 600, marginLeft: 4 }}>{d.id}</span>
+        <button className="btn sm lrq-back" data-keep-top="" style={{ marginTop: 0 }} title="กลับสู่รายการ" aria-label="กลับสู่รายการ" onClick={onCancel}><Icon name="chevLeft" /></button>
+        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ใบสำคัญจ่ายเงินรอจ่ายคืน <span className="mono">{d.id}</span></h1>
         <span className={"pill " + st.pill}>{st.l}</span>
         <span className="spacer" />
         {hasWht && WhtCertModal && (
@@ -676,20 +674,7 @@ function PvrForm({ voucher, onSave, onCancel, onToast }) {
       <PvrSection title="หลักฐานและสายการอนุมัติ">
         <div className="vch-grid g2">
           <PvrField label="ไฟล์แนบ" hint="(ใบสำคัญรับต้นทาง / หลักฐานประกอบ)" full>
-            <label className="sr-file-btn">
-              <Icon name="attach" size={14} /> เลือกไฟล์เพื่อแนบ…
-              <input type="file" multiple accept="image/*,.pdf" style={{ display: 'none' }} onChange={onFiles} />
-            </label>
-            {(d.files || []).length > 0 && (
-              <div className="sr-file-list">
-                {d.files.map((nm, i) => (
-                  <span className="sr-file-chip" key={i}>
-                    <Icon name="attach" size={11} /><span className="nm">{nm}</span>
-                    <button type="button" onClick={() => removeFile(i)} title="ลบไฟล์"><Icon name="close" size={10} /></button>
-                  </span>
-                ))}
-              </div>
-            )}
+            <window.ErpAttach files={d.files} onAdd={onFiles} onRemove={removeFile} onToast={onToast} accept="image/*,.pdf" hint="รองรับ PDF, JPG, PNG" />
           </PvrField>
           <PvrField label="สถานะเอกสาร" full>
             <select className="cfg-input" value={d.status} onChange={(e) => set('status', e.target.value)}>

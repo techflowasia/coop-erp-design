@@ -1,3 +1,4 @@
+// ระบบรวม: window.CCD_USER ของระบบรวมไม่ใช่ผู้ใช้ที่ login (ต้นทางตั้ง = LOGIN_USER.name) → ใช้ LOGIN_USER ก่อน ไม่งั้นแท็บ "รออนุมัติ" ว่าง
 // ════════════════════════════════════════════════════════════════════
 //  ประมวลผลและจัดเก็บ › สินเชื่อ — อนุมัติเปลี่ยนแปลงงวดชำระ
 //  ขั้นตอน: ① เลือกช่วง "วันที่เปลี่ยน" → ดึงข้อมูล
@@ -65,7 +66,7 @@ const PCX_IC_ROWS = [{
   nm: 'ตามงวด',
   np: 10000,
   ns: 'ส่งปกติ',
-  by: 'SORACHAI.I'
+  by: 'เจ้าหน้าที่ตัวอย่าง ก'
 }, {
   doc: 'CL69001223',
   contract: 'ส6.66-007532',
@@ -89,7 +90,7 @@ const PCX_IC_ROWS = [{
   nm: 'คงยอด',
   np: 45400,
   ns: 'ส่งปกติ',
-  by: 'SORACHAI.I'
+  by: 'เจ้าหน้าที่ตัวอย่าง ก'
 }, {
   doc: 'CL69001239',
   contract: 'สห.67-003476',
@@ -101,7 +102,7 @@ const PCX_IC_ROWS = [{
   nm: 'คงต้น',
   np: 14000,
   ns: 'ส่งปกติ',
-  by: 'SORACHAI.I'
+  by: 'เจ้าหน้าที่ตัวอย่าง ก'
 }, {
   doc: 'CL69001241',
   contract: 'ส7.67-000358',
@@ -125,7 +126,7 @@ const PCX_IC_ROWS = [{
   nm: 'คงยอด',
   np: 31000,
   ns: 'งดต้น',
-  by: 'PRAPAWAN'
+  by: 'เจ้าหน้าที่ตัวอย่าง ข'
 }, {
   doc: 'CL69001251',
   contract: 'ฉฉ.68-015825',
@@ -137,7 +138,7 @@ const PCX_IC_ROWS = [{
   nm: 'คงต้น',
   np: 3000,
   ns: 'ส่งปกติ',
-  by: 'SORACHAI.I'
+  by: 'เจ้าหน้าที่ตัวอย่าง ก'
 }, {
   doc: 'CL69001261',
   contract: 'ส6.65-002665',
@@ -149,7 +150,7 @@ const PCX_IC_ROWS = [{
   nm: 'คงยอด',
   np: 25000,
   ns: 'ส่งปกติ',
-  by: 'SORACHAI.I'
+  by: 'เจ้าหน้าที่ตัวอย่าง ก'
 }, {
   doc: 'CL69001264',
   contract: 'ส6.68-003334',
@@ -173,7 +174,7 @@ const PCX_IC_ROWS = [{
   nm: 'คงต้น',
   np: 500,
   ns: 'ส่งปกติ',
-  by: 'SORACHAI.I'
+  by: 'เจ้าหน้าที่ตัวอย่าง ก'
 }];
 const PCX_IC_TABS = [{
   id: 'all',
@@ -194,7 +195,11 @@ const PCX_IC_KEY = 'pcx_installment_change_requests_v1';
 const pcxIcLoad = () => {
   try {
     const s = localStorage.getItem(PCX_IC_KEY);
-    if (s) return JSON.parse(s);
+    // ที่เก็บว่าง ([]) ให้ใช้ชุดสาธิตแทน ไม่เช่นนั้นหน้าจะไม่มีรายการให้อนุมัติเลย
+    if (s) {
+      const arr = JSON.parse(s);
+      if (Array.isArray(arr) && arr.length) return arr;
+    }
   } catch (e) {}
   return PCX_IC_ROWS.map(r => ({
     ...r,
@@ -213,7 +218,7 @@ const pcxIcSave = list => {
 };
 
 // ชื่อผู้ใช้ (login) → ชื่อผู้ทำรายการ — 'jeerana' คือ login ของผู้ใช้ปัจจุบัน (CCD_USER)
-const pcxIcByName = by => by === 'jeerana' ? window.CCD_USER || '' : by;
+const pcxIcByName = by => by === 'jeerana' ? (window.LOGIN_USER && window.LOGIN_USER.name || window.CCD_USER) || '' : by;
 const pcxIcPill = r => r.decision === 'yes' ? {
   l: 'อนุมัติแล้ว',
   pill: 'ok'
@@ -579,6 +584,14 @@ function InstallmentChangeApprovePage({
       to: today
     });
   };
+  // คืนข้อมูลสาธิตเริ่มต้น (14 รายการรออนุมัติ) — ใช้เมื่ออนุมัติ/ไม่อนุมัติหมดแล้วอยากทดสอบใหม่ · ล้างใบคำขอที่เก็บไว้ในเครื่องนี้ด้วย
+  const resetDemo = () => {
+    try {
+      localStorage.removeItem(PCX_IC_KEY);
+    } catch (e) {}
+    resetFilter();
+    onToast && onToast('คืนข้อมูลสาธิตเริ่มต้นแล้ว');
+  };
   const clearAll = () => {
     setRows([]);
     setFetched(null);
@@ -590,7 +603,7 @@ function InstallmentChangeApprovePage({
   };
   const applyDecision = (items, decision, disposition, reason) => {
     const at = window.fmt.date(today) + ' ' + new Date().toTimeString().slice(0, 5) + ' น.';
-    const by = window.CCD_USER || 'ผู้อนุมัติ';
+    const by = (window.LOGIN_USER && window.LOGIN_USER.name || window.CCD_USER) || 'ผู้อนุมัติ';
     const ids = new Set(items.map(i => i.doc));
     const isReturn = decision === 'no' && disposition === 'return';
     // ส่งกลับ → ใบคำขอกลับเป็น "รออนุมัติ" (สถานะที่หน้าใบคำขอแก้ไขได้) พร้อมเหตุผล
@@ -640,7 +653,12 @@ function InstallmentChangeApprovePage({
     icon: "check",
     title: "อนุมัติเปลี่ยนแปลงงวดชำระ",
     subtitle: "ประมวลผลและจัดเก็บ \xB7 สินเชื่อ \u2014 ดึงข้อมูลตามช่วงวันที่ แล้วพิจารณาอนุมัติทีละรายการ หรือติ๊กเลือกหลายรายการ",
-    actions: null
+    actions: /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "btn sm",
+      onClick: resetDemo,
+      title: "คืนรายการสาธิตให้กลับเป็นรออนุมัติทั้งหมด"
+    }, "คืนข้อมูลสาธิต")
   }), error && /*#__PURE__*/React.createElement("div", {
     className: "sr-error",
     style: {
@@ -650,6 +668,18 @@ function InstallmentChangeApprovePage({
     name: "info",
     size: 14
   }), " ", error), /*#__PURE__*/React.createElement("div", {
+    className: "pcx-demo-note",
+    style: {
+      marginBottom: 12,
+      padding: '8px 12px',
+      fontSize: 12.5,
+      lineHeight: 1.6,
+      background: '#fffbe6',
+      border: '1px dashed #e0c36a',
+      borderRadius: 6,
+      color: 'rgba(0,0,0,.75)'
+    }
+  }, /*#__PURE__*/React.createElement("b", null, "ข้อมูลสาธิตของต้นแบบ"), " \xB7 มีคำขอสาธิต 14 รายการ (ช่วง ม.ค.–ก.พ. 2569) · ช่องค้นหาตั้งต้นเป็นชื่อผู้ใช้ปัจจุบัน จึงเห็นเฉพาะรายการที่ผู้ใช้นี้ทำ — ลบคำค้นแล้วกด “ค้นหา” เพื่อดูรายการของคนอื่น · อนุมัติหมดแล้วอยากทดสอบใหม่ กด “คืนข้อมูลสาธิต” มุมขวาบน"), /*#__PURE__*/React.createElement("div", {
     className: "search-card",
     style: {
       padding: '0 16px 16px',

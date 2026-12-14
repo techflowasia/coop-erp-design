@@ -340,4 +340,185 @@ function BookRegisterPage({ onToast }) {
   );
 }
 
-Object.assign(window, { BookRegisterPage });
+// ════════════════════════════════════════════════════════════════════
+//  ระบบเงินฝาก › คำร้อง — ยกเลิกสมุด (เล่ม & ใบ Cert.)
+//  ขั้นตอนตามระบบเดิม: ประเภทรายการ → ประเภทเล่ม → กลุ่มเล่ม → Lot ที่ →
+//  จำนวนที่ยกเลิก → เลขเริ่มต้น (เลขสิ้นสุดคำนวณให้) → เหตุผล → บันทึก
+//  (ลงทะเบียนเล่มไม่อยู่ในหน้านี้) · กันยกเลิกเลขซ้ำ / เลขนอก Lot
+// ════════════════════════════════════════════════════════════════════
+const bkCancelsOf = (l) => l.cancels || (l.cancelled
+  ? [{ from: l.cancelled >= l.count ? l.startNo : '', to: '', qty: l.cancelled, reason: l.cancelReason || '', date: l.cancelDate || '', legacy: true }] : []);
+function bkRangeBusy(l, f, t) {
+  // ช่วง f..t ทับกับช่วงที่ยกเลิกไปแล้วหรือไม่ (ข้อมูลเดิมที่ไม่รู้ช่วง: ยกเลิกทั้ง Lot = ทับทั้งหมด)
+  return bkCancelsOf(l).find(c => {
+    if (c.legacy) return l.cancelled >= l.count;
+    const a = parseInt(c.from, 10), b = parseInt(c.to, 10);
+    return !(t < a || f > b);
+  });
+}
+function BookCancelPage({ onToast }) {
+  const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
+  const [lots, setLots] = useState(bkLoad);
+  const [typeCode, setTypeCode] = useState('');
+  const [group, setGroup] = useState('');
+  const [qty, setQty] = useState('');
+  const [fromNo, setFromNo] = useState('');
+  const [reason, setReason] = useState('');
+  const [ask, setAsk] = useState(false);
+  const today = (typeof ivToday === 'function') ? ivToday() : new Date().toISOString().slice(0, 10);
+  const user = window.DEP_OPS_USER || (typeof IV_USER !== 'undefined' ? IV_USER : '');
+
+  // Lot อัตโนมัติ: Lot ของประเภทเล่ม + กลุ่มเล่มที่ยังมีเล่มเหลือ — ถ้าพิมพ์เลขเริ่มต้น ใช้ Lot ที่มีเลขนั้น · ไม่งั้นใช้ Lot เก่าสุด
+  const candOf = (tc, g) => lots.filter(l => l.typeCode === tc && l.group === g && l.status !== 'cancelled' && l.count - (l.cancelled || 0) > 0)
+    .sort((a, b) => String(a.regDate || '').localeCompare(String(b.regDate || '')));
+  const cands = typeCode && group ? candOf(typeCode, group) : [];
+  const byNo = /^\d+$/.test(fromNo) ? cands.find(l => { const f = parseInt(fromNo, 10), s0 = parseInt(l.startNo, 10); return f >= s0 && f < s0 + l.count; }) : null;
+  const lot = byNo || cands[0] || null;
+  const firstFree = (l) => { if (!l) return ''; const s0 = parseInt(l.startNo, 10); let f = s0;
+    while (f < s0 + l.count && bkRangeBusy(l, f, f)) f++;
+    return f < s0 + l.count ? String(f).padStart(String(l.startNo).length, '0') : ''; };
+  const unit = bkUnit(lot ? lot.typeCode : (typeCode || BK_TYPES[0].code));
+  const remain = lot ? lot.count - (lot.cancelled || 0) : 0;
+  const n = parseInt(qty, 10);
+  const toNo = lot && /^\d+$/.test(fromNo) && n > 0 ? bkEndNo(fromNo, n) : '';
+
+  const errMsg = (() => {
+    if (!lot) return '';
+    if (!(n > 0)) return '';
+    if (n > remain) return 'จำนวนที่ยกเลิกเกินคงเหลือของ Lot (' + remain + ' ' + unit + ')';
+    if (!/^\d+$/.test(fromNo)) return '';
+    const f = parseInt(fromNo, 10), t = f + n - 1, s0 = parseInt(lot.startNo, 10), s1 = s0 + lot.count - 1;
+    if (f < s0 || t > s1) return 'ช่วงเลขต้องอยู่ภายใน Lot ' + lot.startNo + '–' + bkEndNo(lot.startNo, lot.count);
+    const busy = bkRangeBusy(lot, f, t);
+    if (busy) return 'ช่วงเลขนี้ยกเลิกไปแล้ว' + (busy.from ? ' (' + busy.from + (busy.to ? '–' + busy.to : '') + ')' : '');
+    return '';
+  })();
+  const ready = lot && n > 0 && /^\d+$/.test(fromNo) && reason.trim() && !errMsg;
+
+  const pickType = (v) => { setTypeCode(v); setFromNo(firstFree(group ? candOf(v, group)[0] : null)); };
+  const pickGroup = (v) => { setGroup(v); setFromNo(firstFree(typeCode ? candOf(typeCode, v)[0] : null)); };
+  const reset = () => { setTypeCode(''); setGroup(''); setQty(''); setFromNo(''); setReason(''); };
+
+  const save = () => {
+    setAsk(false);
+    const rec = { from: fromNo, to: toNo, qty: n, reason: reason.trim(), date: today, by: user };
+    const next = lots.map(l => {
+      if (l.id !== lot.id) return l;
+      const cancels = [...bkCancelsOf(l), rec];
+      const cancelled = (l.cancelled || 0) + n;
+      return { ...l, cancels, cancelled, status: cancelled >= l.count ? 'cancelled' : 'active', cancelDate: today, cancelReason: rec.reason };
+    });
+    setLots(next); bkSave(next);
+    audit.log({ action: 'delete', module: 'เงินฝาก — ยกเลิกสมุด', target: lot.id,
+      summary: `ยกเลิก ${bkType(lot.typeCode).label} ${n} ${unit} เลขที่ ${fromNo}–${toNo} (Lot ${lot.id})`,
+      changes: [{ field: 'ช่วงเลข', before: '—', after: fromNo + '–' + toNo }, { field: 'เหตุผล', before: '—', after: rec.reason }] });
+    if (window.depSuccess) window.depSuccess({ title: 'ยกเลิกสมุดสำเร็จ', desc: `ยกเลิก ${bkType(lot.typeCode).label} ${n} ${unit} เลขที่ ${fromNo}–${toNo} (Lot ${lot.id}) เรียบร้อยแล้ว` });
+    else onToast && onToast(`ยกเลิก ${n} ${unit} ใน Lot ${lot.id} เรียบร้อย`);
+    reset();
+  };
+
+  const history = lots.flatMap(l => bkCancelsOf(l).map((c, i) => ({ ...c, lot: l, k: l.id + '-' + i })))
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+  return (
+    <div data-screen-label="หน้ายกเลิกสมุด">
+      <div className="page-actions">
+        <div>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ยกเลิกสมุด</h1>
+          <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>ยกเลิกเล่มสมุดคู่ฝาก / ใบ Cert. ที่ชำรุด สูญหาย หรือพิมพ์ผิด ตามช่วงเลขใน Lot — เล่มที่ยกเลิกจะนำไปใช้ไม่ได้</div>
+        </div>
+        <span className="spacer" />
+        <button className="btn sm" data-keep-top="" onClick={reset}>ล้างข้อมูล</button>
+        <button className="btn primary sm" data-keep-top="" disabled={!ready} onClick={() => setAsk(true)}><Icon name="check" /> บันทึกยกเลิก</button>
+      </div>
+
+      <div className="search-card dat-section">
+        <div className="dat-section-head is-bar"><span className="head-bar" />
+          <div className="dat-section-title">ข้อมูลการทำรายการ</div>
+        </div>
+        <div className="dat-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+          <DatFieldLite label="ประเภทเล่ม" required>
+            <select className="cfg-input" value={typeCode} onChange={(e) => pickType(e.target.value)}>
+              <option value="">— เลือกประเภทเล่ม —</option>
+              {BK_TYPES.map(t => <option key={t.code} value={t.code}>{t.label}</option>)}
+            </select>
+          </DatFieldLite>
+          <DatFieldLite label="กลุ่มเล่ม" required>
+            <select className="cfg-input" value={group} onChange={(e) => pickGroup(e.target.value)}>
+              <option value="">— เลือกกลุ่มเล่ม —</option>
+              {BK_GROUPS.map(g => <option key={g.code} value={g.code}>{g.label}</option>)}
+            </select>
+          </DatFieldLite>
+          <DatFieldLite label="Lot ที่">
+            <input className="cfg-input mono" readOnly disabled
+                   value={lot ? lot.id + ' · ' + lot.startNo + '–' + bkEndNo(lot.startNo, lot.count) + ' · คงเหลือ ' + (lot.count - (lot.cancelled || 0)) : (typeCode && group ? 'ไม่มี Lot ของประเภทและกลุ่มนี้' : '')}
+                   placeholder="ระบบใส่ให้เมื่อเลือกประเภทเล่มและกลุ่มเล่ม" style={{ background: 'var(--surface-disabled, #f5f5f5)', color: !lot && typeCode && group ? 'var(--danger)' : undefined }} />
+            {cands.length > 1 && <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>มี {cands.length} Lot — ระบบเลือกตามเลขเริ่มต้นที่ระบุ</div>}
+          </DatFieldLite>
+          <DatFieldLite label={'จำนวนที่ยกเลิก (' + unit + ')'} required>
+            <input className={'cfg-input mono' + (errMsg && /จำนวน/.test(errMsg) ? ' error' : '')} type="number" min="1" value={qty} disabled={!lot}
+                   placeholder={lot ? 'คงเหลือ ' + remain + ' ' + unit : 'เลือกประเภทเล่มและกลุ่มเล่มก่อน'} onChange={(e) => setQty(e.target.value)} />
+          </DatFieldLite>
+          <DatFieldLite label="เลขเริ่มต้น – เลขสิ้นสุด" required>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <input className={'cfg-input mono' + (errMsg && /ช่วงเลข/.test(errMsg) ? ' error' : '')} value={fromNo} disabled={!lot} placeholder="เลขเริ่มต้น" onChange={(e) => setFromNo(e.target.value.replace(/\D/g, ''))} />
+              <input className="cfg-input mono" readOnly disabled value={toNo} placeholder="คำนวณอัตโนมัติ" style={{ background: 'var(--surface-disabled, #f5f5f5)' }} />
+            </div>
+          </DatFieldLite>
+          <div />
+          <div style={{ gridColumn: '1 / -1' }}>
+            <DatFieldLite label="เหตุผลการยกเลิก" required>
+              <input className="cfg-input" value={reason} disabled={!lot} placeholder={lot ? 'เช่น เล่มชำรุด / สูญหาย / พิมพ์ผิด / ส่งคืนโรงพิมพ์' : 'เลือกประเภทเล่มและกลุ่มเล่มก่อน'} onChange={(e) => setReason(e.target.value)} />
+            </DatFieldLite>
+          </div>
+        </div>
+        {errMsg && <div style={{ padding: '0 16px 14px', color: 'var(--danger)', fontSize: 12 }}><Icon name="info" size={12} /> {errMsg}</div>}
+        {lot && !errMsg && toNo && <div className="muted" style={{ padding: '0 16px 14px', fontSize: 12 }}><Icon name="info" size={12} /> จะยกเลิก <b>{bkType(lot.typeCode).label}</b> เลขที่ <span className="mono">{fromNo}–{toNo}</span> จำนวน {n} {unit} · Lot {lot.id} ({bkGroup(lot.group)})</div>}
+      </div>
+
+      <div className="search-card dat-section" style={{ marginTop: 12 }}>
+        <div className="dat-section-head is-bar"><span className="head-bar" />
+          <div className="dat-section-title">ประวัติการยกเลิก <span className="muted" style={{ fontWeight: 400 }}>· {history.length} รายการ</span></div>
+        </div>
+        <div className="table-wrap" style={{ margin: '12px 16px 16px', overflowX: 'auto' }}>
+          <table className="tbl" style={{ width: '100%', minWidth: 900 }}>
+            <thead><tr>
+              <th className="center" style={{ width: 110 }}>วันที่ยกเลิก</th><th style={{ width: 130 }}>Lot ที่</th><th>ประเภทเล่ม</th><th style={{ width: 150 }}>กลุ่มเล่ม</th>
+              <th className="center" style={{ width: 190 }}>ช่วงเลขที่ยกเลิก</th><th className="center" style={{ width: 80 }}>จำนวน</th><th>เหตุผล</th><th style={{ width: 130 }}>ผู้ทำรายการ</th>
+            </tr></thead>
+            <tbody>
+              {history.length === 0 && <tr><td colSpan="8" className="center muted" style={{ padding: 24 }}>ยังไม่มีการยกเลิก</td></tr>}
+              {history.map(h => (
+                <tr key={h.k}>
+                  <td className="center mono">{h.date ? fmt.date(h.date) : '—'}</td>
+                  <td className="mono">{h.lot.id}</td>
+                  <td>{bkType(h.lot.typeCode).label}</td>
+                  <td>{bkGroup(h.lot.group)}</td>
+                  <td className="center mono" style={{ fontSize: 11.5 }}>{h.from && h.to ? h.from + '–' + h.to : (h.lot.cancelled >= h.lot.count ? h.lot.startNo + '–' + bkEndNo(h.lot.startNo, h.lot.count) : '—')}</td>
+                  <td className="center mono">{h.qty} {bkUnit(h.lot.typeCode)}</td>
+                  <td>{h.reason || '—'}</td>
+                  <td>{h.by || h.lot.by || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {ask && window.DepConfirmModal && (
+        <window.DepConfirmModal title="ยืนยันยกเลิกสมุด" okLabel="ยืนยันยกเลิก" tone="danger"
+          lines={[
+            ['ประเภทเล่ม', bkType(lot.typeCode).label],
+            ['กลุ่มเล่ม', bkGroup(lot.group)],
+            ['Lot ที่', lot.id],
+            ['ช่วงเลข', fromNo + ' – ' + toNo],
+            ['จำนวนที่ยกเลิก', n + ' ' + unit],
+            ['เหตุผล', reason.trim()],
+          ]}
+          onOk={save} onClose={() => setAsk(false)} />
+      )}
+    </div>
+  );
+}
+
+Object.assign(window, { BookRegisterPage, BookCancelPage });

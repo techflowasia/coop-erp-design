@@ -29,15 +29,17 @@ window.IV_PORT_STATUS = {
   draft:    { l: 'ร่าง',        pill: 'neutral' },
   pending:  { l: 'รออนุมัติ',   pill: 'warn' },
   approved: { l: 'อนุมัติแล้ว', pill: 'info' },
-  active:   { l: 'Active',      pill: 'ok' },
+  rejected: { l: 'ไม่อนุมัติ',  pill: 'bad' },
+  active:   { l: 'ถือครอง',     pill: 'ok' },
   matured:  { l: 'ครบกำหนด',    pill: 'neutral' },
   sold:     { l: 'ขายแล้ว',     pill: 'bad' },
+  cancelled:{ l: 'ยกเลิก',      pill: 'bad' },
 };
-window.IV_PORT_STATUS_ORDER = ['draft', 'pending', 'approved', 'active', 'matured', 'sold'];
+window.IV_PORT_STATUS_ORDER = ['draft', 'pending', 'rejected', 'approved', 'active', 'matured', 'sold', 'cancelled'];
 
 // ─── ทะเบียนพอร์ตลงทุน ────────────────────────────────────────────────
 window.IV_PORT_SEED = [
-  { id: 'INV-2569-0012', investDate: '2026-05-18', assetTypeCode: 'GOVB', securityName: 'พันธบัตรรัฐบาล LB29DA',
+  { id: 'INV-2569-0012', investDate: '2026-05-18', assetTypeCode: 'GOVBOND', securityName: 'พันธบัตรรัฐบาล LB29DA',
     securityCode: 'LB29DA', issuerCode: 'MOF', rating: 'AAA (รัฐบาล)',
     faceValue: 50*_M, buyPrice: 99.85, units: 50000, investAmount: 49.925*_M, currentValue: 50.42*_M,
     couponRate: 3.25, yieldRate: 3.31, couponFreq: 'ราย 6 เดือน',
@@ -46,7 +48,7 @@ window.IV_PORT_SEED = [
     status: 'active', approver: 'คณะกรรมการดำเนินการ ชุดที่ 48',
     docs: ['สัญญาซื้อขาย LB29DA.pdf', 'ใบยืนยันการซื้อ KTB.pdf'] },
 
-  { id: 'INV-2569-0011', investDate: '2026-05-02', assetTypeCode: 'DEBT', securityName: 'หุ้นกู้ ปตท. PTTC295A',
+  { id: 'INV-2569-0011', investDate: '2026-05-02', assetTypeCode: 'DEBENTURE', securityName: 'หุ้นกู้ ปตท. PTTC295A',
     securityCode: 'PTTC295A', issuerCode: 'PTT', rating: 'AAA (tris)',
     faceValue: 30*_M, buyPrice: 100.00, units: 30000, investAmount: 30*_M, currentValue: 30.18*_M,
     couponRate: 3.65, yieldRate: 3.65, couponFreq: 'ราย 6 เดือน',
@@ -55,7 +57,7 @@ window.IV_PORT_SEED = [
     status: 'active', approver: 'คณะกรรมการดำเนินการ ชุดที่ 48',
     docs: ['หนังสือชี้ชวน PTTC295A.pdf', 'ใบยืนยันการซื้อ.pdf'] },
 
-  { id: 'INV-2569-0010', investDate: '2026-04-21', assetTypeCode: 'FIXD', securityName: 'เงินฝากประจำ 12 เดือน ธ.ออมสิน',
+  { id: 'INV-2569-0010', investDate: '2026-04-21', assetTypeCode: 'DEPOSITBANK', securityName: 'เงินฝากประจำ 12 เดือน ธ.ออมสิน',
     securityCode: 'FD-GSB-12M', issuerCode: 'GSB', rating: 'AAA (รัฐบาล)',
     faceValue: 40*_M, buyPrice: 100, units: 0, investAmount: 40*_M, currentValue: 40*_M,
     couponRate: 2.05, yieldRate: 2.05, couponFreq: 'ครบกำหนดครั้งเดียว',
@@ -64,7 +66,7 @@ window.IV_PORT_SEED = [
     status: 'active', approver: 'ผู้จัดการ',
     docs: ['ใบเปิดบัญชีเงินฝากประจำ.pdf'] },
 
-  { id: 'INV-2569-0009', investDate: '2026-04-09', assetTypeCode: 'SOEB', securityName: 'พันธบัตร กฟผ. EGAT296A',
+  { id: 'INV-2569-0009', investDate: '2026-04-09', assetTypeCode: 'SOEBOND', securityName: 'พันธบัตร กฟผ. EGAT296A',
     securityCode: 'EGAT296A', issuerCode: 'EGAT', rating: 'AAA (tris)',
     faceValue: 25*_M, buyPrice: 100.20, units: 25000, investAmount: 25.05*_M, currentValue: 25.31*_M,
     couponRate: 3.48, yieldRate: 3.42, couponFreq: 'ราย 6 เดือน',
@@ -73,7 +75,7 @@ window.IV_PORT_SEED = [
     status: 'active', approver: 'คณะกรรมการดำเนินการ ชุดที่ 48',
     docs: ['สัญญาซื้อขาย.pdf'] },
 
-  { id: 'INV-2569-0008', investDate: '2026-03-30', assetTypeCode: 'FUND', securityName: 'กองทุนตราสารหนี้ KFAFIX-A',
+  { id: 'INV-2569-0008', investDate: '2026-03-30', assetTypeCode: 'MUTUALFUND', securityName: 'กองทุนตราสารหนี้ KFAFIX-A',
     securityCode: 'KFAFIX-A', issuerCode: 'KBANK', rating: '—',
     faceValue: 0, buyPrice: 12.4821, units: 1602450, investAmount: 20*_M, currentValue: 20.46*_M,
     couponRate: 0, yieldRate: 2.96, couponFreq: 'ครบกำหนดครั้งเดียว',
@@ -91,7 +93,7 @@ window.IV_PORT_SEED = [
     status: 'active', approver: 'คณะกรรมการดำเนินการ ชุดที่ 48',
     docs: ['ใบยืนยันการซื้อหลักทรัพย์.pdf'] },
 
-  { id: 'INV-2569-0006', investDate: '2026-02-26', assetTypeCode: 'DEBT', securityName: 'หุ้นกู้ ปูนซิเมนต์ไทย SCC284A',
+  { id: 'INV-2569-0006', investDate: '2026-02-26', assetTypeCode: 'DEBENTURE', securityName: 'หุ้นกู้ ปูนซิเมนต์ไทย SCC284A',
     securityCode: 'SCC284A', issuerCode: 'SCC', rating: 'A+ (tris)',
     faceValue: 20*_M, buyPrice: 99.95, units: 20000, investAmount: 19.99*_M, currentValue: 20.12*_M,
     couponRate: 3.85, yieldRate: 3.88, couponFreq: 'ราย 6 เดือน',
@@ -100,7 +102,7 @@ window.IV_PORT_SEED = [
     status: 'active', approver: 'คณะกรรมการดำเนินการ ชุดที่ 48',
     docs: ['หนังสือชี้ชวน.pdf', 'ใบยืนยันการซื้อ.pdf'] },
 
-  { id: 'INV-2569-0005', investDate: '2026-01-20', assetTypeCode: 'GOVB', securityName: 'พันธบัตรออมทรัพย์ SB266A',
+  { id: 'INV-2569-0005', investDate: '2026-01-20', assetTypeCode: 'GOVBOND', securityName: 'พันธบัตรออมทรัพย์ SB266A',
     securityCode: 'SB266A', issuerCode: 'MOF', rating: 'AAA (รัฐบาล)',
     faceValue: 35*_M, buyPrice: 100, units: 35000, investAmount: 35*_M, currentValue: 35.28*_M,
     couponRate: 3.00, yieldRate: 3.00, couponFreq: 'ราย 6 เดือน',
@@ -109,7 +111,7 @@ window.IV_PORT_SEED = [
     status: 'active', approver: 'คณะกรรมการดำเนินการ ชุดที่ 48',
     docs: ['ใบยืนยันการซื้อ.pdf'] },
 
-  { id: 'INV-2569-0004', investDate: '2025-12-15', assetTypeCode: 'FIXD', securityName: 'เงินฝากประจำ 6 เดือน ธ.ก.ส.',
+  { id: 'INV-2569-0004', investDate: '2025-12-15', assetTypeCode: 'DEPOSITBANK', securityName: 'เงินฝากประจำ 6 เดือน ธ.ก.ส.',
     securityCode: 'FD-BAAC-6M', issuerCode: 'BAAC', rating: 'AAA (รัฐบาล)',
     faceValue: 30*_M, buyPrice: 100, units: 0, investAmount: 30*_M, currentValue: 30*_M,
     couponRate: 1.85, yieldRate: 1.85, couponFreq: 'ครบกำหนดครั้งเดียว',
@@ -118,7 +120,7 @@ window.IV_PORT_SEED = [
     status: 'active', approver: 'ผู้จัดการ',
     docs: ['ใบเปิดบัญชีเงินฝากประจำ.pdf'] },
 
-  { id: 'INV-2569-0003', investDate: '2025-11-28', assetTypeCode: 'BE', securityName: 'ตั๋วแลกเงิน ธ.กรุงไทย BE-KTB-118',
+  { id: 'INV-2569-0003', investDate: '2025-11-28', assetTypeCode: 'BILLBANK', securityName: 'ตั๋วแลกเงิน ธ.กรุงไทย BE-KTB-118',
     securityCode: 'BE-KTB-118', issuerCode: 'KTB', rating: 'AA+ (tris)',
     faceValue: 20*_M, buyPrice: 98.60, units: 20000, investAmount: 19.72*_M, currentValue: 19.94*_M,
     couponRate: 2.80, yieldRate: 2.84, couponFreq: 'ครบกำหนดครั้งเดียว',
@@ -127,7 +129,7 @@ window.IV_PORT_SEED = [
     status: 'matured', approver: 'ผู้จัดการ',
     docs: ['ตั๋วแลกเงิน.pdf'] },
 
-  { id: 'INV-2568-0148', investDate: '2025-09-10', assetTypeCode: 'DEBT', securityName: 'หุ้นกู้ ซีพี ออลล์ CPALL285A',
+  { id: 'INV-2568-0148', investDate: '2025-09-10', assetTypeCode: 'DEBENTURE', securityName: 'หุ้นกู้ ซีพี ออลล์ CPALL285A',
     securityCode: 'CPALL285A', issuerCode: 'CPALL', rating: 'A (tris)',
     faceValue: 15*_M, buyPrice: 100, units: 15000, investAmount: 15*_M, currentValue: 0,
     couponRate: 3.95, yieldRate: 3.95, couponFreq: 'ราย 6 เดือน',
@@ -136,7 +138,7 @@ window.IV_PORT_SEED = [
     status: 'sold', approver: 'คณะกรรมการดำเนินการ ชุดที่ 47',
     docs: ['หนังสือชี้ชวน.pdf'] },
 
-  { id: 'INV-2569-0013', investDate: '2026-06-08', assetTypeCode: 'SOEB', securityName: 'พันธบัตร กฟภ. PEA300A',
+  { id: 'INV-2569-0013', investDate: '2026-06-08', assetTypeCode: 'SOEBOND', securityName: 'พันธบัตร กฟภ. PEA300A',
     securityCode: 'PEA300A', issuerCode: 'EGAT', rating: 'AAA (tris)',
     faceValue: 30*_M, buyPrice: 100, units: 30000, investAmount: 30*_M, currentValue: 30*_M,
     couponRate: 3.55, yieldRate: 3.55, couponFreq: 'ราย 6 เดือน',
@@ -145,7 +147,7 @@ window.IV_PORT_SEED = [
     status: 'pending', approver: '',
     docs: ['ใบขออนุมัติการลงทุน.pdf'] },
 
-  { id: 'INV-2569-0014', investDate: '2026-06-11', assetTypeCode: 'FUND', securityName: 'กองทุน TISCO Fixed Income TISCOFIX',
+  { id: 'INV-2569-0014', investDate: '2026-06-11', assetTypeCode: 'MUTUALFUND', securityName: 'กองทุน TISCO Fixed Income TISCOFIX',
     securityCode: 'TISCOFIX', issuerCode: 'KBANK', rating: '—',
     faceValue: 0, buyPrice: 10.2140, units: 1468000, investAmount: 15*_M, currentValue: 15*_M,
     couponRate: 0, yieldRate: 2.78, couponFreq: 'ครบกำหนดครั้งเดียว',
@@ -163,7 +165,7 @@ window.IV_PORT_SEED = [
     status: 'active', approver: 'คณะกรรมการดำเนินการ ชุดที่ 48',
     docs: ['ใบยืนยันการประมูลตั๋วเงินคลัง.pdf'] },
 
-  { id: 'INV-2569-0016', investDate: '2026-04-30', assetTypeCode: 'PFND', securityName: 'กองทุนส่วนบุคคล สอ.กสท. (KTAM Mandate)',
+  { id: 'INV-2569-0016', investDate: '2026-04-30', assetTypeCode: 'PRIVATEFUND', securityName: 'กองทุนส่วนบุคคล สอ.กสท. (KTAM Mandate)',
     securityCode: 'PVTF-KTAM-01', issuerCode: 'KBANK', rating: '—',
     faceValue: 0, buyPrice: 10.5000, units: 2000000, investAmount: 21*_M, currentValue: 21.46*_M,
     couponRate: 0, yieldRate: 3.24, couponFreq: 'ครบกำหนดครั้งเดียว',
@@ -262,8 +264,23 @@ window.IV_CASH_PLAN = [
 ];
 
 // ─── Helpers — lookup + load/save ────────────────────────────────────
-window.ivAssetType = (code) => (window.IV_ASSET_TYPE_SEED || []).find(t => t.code === code) || null;
-window.ivIssuer = (code) => (window.IV_ISSUER_SEED || []).find(i => i.code === code) || null;
+// ─── ค่าคงที่ที่บันทึกจากหน้า "ค่าคงที่" (localStorage) → ถ้าไม่มีใช้ค่าเริ่มต้น ───
+//  รายการที่บันทึกไว้เดิมและยังไม่มีรูปแบบรายละเอียด (detailType) ให้ใช้ค่าจากชุดตั้งต้นของรหัสเดียวกัน · ไม่มี = BASIC (รอบ 7 · FND-4905)
+window.ivAssetTypes = () => {
+  const seed = window.IV_ASSET_TYPE_SEED || [];
+  const fix = (l) => (l || []).map(t0 => {
+    const t = t0.detailType ? t0 : { ...t0, detailType: (seed.find(x => x.code === t0.code) || {}).detailType || 'BASIC' };
+    // รอบ 10 (CHG-121): ข้อมูลที่บันทึกไว้เดิมยังไม่มีช่อง "รองรับทยอยคืนเงินต้น" → ใช้ค่าตั้งต้นของรหัสเดียวกัน (ไม่มี = ไม่รองรับ)
+    return typeof t.principalInstallment === 'boolean' ? t : { ...t, principalInstallment: !!(seed.find(x => x.code === t.code) || {}).principalInstallment };
+  });
+  try { const s = localStorage.getItem('invest_asset_types'); if (s) return fix(JSON.parse(s)); } catch (e) {}
+  return seed;
+};
+window.ivIssuers = () => { try { const s = localStorage.getItem('invest_issuers'); if (s) return JSON.parse(s); } catch (e) {} return window.IV_ISSUER_SEED || []; };
+window.ivFundTags = () => { if (window.ivFundTagLoad) return window.ivFundTagLoad(); try { const s = localStorage.getItem('invest_fund_tags'); if (s) return JSON.parse(s); } catch (e) {} return window.IV_FUND_TAG_SEED || window.IV_FUND_TAGS || []; };
+window.ivAssetType = (code) => window.ivAssetTypes().find(t => t.code === code) || (window.IV_ASSET_TYPE_SEED || []).find(t => t.code === code) || null;
+window.ivIssuer = (code) => window.ivIssuers().find(i => i.code === code) || (window.IV_ISSUER_SEED || []).find(i => i.code === code) || null;
+window.ivFundTag = (tag) => window.ivFundTags().find(f => f.tag === tag || f.code === tag) ||(window.IV_FUND_TAGS || []).find(f => f.tag === tag) || null;
 window.ivPortById = (id) => (window.ivLoadPort()).find(p => p.id === id) || (window.IV_PORT_SEED.find(p => p.id === id) || null);
 
 window.ivLoadPort = function () {
@@ -292,3 +309,9 @@ window.ivNextInvNo = function (list) {
   const next = (nums.length ? Math.max(...nums) : 0) + 1;
   return `INV-${yr}-${String(next).padStart(4, '0')}`;
 };
+
+// ผู้รับมอบอำนาจอนุมัติการลงทุน (ข้อมูลตัวอย่าง — ค่าจริงตั้งในเมนูผู้มีอำนาจอนุมัติ)
+window.IV_APPROVAL_AUTHORITIES = [
+  { code: 'AU-MGR', name: 'ผู้จัดการ' },
+  { code: 'AU-DMF', name: 'รองผู้จัดการฝ่ายการเงิน' },
+];

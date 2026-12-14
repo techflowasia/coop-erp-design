@@ -4,6 +4,7 @@
 //  เหมือนหน้าจอรายละเอียดสมาชิก — override ของ ClaimEligibilityPage (155)
 // ════════════════════════════════════════════════════════════════════
 
+
 function ClaimEligibilityPage({ onToast }) {
   const [selCode, setSelCode]   = useState(null);
   const [selPolId, setSelPolId] = useState(null);
@@ -48,20 +49,23 @@ function ClaimEligibilityPage({ onToast }) {
         </button>
       </div>
 
-      {/* ── แถบค้นหาสมาชิก (แสดงตลอด) ── */}
-      <div className="reg-member-search" style={{ marginBottom: 16 }}>
-        <MemberSearchField member={member}
-                           onPick={pickMember}
-                           source={window.CL_MEMBERS}
-                           title="ค้นหาสมาชิก" changeLabel="เปลี่ยนสมาชิก"
-                           placeholder="คลิกเพื่อค้นหาเลขสมาชิก…" />
+      {/* ── การ์ดค้นหาสมาชิก (แสดงตลอด) ── */}
+      <div className="search-card" style={{ marginBottom: 16 }}>
+        <label style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>เลขสมาชิก</label>
+        <div className="reg-member-search">
+          <MemberSearchField member={member}
+                             onPick={pickMember}
+                             source={window.CL_MEMBERS}
+                             title="ค้นหาสมาชิก" changeLabel="เปลี่ยนสมาชิก"
+                             placeholder="เลขสมาชิก…" />
+        </div>
       </div>
 
       {/* ── ข้อมูลสมาชิก ── */}
       <div className="search-card" style={{ marginBottom: 16 }}>
         <div className="section-head" style={{ marginBottom: 12 }}>
           <span className="head-bar" /><h3>ข้อมูลสมาชิก</h3>
-          <span className="spacer" />
+          <span className="spacer" style={{ flex: 1 }} />
           {member
             ? <span className={"pill " + (member.deathStatus === 'deceased' ? 'bad' : 'ok')}>
                 {member.deathStatus === 'deceased' ? 'เสียชีวิตแล้ว' : 'ยังไม่เสียชีวิต'}
@@ -90,7 +94,7 @@ function ClaimEligibilityPage({ onToast }) {
       <div className="search-card" style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}>
         <div className="section-head cl-card-head">
           <span className="head-bar" /><h3>ข้อมูลโครงการประกันที่เข้าร่วม</h3>
-          <span className="spacer" />
+          <span className="spacer" style={{ flex: 1 }} />
           <span className="muted" style={{ fontSize: 11.5 }}>{policies.length} โครงการ</span>
         </div>
         {!policies.length ? (
@@ -166,7 +170,7 @@ function ClaimEligibilityPage({ onToast }) {
       <div className="search-card" style={{ marginBottom: 16 }}>
         <div className="section-head" style={{ marginBottom: 12 }}>
           <span className="head-bar" /><h3>ผลการตรวจสอบสิทธิ์อัตโนมัติ</h3>
-          <span className="spacer" />
+          <span className="spacer" style={{ flex: 1 }} />
           {!checked && (
             <button className="btn primary sm" disabled={!member} onClick={doCheck}>
               <Icon name="check" size={13} /> ตรวจสอบสิทธิ์
@@ -222,7 +226,7 @@ function ClaimEligibilityPage({ onToast }) {
       <div className="search-card" style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}>
         <div className="section-head cl-card-head">
           <span className="head-bar" /><h3>ตรวจสอบเอกสารประกอบ</h3>
-          <span className="spacer" />
+          <span className="spacer" style={{ flex: 1 }} />
           <button className="btn text sm" disabled={!member} onClick={() => notImpl('แนบเอกสาร')}>
             <Icon name="attach" size={13} /> แนบเอกสาร
           </button>
@@ -271,7 +275,7 @@ function ClaimEligibilityPage({ onToast }) {
       <div className="search-card" style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}>
         <div className="section-head cl-card-head">
           <span className="head-bar" /><h3>ประวัติการขอสินไหม</h3>
-          <span className="spacer" />
+          <span className="spacer" style={{ flex: 1 }} />
           <span className="muted" style={{ fontSize: 11.5 }}>{claims.length} รายการ</span>
         </div>
         {!claims.length ? (

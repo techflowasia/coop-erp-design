@@ -120,7 +120,7 @@ function DepProcOpenPageInner({ onToast }) {
                    onChange={(e) => { const iso = dpoIso(e.target.value); setProcDate(iso || procDate); setPosted(false); }} />
           </DatFieldLite>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn primary" onClick={pull}><Icon name="download" /> ดึงข้อมูล</button>
+            <button className="btn" style={{ height: 32 }} onClick={pull}><Icon name="download" /> ดึงข้อมูล</button>
           </div>
         </div>
       </div>

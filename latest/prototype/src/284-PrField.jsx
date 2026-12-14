@@ -47,7 +47,7 @@ function PrAdvancePickModal({ items, onPick, onClose }) {
   return (
     <>
       <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card gc-modal" role="dialog">
+      <div className="modal-card list-modal gc-modal" role="dialog">
         <div className="modal-head">
           <div className="gc-modal-ico"><Icon name="search" size={18} /></div>
           <h2>เลือกรายการยืมเงินทดรองที่รอส่งใช้</h2>
@@ -69,12 +69,11 @@ function PrAdvancePickModal({ items, onPick, onClose }) {
                   <th>วัตถุประสงค์</th>
                   <th className="center">ครบกำหนดคืน</th>
                   <th className="num">ยอดที่ยืม</th>
-                  <th className="center" />
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 ? (
-                  <tr><td colSpan="7" className="empty-state">ไม่พบรายการยืมที่รอส่งใช้ตามเงื่อนไข</td></tr>
+                  <tr><td colSpan="6" className="empty-state">ไม่พบรายการยืมที่รอส่งใช้ตามเงื่อนไข</td></tr>
                 ) : rows.map(o => {
                   const overdue = o.dueDate && o.dueDate < today;
                   return (
@@ -90,7 +89,6 @@ function PrAdvancePickModal({ items, onPick, onClose }) {
                         {fmt.date(o.dueDate)}{overdue && <div><span className="chip danger" style={{ marginTop: 2 }}>เกินกำหนด</span></div>}
                       </td>
                       <td className="num mono">{fmt.money(o.amount, 0)}</td>
-                      <td className="center"><button className="btn primary sm" onClick={(e) => { e.stopPropagation(); onPick(o); }}>เลือก</button></td>
                     </tr>
                   );
                 })}
@@ -109,9 +107,44 @@ function PrAdvancePickModal({ items, onPick, onClose }) {
 // ════════════════════════════════════════════════════════════════════
 //  ทะเบียนรายการคืนเงินทดรอง (list)
 // ════════════════════════════════════════════════════════════════════
+// ── ตัวช่วยร่วม: ช่องวันที่แบบไทย (เหมือนหน้าอื่น) · หัวหน้าติดด้านบน ──
+function PrDateField({ value, onChange, min, max }) {
+  const T = window.ThaiDateField;
+  if (T) return <T value={value || ''} onChange={onChange} min={min} max={max} />;
+  return <ErpDate value={value || ''} onChange={(v) => ((e) => onChange(e.target.value))({ target: { value: v } })} min={min} max={max} className="cfg-input" />;
+}
+const prStickyRef = (el) => {
+  // หัวหน้า (ปุ่ม) ติดด้านบนเมื่อเลื่อน — แบบเดียวกับหน้าใบสำคัญจ่าย
+  if (!el || el.__stk) return; el.__stk = true;
+  const sc = el.closest('.main') || window;
+  const bc = sc.querySelector ? sc.querySelector('.breadcrumb-bar') : null;
+  const topPx = (bc ? bc.offsetHeight : 0) - 16;
+  el.style.top = topPx + 'px';
+  const on = () => {
+    const r = el.getBoundingClientRect(), s = sc.getBoundingClientRect ? sc.getBoundingClientRect() : { top: 0 };
+    el.classList.toggle('stuck', (sc.scrollTop || 0) > 4 && Math.abs(r.top - (s.top + topPx + 16)) < 2);
+  };
+  sc.addEventListener('scroll', on, { passive: true }); on();
+};
+
+function PrStat({ label, value, sub, accent, tone }) {
+  return (
+    <div className={"summary-card" + (accent ? ' accent' : '')}>
+      <div className="label">{label}</div>
+      <div className="value" style={tone ? { color: 'var(--' + tone + ')' } : undefined}>{value}</div>
+      {sub && <div className="sub">{sub}</div>}
+    </div>
+  );
+}
+
 function PrListView({ list, pending, onCreate, onOpen }) {
   const [q, setQ] = prUseState('');
   const [statusF, setStatusF] = prUseState('all');
+  // ค่าที่พิมพ์/เลือกไว้ — มีผลเมื่อกด "ค้นหา"
+  const [qD, setQD] = prUseState('');
+  const [statusD, setStatusD] = prUseState('all');
+  const applySearch = () => { setQ(qD); setStatusF(statusD); };
+  const resetSearch = () => { setQD(''); setStatusD('all'); setQ(''); setStatusF('all'); };
 
   const rows = prUseMemo(() => {
     let r = list;
@@ -126,8 +159,6 @@ function PrListView({ list, pending, onCreate, onOpen }) {
     return [...r].sort((a, b) => b.recordDate.localeCompare(a.recordDate) || b.id.localeCompare(a.id));
   }, [list, q, statusF]);
 
-  const hasFilter = q || statusF !== 'all';
-  const clear = () => { setQ(''); setStatusF('all'); };
 
   const openCnt = list.filter(r => r.status === 'submitted' || r.status === 'approved').length;
   const refundTotal = list.filter(r => r.status !== 'cancelled').reduce((s, r) => {
@@ -148,43 +179,26 @@ function PrListView({ list, pending, onCreate, onOpen }) {
         <button className="btn primary sm" onClick={onCreate}><Icon name="plus" /> สร้างรายการคืนเงินทดรอง</button>
       </div>
 
-      <div className="search-stats" style={{ marginBottom: 14, gridTemplateColumns: 'repeat(3, 1fr)' }}>
-        <div className="stat-card">
-          <div className="stat-label">รอส่งใช้ (ยืมค้าง)</div>
-          <div className="stat-value">{fmt.int(pending)}</div>
-          <div className="stat-sub">รายการ</div>
-        </div>
-        <div className="stat-card warn">
-          <div className="stat-label">อยู่ระหว่างดำเนินการ</div>
-          <div className="stat-value">{fmt.int(openCnt)}</div>
-          <div className="stat-sub">รอตรวจ / รออนุมัติ</div>
-        </div>
-        <div className="stat-card accent">
-          <div className="stat-label">ยอดคืนสหกรณ์รวม</div>
-          <div className="stat-value">{fmt.money(refundTotal, 0)}</div>
-          <div className="stat-sub">บาท</div>
-        </div>
+      {/* การ์ดสรุป — รูปแบบเดียวกับหน้าคำนวณดอกเบี้ยค้าง */}
+      <div className="summary-row dmd-kpis" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: 14 }}>
+        <PrStat label="รอส่งใช้ (ยืมค้าง)" value={fmt.int(pending)} sub="รายการ" accent />
+        <PrStat label="อยู่ระหว่างดำเนินการ" value={fmt.int(openCnt)} sub="รอตรวจ / รออนุมัติ" tone="warning" />
+        <PrStat label="ยอดคืนสหกรณ์รวม" value={fmt.money(refundTotal, 0)} sub="บาท" tone="success" />
       </div>
 
       <div className="search-card">
-        <div className="toolbar" style={{ marginBottom: 12, gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 11 }}>เลขที่คืน / เลขที่ยืม / ผู้ขอ</span>
-            <div className="search" style={{ flex: 'none', width: 320, height: 32 }}>
-              <Icon name="search" size={14} />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="เช่น RV-2569-000040, AV-2569-…, วิรัตน์" style={{ height: 30 }} />
-            </div>
+        <div className="rcv-list-toolbar" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr) auto auto' }}>
+          <div className="dep-input" style={{ width: '100%', minWidth: 0, height: 32, boxSizing: 'border-box', background: '#fff' }}>
+            <Icon name="search" size={14} />
+            <input value={qD} onChange={(e) => setQD(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
+                   placeholder="เลขที่คืน / เลขที่ยืม / ผู้ขอ เช่น RV-2569-000040, วิรัตน์" />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="muted" style={{ fontSize: 11 }}>สถานะ</span>
-            <select className="filter-select" value={statusF} onChange={(e) => setStatusF(e.target.value)} style={{ width: 160 }}>
-              <option value="all">ทุกสถานะ</option>
-              {Object.keys(window.PR_STATUS).map(s => <option key={s} value={s}>{window.PR_STATUS[s].l}</option>)}
-            </select>
-          </div>
-          {hasFilter && <button className="btn ghost sm" onClick={clear}><Icon name="close" size={12} /> ล้างตัวกรอง</button>}
-          <span className="spacer" />
-          <span className="muted" style={{ fontSize: 12 }}>พบ <b style={{ color: 'var(--text)' }}>{rows.length}</b> รายการ</span>
+          <select className="filter-select" value={statusD} onChange={(e) => setStatusD(e.target.value)} style={{ width: '100%' }}>
+            <option value="all">ทุกสถานะ</option>
+            {Object.keys(window.PR_STATUS).map(k => <option key={k} value={k}>{window.PR_STATUS[k].l}</option>)}
+          </select>
+          <button className="btn primary rcv-tb-btn" onClick={applySearch}>ค้นหา</button>
+          <button className="btn rcv-tb-btn" onClick={resetSearch}>รีเซ็ต</button>
         </div>
 
         <div className="table-wrap"><div className="table-scroll">
@@ -199,11 +213,12 @@ function PrListView({ list, pending, onCreate, onOpen }) {
                 <th className="num">ใช้จริง</th>
                 <th className="center">ผล</th>
                 <th className="center">สถานะ</th>
+                <th className="center" style={{ width: 90 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <tr><td colSpan="8" className="empty-state">
+                <tr><td colSpan="9" className="empty-state">
                   <div style={{ marginBottom: 4 }}><Icon name="search" size={24} /></div>
                   ไม่พบรายการคืนที่ตรงกับเงื่อนไข
                 </td></tr>
@@ -226,6 +241,9 @@ function PrListView({ list, pending, onCreate, onOpen }) {
                       <span className={'chip ' + md.chip}>{md.short}{sum.mode !== 'balanced' ? ' ' + fmt.money(sum.absDiff, 0) : ''}</span>
                     </td>
                     <td className="center"><span className={'pill ' + st.pill}>{st.l}</span></td>
+                    <td className="center" onClick={(e) => e.stopPropagation()}>
+                      <button className="btn sm" onClick={() => onOpen(r)}><Icon name="eye" size={12} /> ดู</button>
+                    </td>
                   </tr>
                 );
               })}
@@ -336,17 +354,12 @@ function PrCreateForm({ list, clearable, onSubmit, onCancel }) {
     <div data-screen-label="หน้าบันทึกคืนเงินทดรอง">
       {picking && <PrAdvancePickModal items={clearable} onPick={chooseAdv} onClose={() => setPicking(false)} />}
 
-      <div className="page-actions">
-        <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>สร้างรายการคืนเงินทดรอง</h1>
-          <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-            เลือกรายการยืม · บันทึกค่าใช้จ่ายจริง · คืนเงิน/เบิกเพิ่ม · หลักฐานการใช้จ่าย
-          </div>
-        </div>
+      <div className="page-actions dep-open-sticky" ref={prStickyRef}>
+        <button className="btn sm lrq-back" data-keep-top="" style={{ marginTop: 0 }} title="กลับสู่รายการ" aria-label="กลับสู่รายการ" onClick={onCancel}><Icon name="chevLeft" /></button>
+        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>สร้างรายการคืนเงินทดรอง</h1>
         <span className="spacer" />
-        <button className="btn sm" onClick={onCancel}><Icon name="chevLeft" /> กลับทะเบียน</button>
-        <button className="btn sm" onClick={() => submit('draft')} disabled={!adv}><Icon name="edit" size={13} /> บันทึกร่าง</button>
-        <button className="btn primary sm" onClick={() => submit('submitted')} disabled={!adv}>
+        <button className="btn sm" data-keep-top="" onClick={() => submit('draft')} disabled={!adv}><Icon name="edit" size={13} /> บันทึกร่าง</button>
+        <button className="btn primary sm" data-keep-top="" onClick={() => submit('submitted')} disabled={!adv}>
           <Icon name="check" /> บันทึก & ส่งตรวจสอบ
         </button>
       </div>
@@ -366,7 +379,7 @@ function PrCreateForm({ list, clearable, onSubmit, onCancel }) {
             <input className="cfg-input mono ds-auto-field" value="Auto" readOnly />
           </PrField>
           <PrField label="วันที่ทำรายการ" required>
-            <ErpDate value={recordDate} onChange={(v) => ((e) => setRecordDate(e.target.value))({ target: { value: v } })} className="cfg-input" />
+            <PrDateField value={recordDate} onChange={(v) => setRecordDate(v)} />
           </PrField>
           <PrField label="ปีบัญชี / งวดบัญชี" hint="(อ้างวันที่ทำรายการ)">
             <input className="cfg-input mono sr-auto" value={`${fiscal.year} · งวด ${fiscal.periodLabel}`} readOnly />
@@ -401,7 +414,7 @@ function PrCreateForm({ list, clearable, onSubmit, onCancel }) {
         {adv && (
           <PrField label="วันที่ส่งใช้ / คืนเงิน" required span={2} full>
             <div className="form-grid cols-4" style={{ marginTop: 6 }}>
-              <ErpDate value={returnDate} onChange={(v) => ((e) => setReturnDate(e.target.value))({ target: { value: v } })} style={{ maxWidth: 220 }} className="cfg-input" />
+              <div style={{ maxWidth: 220 }}><PrDateField value={returnDate} onChange={(v) => setReturnDate(v)} /></div>
             </div>
           </PrField>
         )}
@@ -482,8 +495,8 @@ function PrCreateForm({ list, clearable, onSubmit, onCancel }) {
                     <td className="num mono pa-line-amt">{fmt.money(window.prLineAmount(r), 2)}</td>
                     <td><input className="cfg-input pa-cell" value={r.receiptNo} onChange={(e) => setLine(i, 'receiptNo', e.target.value)} placeholder="—" /></td>
                     <td className="center">
-                      <button className="btn ghost sm danger" style={{ padding: '0 6px' }} onClick={() => delLine(i)}
-                              disabled={lines.length === 1} title="ลบรายการ"><Icon name="close" size={13} /></button>
+                      <button className="btn sm tt-del-btn" onClick={() => delLine(i)}
+                              disabled={lines.length === 1} title="ลบรายการ" aria-label="ลบรายการ"><Icon name="trash" size={13} /></button>
                     </td>
                   </tr>
                 ))}
@@ -533,7 +546,7 @@ function PrCreateForm({ list, clearable, onSubmit, onCancel }) {
                 </div>
               </PrField>
               <PrField label={sum.mode === 'claim' ? 'วันที่รับเงิน' : 'วันที่คืนเงิน'} required>
-                <ErpDate value={settleDate} onChange={(v) => ((e) => setSettleDate(e.target.value))({ target: { value: v } })} className="cfg-input" />
+                <PrDateField value={settleDate} onChange={(v) => setSettleDate(v)} />
               </PrField>
               <PrField label="หมายเหตุการคืน/จ่าย" hint="(ถ้ามี)" span={2}>
                 <input className="cfg-input" value={settleNote} onChange={(e) => setSettleNote(e.target.value)} placeholder="ข้อมูลเพิ่มเติม" />
@@ -604,7 +617,7 @@ function PrCreateForm({ list, clearable, onSubmit, onCancel }) {
                         </select>
                       </td>
                       <td><input className="cfg-input pa-cell" value={d.docNo} onChange={(e) => setDoc(i, 'docNo', e.target.value)} placeholder="—" /></td>
-                      <td><ErpDate value={d.docDate} onChange={(v) => ((e) => setDoc(i, 'docDate', e.target.value))({ target: { value: v } })} className="cfg-input pa-cell" /></td>
+                      <td><PrDateField value={d.docDate} onChange={(v) => setDoc(i, 'docDate', v)} /></td>
                       <td>
                         <label className="pa-file">
                           <Icon name="upload" size={12} />
@@ -613,7 +626,7 @@ function PrCreateForm({ list, clearable, onSubmit, onCancel }) {
                       </td>
                       <td><input className="cfg-input pa-cell" value={d.note} onChange={(e) => setDoc(i, 'note', e.target.value)} placeholder="—" /></td>
                       <td className="center">
-                        <button className="btn ghost sm danger" style={{ padding: '0 6px' }} onClick={() => delDoc(i)} title="ลบ"><Icon name="close" size={13} /></button>
+                        <button className="btn sm tt-del-btn" onClick={() => delDoc(i)} title="ลบ" aria-label="ลบ"><Icon name="trash" size={13} /></button>
                       </td>
                     </tr>
                   ))}
@@ -638,6 +651,7 @@ function PrCreateForm({ list, clearable, onSubmit, onCancel }) {
 //  รายละเอียดการคืน (อ่านอย่างเดียว) — รูปแบบ lt-head-card
 // ════════════════════════════════════════════════════════════════════
 function PrDetailView({ rec, onBack, onApprove, onSettle, onCancel }) {
+  window.useEbHist && window.useEbHist({ doc: rec ? rec.id : '', label: rec ? rec.id + ' · ' + rec.memberName : '', t: 'ประวัติรายการคืนเงินทดรอง', ds: [[1, '11:30', 'create', '@', 'บันทึกคืนเงินทดรอง']] });
   if (!rec) return null;
   const st = window.prStatus(rec.status);
   const sum = window.prSummary(rec.lines, rec.advanceAmount);
@@ -647,18 +661,18 @@ function PrDetailView({ rec, onBack, onApprove, onSettle, onCancel }) {
 
   return (
     <div data-screen-label="หน้ารายละเอียดคืนเงินทดรอง">
-      <div className="page-actions">
-        <button className="btn ghost sm" onClick={onBack}><Icon name="chevLeft" /> กลับทะเบียน</button>
+      <div className="page-actions dep-open-sticky" ref={prStickyRef}>
+        <button className="btn sm" data-keep-top="" onClick={onBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
         <span className="spacer" />
-        <button className="btn sm" disabled><Icon name="print" /> พิมพ์</button>
+        <button className="btn sm" data-keep-top="" disabled><Icon name="print" /> พิมพ์</button>
         {rec.status === 'submitted' && (
           <>
-            <button className="btn sm danger" onClick={() => onCancel(rec)}><Icon name="close" size={13} /> ยกเลิก</button>
-            <button className="btn primary sm" onClick={() => onApprove(rec)}><Icon name="check" /> ตรวจสอบผ่าน</button>
+            <button className="btn danger sm" data-keep-top="" onClick={() => onCancel(rec)}><Icon name="close" size={13} /> ยกเลิก</button>
+            <button className="btn primary sm" data-keep-top="" onClick={() => onApprove(rec)}><Icon name="check" /> ตรวจสอบผ่าน</button>
           </>
         )}
         {rec.status === 'approved' && (
-          <button className="btn primary sm" onClick={() => onSettle(rec)}><Icon name="money" /> ปิดรายการทดรอง</button>
+          <button className="btn primary sm" data-keep-top="" onClick={() => onSettle(rec)}><Icon name="money" /> ปิดรายการทดรอง</button>
         )}
       </div>
 

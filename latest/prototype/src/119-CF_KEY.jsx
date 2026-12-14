@@ -9,7 +9,7 @@ const CF_KEY = 'coop_carry_forward_v1';
 const cfLoad = () => { try { return JSON.parse(localStorage.getItem(CF_KEY)) || null; } catch (e) { return null; } };
 const cfSave = (list) => { try { localStorage.setItem(CF_KEY, JSON.stringify(list)); } catch (e) {} };
 const cfNum = (v) => Number(String(v == null ? '' : v).replace(/,/g, '')) || 0;
-const cfToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const cfToday = () => { if (window.DaySession && window.DaySession.todayISO) return window.DaySession.todayISO(); const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 // ─── ข้อมูลตั้งต้น (seed) — ตัวอย่างยอดยกไปที่เคยตั้งไว้ ─────────────
 const CF_SEED = [
@@ -188,4 +188,11 @@ function CarryForwardPage({ onToast }) {
   );
 }
 
+// ยอดยกไปที่ใช้งาน (วันที่ล่าสุด) — ใช้เป็นยอดเงินสดกลางยกมาของหน้าควบคุมเงินสด
+window.cfActiveAmount = function () {
+  const l = cfLoad() || CF_SEED;
+  if (!l.length) return null;
+  const a = [...l].sort((x, y) => (x.date < y.date ? 1 : -1))[0];
+  return { amount: Number(a.amount) || 0, date: a.date, id: a.id };
+};
 Object.assign(window, { CarryForwardPage });

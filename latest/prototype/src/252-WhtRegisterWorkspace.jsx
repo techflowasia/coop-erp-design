@@ -81,7 +81,7 @@ function WhtRegisterWorkspace({ onToast }) {
   const grandAmount = filtered.reduce((s, e) => s + Number(e.cert.totalAmount || 0), 0);
 
   const doPrint = (pages) => {
-    setPrintPages(pages);
+    setPrintPages(window.vchCertPrepPrint ? window.vchCertPrepPrint(pages) : pages);
     setTimeout(() => window.printWhtCert(onToast), 90);
   };
 

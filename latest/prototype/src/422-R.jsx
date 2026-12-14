@@ -482,7 +482,7 @@
     const d = Number(m[3]);
     const mon = TH_MON[Number(m[2]) - 1] || '';
     const time = m[4] ? ' ' + m[4] + ':' + m[5] + ' น.' : '';
-    return 'บันทึกล่าสุด: ' + d + ' ' + mon + ' ' + y + time;
+    return 'บันทึกล่าสุด: ' + m[3] + '/' + m[2] + '/' + y + time;   // dd/mm/yyyy (พ.ศ.)
   }
 
   // ── แถวปุ่มมุมบนขวา ──
@@ -540,7 +540,7 @@
     const b = e.target && e.target.closest && e.target.closest('button[data-discard="1"]');
     if (!b || b.dataset.discardOk === '1') return;
     e.preventDefault(); e.stopPropagation();
-    if (!host) { host = document.createElement('div'); document.body.appendChild(host); root = ReactDOM.createRoot(host); }
+    if (!host) { host = document.createElement('div'); host.style.cssText = 'position:relative;z-index:2000'; document.body.appendChild(host); root = ReactDOM.createRoot(host); }
     const Modal = window.LpDiscardModal;
     if (!Modal) return;
     root.render(<Modal onKeep={close} onDiscard={() => { close(); b.dataset.discardOk = '1'; b.click(); delete b.dataset.discardOk; }} />);

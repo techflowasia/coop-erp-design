@@ -153,7 +153,7 @@ function DepInterestCalcPage({ onToast }) {
         </>
       )}
 
-      <DepIntRunTable runs={runs} title="ประวัติการคำนวณดอกเบี้ย" />
+      <DepIntRunTable runs={runs} title="ชุดคำนวณดอกเบี้ย" />
     </div>
   );
 }
@@ -170,14 +170,14 @@ function DepIntRunTable({ runs, title, onPick }) {
           <thead><tr>
             <th>เลขที่ชุด</th><th>งวด / รอบ</th><th>ประเภท</th><th className="center">วันที่คำนวณ</th>
             <th className="center">บัญชี</th><th className="right">ดอกเบี้ยสุทธิ</th><th className="center">สถานะ</th>
-            {onPick && <th className="center" style={{ width: 90 }} />}
+            {onPick && <th className="center" style={{ width: 140 }}>จัดการ</th>}
           </tr></thead>
           <tbody>
             {runs.length === 0 && <tr><td colSpan={onPick ? 8 : 7} className="center muted" style={{ padding: 24 }}>ยังไม่มีชุดคำนวณ</td></tr>}
             {runs.map(r => {
               const st = ST[r.status] || ST.calculated;
               return (
-                <tr key={r.id} className={onPick && r.status === 'calculated' ? 'clickable' : ''} onClick={() => onPick && r.status === 'calculated' && onPick(r)}>
+                <tr key={r.id}>
                   <td className="mono">{r.id}</td>
                   <td>{r.period}</td>
                   <td style={{ fontSize: 12 }}>{r.scope}</td>
@@ -185,7 +185,7 @@ function DepIntRunTable({ runs, title, onPick }) {
                   <td className="center mono">{r.accounts}</td>
                   <td className="right mono"><b>{fmt.money(r.net, 2)}</b></td>
                   <td className="center"><span className={"pill " + st.pill}>{st.l}</span></td>
-                  {onPick && <td className="center">{r.status === 'calculated' ? <button className="btn ghost sm">จ่าย <Icon name="chevRight" size={12} /></button> : <span className="muted" style={{ fontSize: 11 }}>—</span>}</td>}
+                  {onPick && <td className="center">{r.status === 'calculated' ? <button className="btn sm ex-row-btn fb-act-btn" style={{ whiteSpace: 'nowrap' }} onClick={() => onPick(r)}><Icon name="eye" size={13} /> ตรวจสอบ / จ่าย</button> : <span className="muted" style={{ fontSize: 11 }}>—</span>}</td>}
                 </tr>
               );
             })}
@@ -197,16 +197,62 @@ function DepIntRunTable({ runs, title, onPick }) {
 }
 
 // ─── 2) จ่ายดอกเบี้ย ──────────────────────────────────────────────────
+// วันที่ของชุดคำนวณ
+const depRunDays = (r) => r.selectedDays || depEnumDays(r.fromDate, r.toDate);
+// ชุดที่จ่ายแล้วซึ่งทับกับชุดนี้ (บัญชีเดียวกัน + วันที่เดียวกัน) → [{ id, days, accs }]
+function depPaidOverlap(runs, r) {
+  const myDays = new Set(depRunDays(r));
+  const myAcc = new Set((r.acctLines || []).map(l => l.accNo));
+  const out = [];
+  (runs || []).forEach(x => {
+    if (x.id === r.id || x.status !== 'posted') return;
+    const nd = depRunDays(x).filter(d => myDays.has(d)).length;
+    if (!nd) return;
+    const na = (x.acctLines || []).filter(l => myAcc.has(l.accNo)).length;
+    if (!na) return;
+    out.push({ id: x.id, days: nd, accs: na });
+  });
+  return out;
+}
+// ชุดเก่าที่รอจ่ายแต่ยังไม่ได้เก็บรายบัญชี — คำนวณครั้งเดียวแล้วเก็บไว้ในชุด (ยอดในตาราง = ยอดตอนเปิดดู = ยอดที่จ่าย)
+function depFreezeRuns(runs, accounts) {
+  let changed = false;
+  const next = (runs || []).map(r => {
+    if (r.acctLines || r.status !== 'calculated') return r;   // ชุดที่จ่ายแล้วคงตามเดิม
+    const lines = depBuildIntLines(accounts, r.fromDate, r.toDate, r.scopeCode || r.scope);
+    changed = true;
+    return { ...r, acctLines: lines, accounts: lines.length, gross: depSum(lines, 'gross'), tax: depSum(lines, 'tax'), net: depSum(lines, 'net') };
+  });
+  if (changed && window.depIntSave) window.depIntSave(next);
+  return next;
+}
+// แถบปุ่มด้านบนติดหน้าจอเมื่อเลื่อน (แบบเดียวกับหน้าอื่นของเงินฝาก)
+const depStickyRef = (el) => {
+  if (!el || el.__stk) return; el.__stk = true;
+  const sc = el.closest('.main') || window;
+  const bc = sc.querySelector ? sc.querySelector('.breadcrumb-bar') : null;
+  const topPx = (bc ? bc.offsetHeight : 0) - 16;
+  el.style.top = topPx + 'px';
+  const on = () => {
+    const r = el.getBoundingClientRect(), s = sc.getBoundingClientRect ? sc.getBoundingClientRect() : { top: 0 };
+    el.classList.toggle('stuck', (sc.scrollTop || 0) > 4 && Math.abs(r.top - (s.top + topPx + 16)) < 2);
+  };
+  sc.addEventListener('scroll', on, { passive: true }); on();
+};
+
 function DepInterestPayPage({ onToast }) {
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
   const [accounts, setAccounts] = useState(window.depTxnLoadAccounts);
   const [ledger, setLedger] = useState(window.depTxnLoadLedger);
-  const [runs, setRuns] = useState(window.depIntLoad);
+  const [runs, setRuns] = useState(() => depFreezeRuns(window.depIntLoad(), window.depTxnLoadAccounts()));
   const [openRun, setOpenRun] = useState(null);
+  const [askPay, setAskPay] = useState(null);
 
-  const linesOf = (r) => r.acctLines || depBuildIntLines(accounts, r.fromDate, r.toDate, r.scope);
+  const linesOf = (r) => r.acctLines || [];
 
   const post = (r) => {
+    setAskPay(null);
+    if (depPaidOverlap(runs, r).length) { onToast && onToast('ชุดนี้ทับกับชุดที่จ่ายแล้ว — จ่ายซ้ำไม่ได้'); return; }
     const lines = linesOf(r);
     let nextAcc = accounts.map(a => ({ ...a }));
     const newLedger = [];
@@ -226,18 +272,26 @@ function DepInterestPayPage({ onToast }) {
       summary: `จ่ายดอกเบี้ย ${lines.length} บัญชี รวมสุทธิ ${fmt.money(depSum(lines, 'net'), 2)} บาท เข้าบัญชีเงินฝาก`,
       changes: [{ field: 'สถานะ', before: 'คำนวณแล้ว', after: 'จ่ายแล้ว' }] });
     setOpenRun(null);
-    onToast && onToast(`จ่ายดอกเบี้ยชุด ${r.id} เข้าบัญชีเงินฝาก ${lines.length} บัญชีเรียบร้อย`);
+    if (window.depSuccess) window.depSuccess({ title: 'จ่ายดอกเบี้ยเรียบร้อยแล้ว', desc: `จ่ายดอกเบี้ยชุด ${r.id} เข้าบัญชีเงินฝาก ${lines.length} บัญชี · สุทธิ ${fmt.money(depSum(lines, 'net'), 2)} บาท` });
+    else onToast && onToast(`จ่ายดอกเบี้ยชุด ${r.id} เข้าบัญชีเงินฝาก ${lines.length} บัญชีเรียบร้อย`);
   };
 
   if (openRun) {
     const lines = linesOf(openRun);
+    const ov = depPaidOverlap(runs, openRun);
     return (
       <div data-screen-label="หน้ารายละเอียดจ่ายดอกเบี้ย">
-        <div className="page-actions">
-          <button className="btn ghost sm" onClick={() => setOpenRun(null)}><Icon name="chevLeft" /> กลับสู่รายการชุดคำนวณ</button>
+        <div className="page-actions dep-open-sticky" ref={depStickyRef}>
+          <button className="btn sm" data-keep-top="" onClick={() => setOpenRun(null)}><Icon name="chevLeft" /> กลับสู่รายการ</button>
           <span className="spacer" />
-          <button className="btn primary sm" onClick={() => post(openRun)}><Icon name="wallet" /> จ่ายดอกเบี้ยเข้าบัญชี ({lines.length})</button>
+          <button className="btn primary sm" data-keep-top="" disabled={ov.length > 0 || lines.length === 0} onClick={() => setAskPay(openRun)}><Icon name="wallet" /> จ่ายดอกเบี้ยเข้าบัญชี ({lines.length})</button>
         </div>
+        {ov.length > 0 && (
+          <div className="dat-warn" style={{ marginBottom: 12, background: 'var(--danger-50)', borderColor: 'color-mix(in srgb, var(--danger) 28%, transparent)', color: 'var(--danger)' }}>
+            <Icon name="info" size={14} />
+            <span>ชุดนี้ทับกับชุดที่จ่ายแล้ว — {ov.map(o => `${o.id} (${o.days} วัน · ${o.accs} บัญชี)`).join(', ')} · <b>จ่ายไม่ได้</b> เพื่อไม่ให้จ่ายดอกเบี้ยซ้ำ</span>
+          </div>
+        )}
         <div className="search-card lt-head-card">
           <div className="lt-head-main">
             <div className="lt-head-ico"><Icon name="money" size={20} /></div>
@@ -271,6 +325,12 @@ function DepInterestPayPage({ onToast }) {
             </table>
           </div>
         </div>
+        {askPay && window.DepConfirmModal && (
+          <window.DepConfirmModal title="ยืนยันจ่ายดอกเบี้ยเข้าบัญชี"
+            lines={[['ชุดคำนวณ', askPay.id], ['งวด / รอบ', askPay.period], ['ประเภท', askPay.scope], ['จำนวนบัญชี', lines.length + ' บัญชี'],
+              ['ภาษีหัก ณ ที่จ่าย', fmt.money(depSum(lines, 'tax'), 2) + ' บาท'], ['ดอกเบี้ยสุทธิ (เข้าบัญชี)', fmt.money(depSum(lines, 'net'), 2) + ' บาท']]}
+            okLabel="ยืนยันจ่าย" onOk={() => post(askPay)} onClose={() => setAskPay(null)} />
+        )}
       </div>
     );
   }
@@ -278,7 +338,7 @@ function DepInterestPayPage({ onToast }) {
   const waiting = runs.filter(r => r.status === 'calculated');
   return (
     <div data-screen-label="หน้าจ่ายดอกเบี้ย">
-      <div className="page-actions">
+      <div className="page-actions dep-open-sticky" ref={depStickyRef}>
         <div>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>จ่ายดอกเบี้ยเงินฝาก</h1>
           <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>เลือกชุดที่คำนวณแล้วเพื่อจ่ายดอกเบี้ยสุทธิเข้าบัญชีเงินฝากสมาชิก พร้อมบันทึกรายการอัตโนมัติ</div>
@@ -444,64 +504,135 @@ function depRunOverlap(runs, scope, days) {
   return hits;
 }
 
+// ยอดคงเหลือ ณ สิ้นวัน d — ย้อนจากยอดปัจจุบันด้วยรายการเคลื่อนไหวหลังวัน d (seed + ledger)
+//  ก่อนวันเปิดบัญชี = 0
+function depBalanceAsOf(a, d, moves) {
+  if (a.openDate && d < a.openDate) return 0;
+  let bal = Number(a.balance) || 0;
+  (moves || []).forEach(m => { if (m.date > d) bal -= (m.dc === '−' ? -1 : 1) * (Number(m.amount) || 0); });
+  return Math.max(0, Math.round(bal * 100) / 100);
+}
+// วันถัดจากวันสุดท้ายที่คำนวณดอกเบี้ยค้างไปแล้ว (ตามประเภท) — ใช้เป็นวันที่เริ่มต้น
+function depNextAccrualStart(runs, scope) {
+  const today = window.DEP_OPS_TODAY || new Date().toISOString().slice(0, 10);
+  let last = '';
+  (runs || []).forEach(r => {
+    if (!r.mode) return;   // เฉพาะชุดคำนวณดอกเบี้ยค้าง (เมนูนี้) — ไม่รวมชุดคำนวณดอกเบี้ยจ่ายตามงวด
+    const rs = r.scopeCode || r.scope;
+    if (!(scope === 'ทุกประเภท' || rs === 'ทุกประเภท' || rs === scope)) return;
+    const rd = r.selectedDays || depEnumDays(r.fromDate, r.toDate);
+    rd.forEach(d => { if (d > last) last = d; });
+  });
+  if (!last) return today.slice(0, 8) + '01';
+  const [y, m, dd] = last.split('-').map(Number);
+  const nx = depFmtISO(new Date(y, m - 1, dd + 1));
+  return nx > today ? today : nx;
+}
+// วันที่ที่คำนวณดอกเบี้ยค้างไปแล้ว (ประเภททับกัน) → { iso: runId }
+function depDoneDays(runs, scope) {
+  const out = {};
+  (runs || []).forEach(r => {
+    if (!r.mode) return;   // เฉพาะชุดคำนวณดอกเบี้ยค้าง (เมนูนี้)
+    const rs = r.scopeCode || r.scope;
+    if (!(scope === 'ทุกประเภท' || rs === 'ทุกประเภท' || rs === scope || r.scope === depScopeLabel(scope))) return;
+    (r.selectedDays || depEnumDays(r.fromDate, r.toDate)).forEach(d => { if (!out[d]) out[d] = r.id; });
+  });
+  return out;
+}
+
 function DepInterestAccruedCalcPage({ onToast, initialMode }) {
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
   const [accounts] = useState(window.depTxnLoadAccounts);
   const [runs, setRuns] = useState(window.depIntLoad);
   const [scope, setScope] = useState('ทุกประเภท');
   const [mode, setMode] = useState(initialMode === 'period' ? 'period' : 'daily');   // daily | period
-  const [fromDate, setFromDate] = useState('2026-06-01');
+  const [fromDate, setFromDate] = useState(() => depNextAccrualStart(window.depIntLoad ? window.depIntLoad() : [], 'ทุกประเภท'));
   const [toDate, setToDate] = useState(window.DEP_OPS_TODAY);
   const periodOpts = useMemo(() => depPeriodOptions(scope), [scope]);
   const [periodKey, setPeriodKey] = useState('');
   const period = periodOpts.find(p => p.key === periodKey) || periodOpts[0];
   const [expanded, setExpanded] = useState(null);
+  const [askSave, setAskSave] = useState(false);
 
   const rFrom = mode === 'period' && period ? period.from : fromDate;
   const rTo = mode === 'period' && period ? period.to : toDate;
-
-  // บัญชีที่มีรายการค้างจ่ายดอกเบี้ย (ใช้งานอยู่ + มียอด + มีอัตรา)
-  const dailyLines = useMemo(
-    () => depScopeFilter(accounts, scope).map(a => depDailyLine(a, rTo)).filter(l => l.balance > 0 && l.rate > 0),
-    [accounts, scope, rTo]
-  );
-  const perDay = useMemo(() => ({
-    n: dailyLines.length,
-    gross: depSum(dailyLines, 'dGross'),
-    tax: depSum(dailyLines, 'dTax'),
-    net: depSum(dailyLines, 'dNet'),
-  }), [dailyLines]);
-
   const days = useMemo(() => depEnumDays(rFrom, rTo), [rFrom, rTo]);
-  const [selected, setSelected] = useState(() => new Set());
-  // ตั้งค่าเริ่มต้น/รีเซ็ตให้เลือกทุกวันเมื่อช่วงวันเปลี่ยน
-  useEffect(() => { setSelected(new Set(days)); setExpanded(null); }, [rFrom, rTo, mode]);
 
-  const toggleDay = (iso) => setSelected(s => { const n = new Set(s); n.has(iso) ? n.delete(iso) : n.add(iso); return n; });
-  const allOn = days.length > 0 && days.every(d => selected.has(d));
-  const setAll = () => setSelected(allOn ? new Set() : new Set(days));
-  const weekdayDays = days.filter(d => { const [y, m, dd] = d.split('-').map(Number); const w = new Date(y, m - 1, dd).getDay(); return w !== 0 && w !== 6; });
-  const monthEndDays = days.filter(d => { const [y, m, dd] = d.split('-').map(Number); return dd === new Date(y, m, 0).getDate(); });
+  // ── ผลคำนวณ (กดปุ่ม “ดึงข้อมูล”) — เปลี่ยนเงื่อนไขแล้วต้องกดดึงข้อมูลใหม่ ──
+  //  ดอกเบี้ยรายวันของแต่ละบัญชีใช้ยอดคงเหลือ ณ สิ้นวันนั้น (ย้อนจากรายการเคลื่อนไหว)
+  const [calc, setCalc] = useState(null);
+  const condKey = [scope, mode, rFrom, rTo].join('|');
+  useEffect(() => { setCalc(null); setExpanded(null); }, [condKey]);
+  const doneDays = useMemo(() => depDoneDays(runs, scope), [runs, scope]);
+  const [selected, setSelected] = useState(() => new Set());
+
+  const runCalc = () => {
+    if (!days.length) { onToast && onToast('ช่วงวันที่ไม่ถูกต้อง'); return; }
+    const ledger = window.depTxnLoadLedger ? window.depTxnLoadLedger() : [];
+    const accs = depScopeFilter(accounts, scope);
+    const lines = [];
+    accs.forEach(a => {
+      const r = depIntRuleOf(a, rTo);
+      if (!(r.rate > 0)) return;
+      const moves = window.dpcMoves ? window.dpcMoves(a.accNo, ledger) : [];
+      const perDay = {};
+      let any = false;
+      days.forEach(d => {
+        const bal = depBalanceAsOf(a, d, moves);
+        const g = bal * (r.rate / 100) / r.dayBase;
+        perDay[d] = { bal, g, t: g * r.taxRate };
+        if (bal > 0) any = true;
+      });
+      if (any) lines.push({ accNo: a.accNo, member: a.member, name: a.name, type: a.type, typeCode: a.typeCode,
+        balance: Number(a.balance) || 0, rate: r.rate, taxRate: r.taxRate, dayBase: r.dayBase, perDay });
+    });
+    const dayTot = {};
+    days.forEach(d => {
+      let n = 0, g = 0, t = 0;
+      lines.forEach(l => { const x = l.perDay[d]; if (x.bal > 0) { n++; g += x.g; t += x.t; } });
+      dayTot[d] = { n, gross: g, tax: t, net: g - t };
+    });
+    setCalc({ key: condKey, lines, dayTot, at: new Date().toISOString() });
+    // เลือกทุกวันที่ยังไม่เคยคำนวณ (วันที่คำนวณแล้วเลือกไม่ได้ — กันคิดดอกเบี้ยซ้ำ)
+    setSelected(new Set(days.filter(d => !doneDays[d])));
+    setExpanded(null);
+    const skip = days.filter(d => doneDays[d]).length;
+    onToast && onToast(`คำนวณดอกเบี้ยค้าง ${lines.length} บัญชี · ${days.length} วัน` + (skip ? ` (คำนวณไปแล้ว ${skip} วัน — ไม่นำมาคิดซ้ำ)` : ''));
+  };
+
+  const ready = !!calc && calc.key === condKey;
+  const free = days.filter(d => !doneDays[d]);
+  const toggleDay = (iso) => { if (doneDays[iso]) return; setSelected(s => { const n = new Set(s); n.has(iso) ? n.delete(iso) : n.add(iso); return n; }); };
+  const allOn = free.length > 0 && free.every(d => selected.has(d));
+  const setAll = () => setSelected(allOn ? new Set() : new Set(free));
+  const weekdayDays = free.filter(d => { const [y, m, dd] = d.split('-').map(Number); const w = new Date(y, m - 1, dd).getDay(); return w !== 0 && w !== 6; });
+  const monthEndDays = free.filter(d => { const [y, m, dd] = d.split('-').map(Number); return dd === new Date(y, m, 0).getDate(); });
   const sameSet = (arr) => arr.length > 0 && arr.length === selected.size && arr.every(d => selected.has(d));
   const dayMode = selected.size === 0 ? 'custom' : allOn ? 'all' : sameSet(weekdayDays) ? 'weekday' : sameSet(monthEndDays) ? 'monthend' : 'custom';
   const pickDayMode = (m) => {
-    if (m === 'all') setSelected(new Set(days));
+    if (m === 'all') setSelected(new Set(free));
     else if (m === 'weekday') setSelected(new Set(weekdayDays));
     else if (m === 'monthend') setSelected(new Set(monthEndDays));
   };
 
-  const selDays = mode === 'period' ? days : days.filter(d => selected.has(d));
+  // ตามงวด: ใช้ทุกวันในงวด — ถ้ามีวันที่คำนวณแล้ว บันทึกไม่ได้
+  const selDays = !ready ? [] : mode === 'period' ? days : days.filter(d => selected.has(d) && !doneDays[d]);
   const nSel = selDays.length;
-  const acctLines = dailyLines.map(l => ({
-    accNo: l.accNo, member: l.member, name: l.name, type: l.type, typeCode: l.typeCode,
-    balance: l.balance, rate: l.rate, days: nSel, taxRate: l.taxRate,
-    gross: l.dGross * nSel, tax: l.dTax * nSel, net: l.dNet * nSel,
-  }));
+  const overlapIds = mode === 'period' ? [...new Set(days.filter(d => doneDays[d]).map(d => doneDays[d]))] : [];
+  const overlapN = mode === 'period' ? days.filter(d => doneDays[d]).length : 0;
+  const lines = ready ? calc.lines : [];
+  const acctLines = lines.map(l => {
+    let g = 0, t = 0;
+    selDays.forEach(d => { const x = l.perDay[d]; g += x.g; t += x.t; });
+    return { accNo: l.accNo, member: l.member, name: l.name, type: l.type, typeCode: l.typeCode,
+      balance: l.balance, rate: l.rate, days: nSel, taxRate: l.taxRate, gross: g, tax: t, net: g - t };
+  });
   const totGross = depSum(acctLines, 'gross'), totTax = depSum(acctLines, 'tax'), totNet = depSum(acctLines, 'net');
-  const overlap = useMemo(() => depRunOverlap(runs, scope, selDays), [runs, scope, selDays.join(',')]);
+  const canSave = ready && nSel > 0 && acctLines.length > 0 && overlapN === 0;
 
   const save = () => {
-    if (nSel === 0) { onToast && onToast('กรุณาเลือกวันที่ต้องการคำนวณอย่างน้อย 1 วัน'); return; }
+    setAskSave(false);
+    if (!canSave) return;
     const be = Number(String(window.DEP_OPS_TODAY || '').slice(0, 4)) + 543 || 2569;
     const pre = 'INT-' + be + '-';
     const n = runs.filter(r => String(r.id).startsWith(pre)).reduce((m, r) => Math.max(m, parseInt(String(r.id).slice(pre.length), 10) || 0), 0) + 1;
@@ -510,12 +641,15 @@ function DepInterestAccruedCalcPage({ onToast, initialMode }) {
       scope: depScopeLabel(scope), scopeCode: scope, mode,
       calcDate: window.DEP_OPS_TODAY, fromDate: selDays[0], toDate: selDays[selDays.length - 1],
       accounts: acctLines.length, gross: totGross, tax: totTax, net: totNet,
-      status: 'calculated', postDate: '', by: window.DEP_OPS_USER, acctLines, selectedDays: selDays };
+      status: 'calculated', postDate: '', by: window.depOpsUser ? window.depOpsUser() : window.DEP_OPS_USER, acctLines, selectedDays: selDays };
     const next = [rec, ...runs]; setRuns(next); window.depIntSave(next);
     audit.log({ action: 'create', module: 'เงินฝาก — คำนวณดอกเบี้ยค้าง', target: rec.id,
       summary: `คำนวณดอกเบี้ยค้าง ${rec.period} · ${acctLines.length} บัญชี · ${nSel} วัน รวมสุทธิ ${fmt.money(rec.net, 2)} บาท`,
       changes: [{ field: 'ดอกเบี้ยค้างสุทธิ', before: '—', after: fmt.money(rec.net, 2) }] });
-    onToast && onToast(`บันทึกชุดคำนวณ ${rec.id} (${rec.period}) — รอจ่ายที่เมนู “จ่ายดอกเบี้ย”`);
+    setCalc(null);
+    const ns = depNextAccrualStart(next, scope); if (mode === 'daily' && ns <= (window.DEP_OPS_TODAY || ns)) setFromDate(ns);
+    if (window.depSuccess) window.depSuccess({ title: 'บันทึกชุดคำนวณเรียบร้อยแล้ว', desc: `ชุดคำนวณ ${rec.id} (${rec.period}) · ${acctLines.length} บัญชี · สุทธิ ${fmt.money(rec.net, 2)} บาท — รอจ่ายที่เมนู “จ่ายดอกเบี้ย”` });
+    else onToast && onToast(`บันทึกชุดคำนวณ ${rec.id} (${rec.period}) — รอจ่ายที่เมนู “จ่ายดอกเบี้ย”`);
   };
 
   const acctTable = (
@@ -526,7 +660,8 @@ function DepInterestAccruedCalcPage({ onToast, initialMode }) {
         <th className="right">ดอกเบี้ย</th><th className="right">ภาษี</th><th className="right">สุทธิ</th>
       </tr></thead>
       <tbody>
-        {acctLines.length === 0 && <tr><td colSpan="9" className="center muted" style={{ padding: 24 }}>ไม่มีบัญชีที่มีดอกเบี้ยค้างในกลุ่มนี้</td></tr>}
+        {!ready && <tr><td colSpan="9" className="center muted" style={{ padding: 24 }}>กำหนดเงื่อนไขแล้วกด “ดึงข้อมูล”</td></tr>}
+        {ready && acctLines.length === 0 && <tr><td colSpan="9" className="center muted" style={{ padding: 24 }}>ไม่มีบัญชีที่มีดอกเบี้ยค้างในกลุ่มนี้</td></tr>}
         {acctLines.map(l => (
           <tr key={l.accNo}>
             <td className="mono">{l.accNo}</td>
@@ -569,15 +704,15 @@ function DepInterestAccruedCalcPage({ onToast, initialMode }) {
           <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>คำนวณดอกเบี้ยค้างจ่ายเป็นรายวัน หรือตามงวด แยกตามประเภทเงินฝาก พร้อมหักภาษี ณ ที่จ่ายตามกฎประเภทเงินฝาก</div>
         </div>
         <span className="spacer" style={{ flex: 1 }} />
-        <button className="btn primary sm" data-keep-top="" onClick={save} disabled={nSel === 0 || acctLines.length === 0}>
+        <button className="btn primary sm" data-keep-top="" onClick={() => setAskSave(true)} disabled={!canSave}>
           <Icon name="check" /> บันทึกชุดคำนวณ ({nSel} วัน)
         </button>
       </div>
 
       <div className="search-card" style={{ padding: 14 }}>
-        <div className="dep-int-controls" style={{ gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' }}>
+        <div className="dep-int-controls" style={{ gridTemplateColumns: 'repeat(5, minmax(0, 1fr)) auto', alignItems: 'end' }}>
           <DatFieldLite label="ประเภทเงินฝาก">
-            <DepIntScopeSelect value={scope} onChange={(v) => { setScope(v); setPeriodKey(''); }} />
+            <DepIntScopeSelect value={scope} onChange={(v) => { setScope(v); setPeriodKey(''); setFromDate(depNextAccrualStart(runs, v)); }} />
           </DatFieldLite>
           <DatFieldLite label="รูปแบบช่วงเวลา">
             <select className="cfg-input" value={mode} onChange={(e) => setMode(e.target.value)}>
@@ -590,7 +725,7 @@ function DepInterestAccruedCalcPage({ onToast, initialMode }) {
               <DatFieldLite label="ตั้งแต่วันที่"><window.ThaiDateField value={fromDate} max={toDate} onChange={(v) => v && setFromDate(v)} /></DatFieldLite>
               <DatFieldLite label="ถึงวันที่"><window.ThaiDateField value={toDate} min={fromDate} onChange={(v) => v && setToDate(v)} /></DatFieldLite>
               <DatFieldLite label="วันที่คำนวณ">
-                <select className="cfg-input" value={dayMode} onChange={(e) => pickDayMode(e.target.value)}>
+                <select className="cfg-input" value={dayMode} disabled={!ready} onChange={(e) => pickDayMode(e.target.value)}>
                   <option value="all">ทุกวัน</option>
                   <option value="weekday" disabled={weekdayDays.length === 0}>เฉพาะวันทำการ{weekdayDays.length === 0 ? ' (ไม่มีในช่วงนี้)' : ''}</option>
                   <option value="monthend" disabled={monthEndDays.length === 0}>เฉพาะวันสิ้นเดือน{monthEndDays.length === 0 ? ' (ไม่มีในช่วงนี้)' : ''}</option>
@@ -613,16 +748,23 @@ function DepInterestAccruedCalcPage({ onToast, initialMode }) {
               <DatFieldLite label="ถึงวันที่"><div className="cfg-display-box mono">{period ? fmt.date(period.to) : '—'}</div></DatFieldLite>
             </>
           )}
+          <button className="btn" style={{ height: 32, gridColumn: mode === 'period' ? 6 : undefined }} onClick={runCalc}><Icon name="download" /> ดึงข้อมูล</button>
         </div>
         <div className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>
-          <Icon name="info" size={11} /> ดอกเบี้ยรายวัน = ยอดคงเหลือ × อัตรา% ÷ ฐานวัน (อัตรา / ภาษี / ฐานวันตามประเภทเงินฝาก) · ช่วง {days.length} วัน · คำนวณ {nSel} วัน · บัญชีค้างจ่าย {perDay.n} บัญชี (ดอกเบี้ยสุทธิ/วัน {fmt.money(perDay.net, 2)} บาท) · บันทึกแล้วจะเป็นชุดรอจ่ายที่เมนู “จ่ายดอกเบี้ย”
+          <Icon name="info" size={11} /> ดอกเบี้ยรายวัน = ยอดคงเหลือ ณ สิ้นวัน × อัตรา% ÷ ฐานวัน (อัตรา / ภาษี / ฐานวันตามประเภทเงินฝาก) · ช่วง {days.length} วัน{ready ? ` · คำนวณ ${nSel} วัน · ${lines.length} บัญชี` : ' · กด “ดึงข้อมูล” เพื่อแสดงผล'} · วันที่คำนวณไปแล้วจะไม่ถูกนำมาคิดซ้ำ · บันทึกแล้วจะเป็นชุดรอจ่ายที่เมนู “จ่ายดอกเบี้ย”
         </div>
       </div>
 
-      {overlap.length > 0 && (
+      {ready && overlapN > 0 && (
+        <div className="dat-warn" style={{ marginTop: 12, background: 'var(--danger-50)', borderColor: 'color-mix(in srgb, var(--danger) 28%, transparent)', color: 'var(--danger)' }}>
+          <Icon name="info" size={14} />
+          <span>งวดนี้มี {overlapN} วันที่คำนวณไปแล้ว ({overlapIds.join(', ')}) — <b>บันทึกไม่ได้</b> เพื่อไม่ให้คิดดอกเบี้ยซ้ำ · เปลี่ยนเป็นรูปแบบ “รายวัน” เพื่อคำนวณเฉพาะวันที่ยังไม่คำนวณ</span>
+        </div>
+      )}
+      {ready && mode === 'daily' && days.some(d => doneDays[d]) && (
         <div className="dat-warn" style={{ marginTop: 12 }}>
           <Icon name="info" size={14} />
-          <span>วันที่เลือกซ้ำกับชุดคำนวณที่บันทึกไว้แล้ว — {overlap.map(o => `${o.id} (${o.n} วัน)`).join(', ')} · ตรวจสอบก่อนบันทึกเพื่อไม่ให้คิดดอกเบี้ยซ้ำ</span>
+          <span>ในช่วงนี้มี {days.filter(d => doneDays[d]).length} วันที่คำนวณไปแล้ว — ระบบไม่เลือกวันเหล่านี้ให้ (เลือกไม่ได้) เพื่อไม่ให้คิดดอกเบี้ยซ้ำ</span>
         </div>
       )}
 
@@ -644,7 +786,7 @@ function DepInterestAccruedCalcPage({ onToast, initialMode }) {
           <div className="table-wrap" style={{ margin: '12px 16px 16px' }}><div className="table-scroll">
             <table className="tbl" style={{ minWidth: 760 }}>
               <thead><tr>
-                <th className="center" style={{ width: 42 }}><input type="checkbox" className="ct-check" checked={allOn} onChange={setAll} aria-label="เลือกทุกวัน" /></th>
+                <th className="center" style={{ width: 42 }}><input type="checkbox" className="ct-check" checked={ready && allOn} disabled={!ready} onChange={setAll} aria-label="เลือกทุกวัน" /></th>
                 <th className="center">วันที่</th><th className="center">วัน</th>
                 <th className="center">บัญชีค้างจ่าย</th>
                 <th className="right">ดอกเบี้ย/วัน</th><th className="right">ภาษี/วัน</th><th className="right">สุทธิ/วัน</th>
@@ -652,46 +794,49 @@ function DepInterestAccruedCalcPage({ onToast, initialMode }) {
               </tr></thead>
               <tbody>
                 {days.length === 0 && <tr><td colSpan="8" className="center muted" style={{ padding: 24 }}>ช่วงวันที่ไม่ถูกต้อง</td></tr>}
-                {(() => { let cum = 0; return days.map(iso => {
+                {days.length > 0 && !ready && <tr><td colSpan="8" className="center muted" style={{ padding: 24 }}>กำหนดเงื่อนไขแล้วกด “ดึงข้อมูล” เพื่อแสดงดอกเบี้ยค้างรายวัน</td></tr>}
+                {ready && (() => { let cum = 0; return days.map(iso => {
                   const [y, m, dd] = iso.split('-').map(Number);
                   const w = new Date(y, m - 1, dd).getDay();
-                  const on = selected.has(iso);
+                  const done = doneDays[iso];
+                  const on = !done && selected.has(iso);
                   const weekend = w === 0 || w === 6;
-                  if (on) cum += perDay.net;
+                  const t = calc.dayTot[iso];
+                  if (on) cum += t.net;
                   const isOpen = expanded === iso;
                   return (
                     <React.Fragment key={iso}>
                       <tr className={"clickable" + (on ? '' : ' dep-day-off')} onClick={() => setExpanded(isOpen ? null : iso)}
                           style={{ background: on ? undefined : 'var(--surface-muted, #fafafa)' }}>
                         <td className="center" onClick={(e) => e.stopPropagation()}>
-                          <input type="checkbox" className="ct-check" checked={on} onChange={() => toggleDay(iso)} aria-label={iso} />
+                          <input type="checkbox" className="ct-check" checked={on} disabled={!!done} onChange={() => toggleDay(iso)} aria-label={iso} />
                         </td>
-                        <td className="center mono">{fmt.date(iso)}</td>
+                        <td className="center mono">{fmt.date(iso)}{done && <div><span className="pill neutral" style={{ fontSize: 10.5 }}>คำนวณแล้ว · {done}</span></div>}</td>
                         <td className="center" style={{ color: weekend ? 'var(--danger)' : undefined, fontSize: 12 }}>{depWeekdayTh[w]}</td>
-                        <td className="center mono">{perDay.n}</td>
-                        <td className="right mono">{fmt.money(perDay.gross, 2)}</td>
-                        <td className="right mono" style={{ color: perDay.tax ? 'var(--danger)' : undefined }}>{perDay.tax ? fmt.money(perDay.tax, 2) : '—'}</td>
-                        <td className="right mono"><b>{fmt.money(perDay.net, 2)}</b></td>
+                        <td className="center mono">{t.n}</td>
+                        <td className="right mono">{fmt.money(t.gross, 2)}</td>
+                        <td className="right mono" style={{ color: t.tax ? 'var(--danger)' : undefined }}>{t.tax ? fmt.money(t.tax, 2) : '—'}</td>
+                        <td className="right mono"><b>{fmt.money(t.net, 2)}</b></td>
                         <td className="right mono" style={{ color: on ? 'var(--primary-700, #1c5c40)' : 'var(--ink-400, #bbb)' }}>{on ? fmt.money(cum, 2) : '—'}</td>
                       </tr>
                       {isOpen && (
                         <tr className="dep-day-detail"><td colSpan="8" style={{ padding: 0, background: 'var(--surface-muted, #fafafa)' }}>
                           <div style={{ padding: '4px 12px 10px' }}>
                             <table className="tbl" style={{ minWidth: 600, background: 'var(--surface-card, #fff)' }}>
-                              <thead><tr><th className="mono">เลขที่บัญชี</th><th>สมาชิก</th><th>ประเภท</th><th className="right">ยอดคงเหลือ</th><th className="center">อัตรา</th><th className="right">ดอกเบี้ย/วัน</th><th className="right">ภาษี/วัน</th><th className="right">สุทธิ/วัน</th></tr></thead>
+                              <thead><tr><th className="mono">เลขที่บัญชี</th><th>สมาชิก</th><th>ประเภท</th><th className="right">ยอด ณ สิ้นวัน</th><th className="center">อัตรา</th><th className="right">ดอกเบี้ย/วัน</th><th className="right">ภาษี/วัน</th><th className="right">สุทธิ/วัน</th></tr></thead>
                               <tbody>
-                                {dailyLines.map(l => (
+                                {lines.filter(l => l.perDay[iso].bal > 0).map(l => { const x = l.perDay[iso]; return (
                                   <tr key={l.accNo}>
                                     <td className="mono">{l.accNo}</td>
                                     <td><div className="lt-row-name">{l.name}</div><div className="lt-row-note muted mono">{l.member}</div></td>
                                     <td style={{ fontSize: 12 }}>{l.type}</td>
-                                    <td className="right mono">{fmt.money(l.balance, 2)}</td>
+                                    <td className="right mono">{fmt.money(x.bal, 2)}</td>
                                     <td className="center mono">{l.rate.toFixed(2)}%</td>
-                                    <td className="right mono">{fmt.money(l.dGross, 4)}</td>
-                                    <td className="right mono" style={{ color: l.dTax ? 'var(--danger)' : undefined }}>{l.dTax ? fmt.money(l.dTax, 4) : '—'}</td>
-                                    <td className="right mono"><b>{fmt.money(l.dNet, 4)}</b></td>
+                                    <td className="right mono">{fmt.money(x.g, 4)}</td>
+                                    <td className="right mono" style={{ color: x.t ? 'var(--danger)' : undefined }}>{x.t ? fmt.money(x.t, 4) : '—'}</td>
+                                    <td className="right mono"><b>{fmt.money(x.g - x.t, 4)}</b></td>
                                   </tr>
-                                ))}
+                                ); })}
                               </tbody>
                             </table>
                           </div>
@@ -711,7 +856,14 @@ function DepInterestAccruedCalcPage({ onToast, initialMode }) {
         </div>
       )}
 
-      <DepIntRunTable runs={runs} title="ประวัติการคำนวณดอกเบี้ย" />
+      <DepIntRunTable runs={runs} title="ชุดคำนวณดอกเบี้ย" />
+
+      {askSave && window.DepConfirmModal && (
+        <window.DepConfirmModal title="ยืนยันบันทึกชุดคำนวณดอกเบี้ยค้าง"
+          lines={[['ประเภทเงินฝาก', depScopeLabel(scope)], ['ช่วงที่คำนวณ', mode === 'period' && period ? period.label : (nSel ? fmt.date(selDays[0]) + ' – ' + fmt.date(selDays[selDays.length - 1]) : '—')],
+            ['จำนวนวัน', nSel + ' วัน'], ['จำนวนบัญชี', acctLines.length + ' บัญชี'], ['ดอกเบี้ยค้างสุทธิ', fmt.money(totNet, 2) + ' บาท']]}
+          okLabel="ยืนยันบันทึก" onOk={save} onClose={() => setAskSave(false)} />
+      )}
     </div>
   );
 }

@@ -490,6 +490,7 @@ function DailyJournalWorkspace({ onToast }) {
                 <span className={"pill " + window.JV_STATUS[cur.status].pill}>{window.JV_STATUS[cur.status].l}</span>
               </div>
               <span className="spacer" />
+              {window.EbDocHistBtn && !cur._new && list.some(v => v.id === cur.id) && <window.EbDocHistBtn t="ประวัติ Voucher" m={['บัญชี — ลงรายวัน', 'บัญชี — ผ่านรายการ', 'บัญชี — อนุมัติรายการ']} doc={cur.id} label={cur.id} ds={[[1, '10:30', 'create', '@', 'สร้าง Voucher']]} />}
               <button className="close-btn" onClick={closeVModal} aria-label="ปิด"><Icon name="close" /></button>
             </div>
 

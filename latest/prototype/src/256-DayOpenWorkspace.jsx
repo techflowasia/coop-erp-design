@@ -8,7 +8,7 @@ const { useState: doUseState, useContext: doUseContext } = React;
 
 function DayOpenWorkspace({ onToast }) {
   const audit = doUseContext(window.AuditContext || React.createContext({ log: () => {} }));
-  const coop = React.useMemo(() => (window.vchCoopInfo ? window.vchCoopInfo() : (window.COOP_INFO_DEFAULTS || {})), []);
+  const coopName = window.COOP_NAME_FULL || 'สหกรณ์ออมทรัพย์การสื่อสารแห่งประเทศไทย จำกัด';
   const DS = window.DaySession;
   const [st, setSt] = doUseState(() => DS.status());
   const [askOpen, setAskOpen] = doUseState(false);
@@ -23,16 +23,16 @@ function DayOpenWorkspace({ onToast }) {
     const res = DS.open();
     if (!res.ok) { setSt(DS.status()); return; }
     setSt(DS.status());
-    if (window.depSuccess) window.depSuccess({ title: 'เปิดงานประจำวันเรียบร้อยแล้ว', desc: 'เปิดรอบทำการวันที่ ' + DS.thDate(res.session.date) + ' · ยอดยกมา ' + fmt.money(res.session.cashCarry + res.session.chequeCarry, 2) + ' บาท' });
+    if (window.depSuccess) window.depSuccess({ title: 'เปิดงานประจำวันเรียบร้อยแล้ว', desc: 'เปิดรอบทำการวันที่ ' + doThDateSafe(res.session.date) + ' · ยอดยกมา ' + fmt.money(res.session.cashCarry + res.session.chequeCarry, 2) + ' บาท' });
     else onToast && onToast('เปิดงานประจำวันเรียบร้อยแล้ว');
-    audit.log && audit.log({ action: 'create', module: 'การเงิน — เปิดงานประจำวัน', target: DS.thDate(res.session.date), summary: `ยอดยกมา ${fmt.money(res.session.cashCarry, 2)} บาท` });
+    audit.log && audit.log({ action: 'create', module: 'การเงิน — เปิดงานประจำวัน', target: doThDateSafe(res.session.date), summary: `ยอดยกมา ${fmt.money(res.session.cashCarry, 2)} บาท` });
   };
 
   // ค่าที่แสดง: ถ้าเปิด/ปิดแล้วให้ใช้ค่าจาก session, ไม่งั้นค่าตั้งต้นของรอบใหม่
   const s = st.session;
   const view = (phase === 'open' || phase === 'closed') && s
     ? { date: s.date, time: s.openTime, cashCarry: s.cashCarry, chequeCarry: s.chequeCarry, total: s.cashCarry + s.chequeCarry, by: s.by, branch: s.branch, host: s.host }
-    : { date: DS.todayISO(), time: DS.nowTime(), cashCarry: carry, chequeCarry, total, by: 'Chaiwat', branch: 'สำนักงานใหญ่', host: '192.168.102.22' };
+    : { date: DS.todayISO(), time: DS.nowTime(), cashCarry: carry, chequeCarry, total, by: DS.dsUser(), branch: DS.dsBranch(), host: DS.DS_HOST };
 
   return (
     <div data-screen-label="หน้าเปิดงานประจำวัน">
@@ -62,14 +62,14 @@ function DayOpenWorkspace({ onToast }) {
       )}
       {phase === 'prevUnclosed' && (
         <div className="dayopen-warn">
-          <Icon name="info" size={16} /> ยังมีรอบทำการวันที่ {DS.thDate(st.session.date)} ที่เปิดค้างอยู่ — ต้อง “ปิดงานประจำวัน” ของรอบนั้นก่อนจึงจะเปิดวันใหม่ได้
+          <Icon name="info" size={16} /> ยังมีรอบทำการวันที่ {doThDateSafe(st.session.date)} ที่เปิดค้างอยู่ — ต้อง “ปิดงานประจำวัน” ของรอบนั้นก่อนจึงจะเปิดวันใหม่ได้
         </div>
       )}
 
-      <div className="search-card">
+      <div className="search-card" style={{ marginBottom: 14 }}>
         <div className="section-head"><Icon name="bank" size={15} /> สหกรณ์</div>
         <div className="dayopen-grid">
-          <div className="do-row"><span className="do-k">ชื่อสหกรณ์</span><span className="do-v strong">{coop.name || '—'}</span></div>
+          <div className="do-row"><span className="do-k">ชื่อสหกรณ์</span><span className="do-v strong">{coopName}</span></div>
           <div className="do-row2">
             <div className="do-row"><span className="do-k">เปิดงานประจำวันที่</span><span className="do-v mono strong">{doThDateSafe(view.date)}</span></div>
             <div className="do-row"><span className="do-k">เวลา</span><span className="do-v mono strong">{view.time}</span></div>
@@ -103,20 +103,20 @@ function DayOpenWorkspace({ onToast }) {
           lines={[
             ['เปิดงานประจำวันที่', doThDateSafe(view.date)],
             ['เวลา', view.time + ' น.'],
+            ['ยอดยกมารวม', fmt.money(view.total, 2) + ' บาท'],
             ['เงินสดยกมา', fmt.money(view.cashCarry, 2) + ' บาท'],
             ['เช็คยกมา', fmt.money(view.chequeCarry, 2) + ' บาท'],
-            ['ยอดยกมารวม', fmt.money(view.total, 2) + ' บาท'],
           ]}
           onOk={doOpen} onClose={() => setAskOpen(false)} />
       )}
 
       <div className="lt-list-foot muted">
-        <Icon name="info" size={12} /> การเปิดงานประจำวันทำได้วันละหนึ่งครั้ง — ยอดเงินสด/เช็คยกมาดึงจากยอดคงเหลือปลายวันของรอบก่อนหน้า
+        <Icon name="info" size={12} /> การเปิดงานประจำวันทำได้วันละหนึ่งครั้ง — ยอดเงินสด/เช็คยกมาดึงจากยอดยกไปตอนปิดงานของรอบก่อนหน้า (ครั้งแรกใช้ยอดจากหน้า “ตั้งยอดยกไป”)
       </div>
     </div>
   );
 }
 
-function doThDateSafe(iso) { return window.DaySession ? window.DaySession.thDate(iso) : iso; }
+function doThDateSafe(iso) { return iso ? fmt.date(iso) : '—'; }
 
 Object.assign(window, { DayOpenWorkspace });

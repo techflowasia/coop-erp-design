@@ -8,7 +8,7 @@ const SV_MONTHS_TH = ['มกราคม','กุมภาพันธ์','ม
 const SV_MONTHS_ABBR = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const SV_DOW = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
 const svKey = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-const svFmtThai = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${SV_MONTHS_ABBR[m - 1]}${String(y + 543).slice(-2)}`; };
+const svFmtThai = (iso) => { const [y, m, d] = iso.split('-').map(Number); const p = (n) => String(n).padStart(2, '0'); return `${p(d)}/${p(m)}/${y + 543}`; };   // dd/mm/yyyy (พ.ศ.)
 
 // ── ฟิลด์ในฟอร์ม (label บน + control ล่าง) ─────────────────────────
 function SvField({ label, children, span }) {

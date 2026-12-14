@@ -457,7 +457,8 @@ function DepSystemConfigPage({ onToast }) {
   const startEdit = () => { setDraft(saved); setEditing(true); };
   const cancel = () => { setDraft(saved); setEditing(false); setAskCancel(false); };
   const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
-  const askToCancel = () => { if (isDirty) setAskCancel(true); else cancel(); };
+  // เหมือนค่าคงที่สินเชื่อ (J79): กดยกเลิกระหว่างแก้ไข → ถาม “ทิ้งการแก้ไข?” ทุกครั้ง
+  const askToCancel = () => setAskCancel(true);
   const requestSave = () => {
     const tierErr = scWdTierError(draft.wdTiers);
     if (tierErr) { setTab('wdlimit'); onToast && onToast(tierErr + ' — กรุณาแก้ไขก่อนบันทึก'); return; }
@@ -514,6 +515,7 @@ function DepSystemConfigPage({ onToast }) {
           <span className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
             <Icon name="clock-circle" size={11} /> บันทึกล่าสุด: {savedAt ? scfgFmtAt(savedAt) : 'ยังไม่มีการบันทึก'}
           </span>
+          <span data-eb-hist-slot="" style={{ display: 'contents' }} />
           {!editing
             ? <button className="btn primary sm" data-keep-top="" onClick={startEdit}><Icon name="edit" /> แก้ไขค่าระบบ</button>
             : <>
@@ -575,7 +577,7 @@ function DepSystemConfigPage({ onToast }) {
       {askTab && (
         <window.DepStatusDialog tone="confirm" title="บันทึกการแก้ไข?"
           desc="บันทึกการเปลี่ยนแปลงก่อน จึงจะเปลี่ยนไปแท็บอื่นได้"
-          cancelLabel="ละทิ้ง" okLabel={<><Icon name="check" size={14} /> บันทึก</>}
+          cancelLabel="ยกเลิก" okLabel={<><Icon name="check" size={14} /> บันทึก</>}
           onCancel={discardTab} onOk={saveTabAndGo} onClose={stayOnTab} />
       )}
     </div>

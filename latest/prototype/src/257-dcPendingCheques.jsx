@@ -15,12 +15,25 @@ function dcPendingCheques() {
   ];
 }
 
+// เงินสดเข้า–ออกของวัน — รวมจากลิ้นชักผู้ทำการ (หน้า "ตรวจสอบเงินสด")
+//  ไม่นับยอดเปิดลิ้นชัก และไม่นับรายการ "ควบคุมเงินสด" (โยกเงินภายในระหว่างลิ้นชักกับเงินสดกลาง)
+function dcCashFlow(date) {
+  const tellers = window.cashTellersLive ? window.cashTellersLive(date) : (window.CASH_TELLERS || []);
+  const isInternal = (l) => /เปิดลิ้นชัก|เบิกเงินสดจากสหกรณ์|นำเงินสดเข้าสหกรณ์/.test(String(l || ''));
+  const sum = (rows) => (rows || []).filter(r => !isInternal(r.label)).reduce((a, r) => a + Number(r.amount || 0), 0);
+  const rows = tellers.filter(t => t.drawer === 'open').map(t => ({ user: t.user, name: t.name, cashIn: sum(t.income), cashOut: sum(t.expense),
+    count: (t.income || []).concat(t.expense || []).filter(r => !isInternal(r.label)).length }));
+  const r2 = (n) => Math.round(n * 100) / 100;
+  return { rows, cashIn: r2(rows.reduce((a, r) => a + r.cashIn, 0)), cashOut: r2(rows.reduce((a, r) => a + r.cashOut, 0)) };
+}
+
 function DayCloseWorkspace({ onToast }) {
   const audit = dcUseContext(window.AuditContext || React.createContext({ log: () => {} }));
-  const coop = dcUseMemo(() => (window.vchCoopInfo ? window.vchCoopInfo() : (window.COOP_INFO_DEFAULTS || {})), []);
+  const coopName = window.COOP_NAME_FULL || 'สหกรณ์ออมทรัพย์การสื่อสารแห่งประเทศไทย จำกัด';
   const DS = window.DaySession;
   const [st, setSt] = dcUseState(() => DS.status());
   const [confirmClose, setConfirmClose] = dcUseState(false);
+  const thd = (iso) => (iso ? fmt.date(iso) : '—');
 
   const phase = st.phase;                            // fresh | open | closed | prevUnclosed
   const canClose = phase === 'open' || phase === 'prevUnclosed';
@@ -29,27 +42,31 @@ function DayCloseWorkspace({ onToast }) {
   const pendingCheques = dcUseMemo(dcPendingCheques, []);
   const chequePending = pendingCheques.reduce((a, c) => a + c.amount, 0);
 
-  // ยอดเงินสด: ยกมาจากรอบที่เปิด, เข้า–ออก ของวัน
-  const carry = st.session ? st.session.cashCarry : DS.DEFAULT_CARRY;
-  const cashIn = 27156.00;
-  const cashOut = 1163358.50;
-  const carryForward = carry + cashIn - cashOut;
+  // ยอดเงินสด: ยกมาจากรอบที่เปิด, เข้า–ออก ของวัน (จากลิ้นชักผู้ทำการ)
+  const s = st.session;
+  const workDate = s ? s.date : DS.todayISO();
+  const flow = dcUseMemo(() => dcCashFlow(workDate), [workDate, st]);
+  const carry = s ? s.cashCarry : st.carry;
+  const cashIn = flow.cashIn;
+  const cashOut = flow.cashOut;
+  const carryForward = Math.round((carry + cashIn - cashOut) * 100) / 100;
 
   const doClose = () => {
     setConfirmClose(false);
-    // ยังไม่ได้เปิดงาน → เปิดรอบทำการของวันให้ก่อน แล้วจึงปิด
-    if (DS.status().phase === 'fresh') DS.open({ by: 'Chaiwat', branch: '000', host: '192.168.100.82' });
-    const res = DS.close({ cashIn, cashOut, chequePending, closedBy: 'Chaiwat', branch: '000', host: '192.168.100.82' });
+    if (!canClose) return;
+    const res = DS.close({ cashIn, cashOut, chequePending });
     if (!res.ok) { setSt(DS.status()); return; }
     setSt(DS.status());
-    onToast && onToast('ปิดงานประจำวันเรียบร้อยแล้ว');
-    audit.log && audit.log({ action: 'create', module: 'การเงิน — ปิดงานประจำวัน', target: DS.thDate(res.session.date), summary: `ยอดยกไป ${fmt.money(res.session.carryForward, 2)} บาท` });
+    audit.log && audit.log({ action: 'create', module: 'การเงิน — ปิดงานประจำวัน', target: thd(res.session.date), summary: `ยอดยกไป ${fmt.money(res.session.carryForward, 2)} บาท` });
+    if (window.depSuccess) window.depSuccess({ title: 'ปิดงานประจำวันเรียบร้อยแล้ว', desc: 'ปิดรอบทำการวันที่ ' + thd(res.session.date),
+      lines: [['ยอดยกไป', fmt.money(res.session.carryForward, 2) + ' บาท'], ['เช็คค้างรอนำส่ง', fmt.money(chequePending, 2) + ' บาท']],
+      next: 'ยอดยกไปจะเป็นยอดยกมาของการเปิดงานวันถัดไป' });
+    else onToast && onToast('ปิดงานประจำวันเรียบร้อยแล้ว');
   };
 
-  const s = st.session;
   const view = isClosed && s
     ? { date: s.date, time: s.closeTime, carry: s.cashCarry, cashIn: s.cashIn, cashOut: s.cashOut, carryForward: s.carryForward, chequePending: s.chequePending, by: s.by, closedBy: s.closedBy, branch: s.closeBranch, host: s.closeHost }
-    : { date: (s ? s.date : DS.todayISO()), time: DS.nowTime(), carry, cashIn, cashOut, carryForward, chequePending, by: (s ? s.by : 'Chaiwat'), closedBy: 'Chaiwat', branch: '000', host: '192.168.100.82' };
+    : { date: workDate, time: DS.nowTime(), carry, cashIn, cashOut, carryForward, chequePending, by: (s ? s.by : DS.dsUser()), closedBy: DS.dsUser(), branch: (s ? s.branch : DS.dsBranch()), host: DS.DS_HOST };
 
   return (
     <div data-screen-label="หน้าปิดงานประจำวัน">
@@ -62,7 +79,7 @@ function DayCloseWorkspace({ onToast }) {
         </div>
         <span className="spacer" />
         {isClosed && <span className="pill neutral" style={{ marginRight: 8 }}>ปิดงานแล้ว</span>}
-        <button className="btn primary" onClick={() => setConfirmClose(true)}>
+        <button className="btn primary" disabled={!canClose} title={canClose ? '' : (isClosed ? 'ปิดงานของวันนี้แล้ว' : 'ต้องเปิดงานประจำวันก่อน')} onClick={() => setConfirmClose(true)}>
           <Icon name="check" /> ปิดงานประจำวัน
         </button>
       </div>
@@ -71,24 +88,24 @@ function DayCloseWorkspace({ onToast }) {
         <div className="dayopen-warn"><Icon name="info" size={16} /> ยังไม่ได้เปิดงานประจำวัน — ต้องไปที่ “เปิดงานประจำวัน” เพื่อเปิดรอบทำการก่อนจึงจะปิดงานได้</div>
       )}
       {phase === 'prevUnclosed' && (
-        <div className="dayopen-warn"><Icon name="info" size={16} /> กำลังปิดรอบทำการวันที่ {DS.thDate(s.date)} ที่เปิดค้างอยู่</div>
+        <div className="dayopen-warn"><Icon name="info" size={16} /> กำลังปิดรอบทำการวันที่ {thd(s.date)} ที่เปิดค้างอยู่</div>
       )}
       {isClosed && (
         <div className="dayopen-warn"><Icon name="info" size={16} /> ได้ปิดงานประจำวันแล้ว เมื่อ {view.time} น. — ยอดยกไป {fmt.money(view.carryForward, 2)} บาท จะเป็นยอดยกมาของรอบถัดไป</div>
       )}
 
-      <div className="search-card">
+      <div className="search-card" style={{ marginBottom: 14 }}>
         <div className="section-head"><Icon name="bank" size={15} /> สหกรณ์</div>
         <div className="dayopen-grid">
-          <div className="do-row"><span className="do-k">ชื่อสหกรณ์</span><span className="do-v strong">{coop.name || 'สหกรณ์ออมทรัพย์การสื่อสารแห่งประเทศไทย จำกัด'}</span></div>
+          <div className="do-row"><span className="do-k">ชื่อสหกรณ์</span><span className="do-v strong">{coopName}</span></div>
           <div className="do-row2">
-            <div className="do-row"><span className="do-k">ปิดงานประจำวันที่</span><span className="do-v mono strong">{DS.thDate(view.date)}</span></div>
+            <div className="do-row"><span className="do-k">ปิดงานประจำวันที่</span><span className="do-v mono strong">{thd(view.date)}</span></div>
             <div className="do-row"><span className="do-k">เวลา</span><span className="do-v mono strong">{view.time}</span></div>
           </div>
         </div>
       </div>
 
-      <div className="dayopen-cols">
+      <div className="dayopen-cols" style={{ marginBottom: 14 }}>
         <div className="search-card">
           <div className="section-head"><Icon name="money" size={15} /> จำนวนเงินสดในสหกรณ์</div>
           <div className="dayopen-grid">
@@ -97,16 +114,17 @@ function DayCloseWorkspace({ onToast }) {
             <div className="do-row"><span className="do-k">จำนวนเงินออก</span><span className="do-v mono num" style={{ color: 'var(--danger, #c0392b)' }}>{fmt.money(view.cashOut, 2)}</span></div>
             <div className="do-row do-total"><span className="do-k">ยอดยกไป</span><span className="do-v mono num">{fmt.money(view.carryForward, 2)}</span></div>
           </div>
+          <div className="muted" style={{ fontSize: 11.5, marginTop: 10 }}><Icon name="info" size={12} /> เงินเข้า–ออกรวมจากลิ้นชักผู้ทำการ · ดูรายละเอียดที่หน้า “ตรวจสอบเงินสด”</div>
         </div>
 
         <div className="search-card">
           <div className="section-head"><Icon name="info" size={15} /> รายละเอียดอื่น ๆ</div>
           <div className="dayopen-grid">
             <div className="do-row"><span className="do-k">ผู้ทำรายการ</span><span className="do-v">{view.by}</span></div>
-            <div className="do-row"><span className="do-k">วันที่ทำรายการ</span><span className="do-v mono">{DS.thDate(view.date)}</span></div>
+            <div className="do-row"><span className="do-k">วันที่ทำรายการ</span><span className="do-v mono">{thd(view.date)}</span></div>
             <div className="do-row"><span className="do-k">ผู้ปิดงาน</span><span className="do-v">{isClosed ? view.closedBy : '—'}</span></div>
-            <div className="do-row"><span className="do-k">วันที่ปิดงาน</span><span className="do-v mono">{isClosed ? DS.thDate(view.date) : '—'}</span></div>
-            <div className="do-row"><span className="do-k">สาขา</span><span className="do-v mono">{view.branch}</span></div>
+            <div className="do-row"><span className="do-k">วันที่ปิดงาน</span><span className="do-v mono">{isClosed ? thd(s.closeDate || view.date) : '—'}</span></div>
+            <div className="do-row"><span className="do-k">สาขา</span><span className="do-v">{view.branch}</span></div>
             <div className="do-row"><span className="do-k">ชื่อเครื่อง</span><span className="do-v mono">{view.host}</span></div>
           </div>
         </div>
@@ -153,37 +171,17 @@ function DayCloseWorkspace({ onToast }) {
 
       <div className="lt-list-foot muted"><Icon name="info" size={12} /> การปิดงานประจำวันทำได้วันละหนึ่งครั้ง — ยอดยกไปจะกลายเป็นยอดยกมาของรอบทำการถัดไป</div>
 
-      {confirmClose && (
-        <>
-          <div className="modal-backdrop" onClick={() => setConfirmClose(false)} />
-          <div className="modal-card" style={{ width: 480, maxWidth: '94vw' }}>
-            <div className="modal-head">
-              <h2>ยืนยันการปิดงานประจำวัน</h2>
-              <button className="close-btn" onClick={() => setConfirmClose(false)} aria-label="ปิด"><Icon name="close" /></button>
-            </div>
-            <div className="modal-body">
-              <p style={{ fontSize: 13, lineHeight: 1.7, margin: '0 0 14px' }}>
-                คุณต้องการปิดงานประจำวันที่ <b>{DS.thDate(view.date)}</b> ใช่หรือไม่?
-                การปิดงานทำได้วันละหนึ่งครั้งและไม่สามารถย้อนกลับได้
-              </p>
-              <div className="dayopen-grid" style={{ marginBottom: 14 }}>
-                <div className="do-row"><span className="do-k">ยอดยกไป</span><span className="do-v mono num strong">{fmt.money(view.carryForward, 2)}</span></div>
-                <div className="do-row"><span className="do-k">เช็คค้างรอนำส่ง</span><span className="do-v mono num">{fmt.money(chequePending, 2)}</span></div>
-              </div>
-              {!canClose && (
-                <div className="dayopen-warn" style={{ marginBottom: 12 }}>
-                  <Icon name="info" size={14} /> {isClosed
-                    ? 'ได้ปิดงานประจำวันนี้แล้ว — ปิดได้วันละหนึ่งครั้ง'
-                    : 'ยังไม่ได้เปิดงานประจำวัน — ระบบจะเปิดรอบทำการของวันให้ก่อนแล้วปิดงานให้ในขั้นตอนเดียว'}
-                </div>
-              )}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                <button className="btn" onClick={() => setConfirmClose(false)}>ยกเลิก</button>
-                <button className="btn primary" disabled={isClosed} onClick={doClose}><Icon name="check" /> ยืนยันปิดงาน</button>
-              </div>
-            </div>
-          </div>
-        </>
+      {confirmClose && window.DepConfirmModal && (
+        <window.DepConfirmModal title="ยืนยันการปิดงานประจำวัน" okLabel="ยืนยันปิดงาน"
+          lines={[
+            ['ปิดงานประจำวันที่', thd(view.date)],
+            ['ยอดยกไป', fmt.money(view.carryForward, 2) + ' บาท'],
+            ['ยอดยกมา', fmt.money(view.carry, 2) + ' บาท'],
+            ['จำนวนเงินเข้า', fmt.money(view.cashIn, 2) + ' บาท'],
+            ['จำนวนเงินออก', fmt.money(view.cashOut, 2) + ' บาท'],
+            ['เช็คค้างรอนำส่ง', fmt.money(chequePending, 2) + ' บาท'],
+          ]}
+          onOk={doClose} onClose={() => setConfirmClose(false)} />
       )}
     </div>
   );
