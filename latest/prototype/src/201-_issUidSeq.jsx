@@ -16,30 +16,53 @@ function issSaveLS(list) { try { localStorage.setItem('invest_issuers', JSON.str
 
 const issTypePill = (t) => <span className={"chip " + (window.IV_ISSUER_TYPE_PILL[t] || 'neutral')}><span className="dot-c" />{t}</span>;
 
+// ประเภทผู้ออกให้เลือก: ดึงจากเมนูค่าคงที่ประเภทผู้ออก เฉพาะที่เปิดใช้งานและไม่ถูกลบ (DEC-302) · ค่าเดิมที่ปิดแล้วแสดง "(ปิดใช้งาน)" เลือกใหม่ไม่ได้
+// (ถ้ายังไม่มีเมนูประเภทผู้ออก ใช้รายการตั้งต้นของต้นแบบเป็นทางสำรอง)
+const issTypeOpts = (cur) => {
+  const rows = window.ivxIssuerTypes ? window.ivxIssuerTypes() : null;
+  if (!rows) return window.IV_ISSUER_TYPES.map(t => ({ v: t, l: t }));
+  const out = rows.filter(r => r.enabled !== false).map(r => ({ v: r.name, l: r.name }));
+  if (cur && !out.some(o => o.v === cur)) out.push({ v: cur, l: cur + ' (ปิดใช้งาน)' });
+  return out;
+};
+const issDigits = (s) => String(s || '').replace(/[-\s]/g, '');
+// คำเตือน (ไม่บล็อกการบันทึก): เบอร์โทรผิดรูปแบบ (ตัวเลข ขีด เว้นวรรค ยาว 9–20) · เลขทะเบียนซ้ำกับผู้ออกรายอื่น (DEC-870 ข้อ 5)
+const issWarnings = (f, list, selfId, keys) => {
+  const out = [];
+  if (keys.includes('phone') && f.phone.trim() && !/^[0-9\-\s]{9,20}$/.test(f.phone.trim())) out.push('เบอร์โทรไม่ตรงรูปแบบ (ตัวเลข ขีด หรือเว้นวรรค ยาว 9–20 ตัวอักษร) — บันทึกได้ แต่ควรตรวจอีกครั้ง');
+  if (keys.includes('regNo') && /^\d{13}$/.test(issDigits(f.regNo))) {
+    const hit = list.find(r => !r.deleted && r.id !== selfId && issDigits(r.regNo) === issDigits(f.regNo));
+    if (hit) out.push('เลขทะเบียนนิติบุคคลนี้ซ้ำกับผู้ออก “' + hit.code + ' · ' + hit.name + '” — บันทึกได้ (เช่น หลายสาขาเป็นนิติบุคคลเดียวกัน) แต่ควรตรวจให้แน่ใจ');
+  }
+  return out;
+};
+
 // ════════════════════════════════════════════════════════════════════
 //  Add / Edit modal
 // ════════════════════════════════════════════════════════════════════
 function IssFormModal({ list, editRec, onClose, onSubmit }) {
   const isEdit = !!editRec;
   const [init] = useState(() => editRec ? { ...editRec } : {
-    code: '', name: '', issuerType: window.IV_ISSUER_TYPES[0], regNo: '',
+    code: '', name: '', issuerType: (issTypeOpts('')[0] || {}).v || '', regNo: '',
     rating: '', contact: '', phone: '', email: '',
   });
   const [f, setF] = useState(init);
   const [error, setError] = useState('');
   const set = (k, v) => { setF(s => ({ ...s, [k]: v })); setError(''); };
+  // ระหว่างกรอก: เตือนเฉพาะช่องที่เพิ่งแก้ไข (เทียบค่าตอนเปิดหน้าต่าง) · ตอนกดบันทึก: ตรวจทุกช่อง (BR-INV-ISS-008)
+  const liveWarns = issWarnings(f, list, isEdit ? editRec.id : null, ['phone', 'regNo'].filter(k => f[k] !== init[k]));
 
   const submit = (e) => {
     e.preventDefault();
     if (!f.code.trim()) return setError('กรุณาระบุรหัสผู้ออกหลักทรัพย์');
     if (!f.name.trim()) return setError('กรุณาระบุชื่อบริษัท / ธนาคาร / หน่วยงาน');
+    if (!f.issuerType) return setError('กรุณาเลือกประเภทผู้ออก');
     const dup = list.some(r => String(r.code).toUpperCase() === f.code.trim().toUpperCase() && (!isEdit || r.id !== editRec.id));
-    if (dup) return setError('รหัสผู้ออกหลักทรัพย์นี้ถูกใช้แล้ว');
-    //  ตรวจรูปแบบเฉพาะช่องที่เพิ่งกรอก/แก้ (ข้อมูลเดิมที่บันทึกไว้ไม่ถูกบังคับย้อนหลัง)
-    const chg = (k) => !isEdit || f[k] !== editRec[k];
-    if (chg('regNo') && f.regNo.trim() && !/^\d{13}$/.test(f.regNo.trim().replace(/[-\s]/g, ''))) return setError('เลขทะเบียนนิติบุคคลต้องเป็นตัวเลข 13 หลัก');
-    if (chg('phone') && f.phone.trim() && !/^[0-9\-\s,()+#ต่อ.]{8,}$/.test(f.phone.trim())) return setError('เบอร์โทรไม่ถูกต้อง (ตัวเลข ขีด หรือเลขต่อ อย่างน้อย 8 ตัว)');
-    if (chg('email') && f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setError('รูปแบบอีเมลไม่ถูกต้อง');
+    if (dup) return setError('รหัสผู้ออกหลักทรัพย์นี้ถูกใช้แล้ว (รวมรหัสที่เคยลบไปแล้ว)');
+    //  กดบันทึกตรวจทุกช่อง: เลขทะเบียนและอีเมลผิดรูปแบบ = บันทึกไม่ได้ · เบอร์โทรผิดรูปแบบและเลขทะเบียนซ้ำ = เตือน ไม่บล็อก
+    if (f.regNo.trim() && !/^\d{13}$/.test(issDigits(f.regNo))) return setError('เลขทะเบียนนิติบุคคลต้องเป็นตัวเลข 13 หลัก');
+    if (f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setError('รูปแบบอีเมลไม่ถูกต้อง');
+    const warns = issWarnings(f, list, isEdit ? editRec.id : null, ['phone', 'regNo']);
     const rec = ({
       id: isEdit ? editRec.id : issUid(),
       code: f.code.trim().toUpperCase(), name: f.name.trim(), issuerType: f.issuerType,
@@ -49,7 +72,7 @@ function IssFormModal({ list, editRec, onClose, onSubmit }) {
       createdDate: isEdit ? editRec.createdDate : issToday(),
       createdBy: isEdit ? editRec.createdBy : ISS_USER,
     });
-    onSubmit(rec);
+    onSubmit(rec, warns);
   };
 
   return (
@@ -82,7 +105,7 @@ function IssFormModal({ list, editRec, onClose, onSubmit }) {
             <div>
               <label className="lt-modal-label">ประเภทผู้ออก</label>
               <select className="cfg-input" value={f.issuerType} onChange={(e) => set('issuerType', e.target.value)}>
-                {window.IV_ISSUER_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                {issTypeOpts(init.issuerType).map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
               </select>
             </div>
             <div>
@@ -115,6 +138,7 @@ function IssFormModal({ list, editRec, onClose, onSubmit }) {
             </div>
           </div>
 
+          {liveWarns.map((w, i) => <div key={i} className="dat-warn" style={{ marginTop: 10 }}><Icon name="info" size={14} /><span>{w}</span></div>)}
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
           <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
@@ -143,19 +167,20 @@ function InvestIssuerConfigPage({ onToast }) {
   const persist = (next) => { setList(next); issSaveLS(next); };
   const activeCount = list.filter(r => r.enabled).length;
 
-  const handleSubmit = (rec) => {
+  const handleSubmit = (rec, warns) => {
     const exists = list.some(r => r.id === rec.id);
+    const warnTxt = (warns && warns.length) ? ' · คำเตือน: ' + warns.join(' · ') : '';
     if (exists) {
       persist(list.map(r => r.id === rec.id ? rec : r));
       audit.log({ action: 'update', module: 'การเงินการลงทุน — ค่าคงที่ผู้ออกหลักทรัพย์',
         target: `${rec.code} · ${rec.name}`, summary: `แก้ไขผู้ออกหลักทรัพย์ “${rec.name}”` });
-      onToast && onToast(`บันทึกผู้ออกหลักทรัพย์ “${rec.name}” เรียบร้อยแล้ว`);
+      onToast && onToast(`บันทึกผู้ออกหลักทรัพย์ “${rec.name}” เรียบร้อยแล้ว` + warnTxt);
     } else {
       persist([rec, ...list]);
       audit.log({ action: 'create', module: 'การเงินการลงทุน — ค่าคงที่ผู้ออกหลักทรัพย์',
         target: `${rec.code} · ${rec.name}`, summary: `เพิ่มผู้ออกหลักทรัพย์ “${rec.name}” (${rec.issuerType})`,
         changes: [{ field: 'รหัสผู้ออก', before: '—', after: rec.code }] });
-      onToast && onToast(`เพิ่มผู้ออกหลักทรัพย์ “${rec.name}” เรียบร้อยแล้ว`);
+      onToast && onToast(`เพิ่มผู้ออกหลักทรัพย์ “${rec.name}” เรียบร้อยแล้ว` + warnTxt);
     }
     setForm(null);
   };
@@ -210,7 +235,7 @@ function InvestIssuerConfigPage({ onToast }) {
           count={shown.length} total={list.length} unit="ราย">
           <select className="filter-select" value={f.type} onChange={(e) => setF(s => ({ ...s, type: e.target.value }))}>
             <option value="">ทุกประเภทผู้ออก</option>
-            {window.IV_ISSUER_TYPES.map(t => <option key={t} value={t}>{t} ({list.filter(r => r.issuerType === t).length})</option>)}
+            {issTypeOpts('').map(o => <option key={o.v} value={o.v}>{o.l} ({list.filter(r => r.issuerType === o.v).length})</option>)}
           </select>
           <select className="filter-select" value={f.status} onChange={(e) => setF(s => ({ ...s, status: e.target.value }))}>
             <option value="">ทุกสถานะ</option><option value="on">เปิดใช้งาน</option><option value="off">ปิดใช้งาน</option>
@@ -227,6 +252,7 @@ function InvestIssuerConfigPage({ onToast }) {
                 <th style={{ width: 140 }}>เลขทะเบียน</th>
                 <th className="center" style={{ width: 110 }}>Rating</th>
                 <th style={{ minWidth: 170 }}>ผู้ติดต่อ</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th>
                 <th className="center" style={{ width: 80 }}>ใช้งาน</th>
                 <th className="center" style={{ width: 90 }}>จัดการ</th>
               </tr>
@@ -245,7 +271,9 @@ function InvestIssuerConfigPage({ onToast }) {
                   <td className="mono" style={{ fontSize: 12 }}>{r.regNo || <span className="muted">—</span>}</td>
                   <td className="center">{r.rating ? <span className="chip"><span className="dot-c" />{r.rating}</span> : <span className="muted">—</span>}</td>
                   <td>{r.contact || <span className="muted">—</span>}</td>
-                  <td className="center"><IvStatusSwitch on={r.enabled} name={r.code + ' · ' + r.name} onToggle={() => toggle(r)} usedBy={window.ivPortRefsText(p => p.issuerCode === r.code)} /></td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติการแก้ไขผู้ออกหลักทรัพย์" module="การเงินการลงทุน — ค่าคงที่ผู้ออกหลักทรัพย์" code={r.code} name={r.name} />}</td>
+                  <td className="center"><IvStatusSwitch on={r.enabled} name={r.code + ' · ' + r.name} onToggle={() => toggle(r)} effect="จะไม่แสดงเป็นตัวเลือกเมื่อบันทึกการลงทุนใหม่ ข้อมูลเดิมยังคงอยู่ (รายการเดิมแสดง “(ปิดใช้งาน)”)"
+                    usedBy={window.ivxInstruments ? window.ivxInstruments().filter(i => i.issuer === r.code).map(i => 'ตราสาร ' + i.code + ' · ' + i.name) : []} /></td>
                   <td className="center">
                     <IvRowEditBtn onClick={() => setForm({ editRec: r })} />
                   </td>
@@ -261,7 +289,7 @@ function InvestIssuerConfigPage({ onToast }) {
       </div>
 
       <div className="lt-list-foot muted">
-        <Icon name="info" size={12} /> เฉพาะผู้ออกหลักทรัพย์/คู่สัญญาที่ “เปิดใช้งาน” เท่านั้นที่จะแสดงเป็นตัวเลือกเมื่อบันทึกรายการลงทุน
+        <Icon name="info" size={12} /> เฉพาะผู้ออกหลักทรัพย์/คู่สัญญาที่ “เปิดใช้งาน” เท่านั้นที่จะแสดงเป็นตัวเลือกเมื่อบันทึกรายการลงทุน · ผู้ออกที่มีตราสารอ้างอยู่ปิดหรือลบไม่ได้ (รายการลงทุนเดิมไม่ขวางการปิด)
       </div>
 
       {form && <IssFormModal list={list} editRec={form.editRec} onClose={() => setForm(null)} onSubmit={handleSubmit} />}

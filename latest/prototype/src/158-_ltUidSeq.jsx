@@ -433,9 +433,9 @@ function LtAddModal({ list, onClose, onCreate }) {
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
+          <div className="cfg-mfoot">
+            <button type="button" className="btn" onClick={onClose}>ยกเลิก</button>
+            <button type="submit" className="btn primary">
               <Icon name="check" /> สร้างรายการ
             </button>
           </div>
@@ -575,7 +575,7 @@ function LoanTermsConfigPage({ onToast }) {
     <div data-screen-label="หน้าค่าคงที่ข้อกำหนดสินเชื่อ">
       <div className="page-actions">
         <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ค่าคงที่ข้อกำหนดสินเชื่อ</h1>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ข้อกำหนดสินเชื่อ</h1>
           <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
             เก็บข้อกำหนดสินเชื่อเป็นรายการ — กำหนดวันที่มีผลบังคับใช้ และเปิดบังคับใช้ได้ครั้งละ 1 รายการ
           </div>

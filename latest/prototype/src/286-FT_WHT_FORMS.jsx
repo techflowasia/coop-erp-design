@@ -290,6 +290,7 @@ function FinTermsConfigPage({ onToast }) {
                 <th className="center" style={{ width: 230 }}>ภ.ง.ด.</th>
                 <th className="center" style={{ width: 110 }}>สถานะ</th>
                 <th className="center" style={{ width: 100 }}>ใช้งาน</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th>
                 <th className="center" style={{ width: 120 }}>จัดการ</th>
               </tr>
             </thead>
@@ -343,6 +344,7 @@ function FinTermsConfigPage({ onToast }) {
                         }} />
                     ) : (r.enabled === false ? 'ปิด' : 'เปิด')}
                   </td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติการแก้ไขข้อกำหนด" module={['การเงิน — ข้อกำหนดระบบการเงิน']} code={r.code} name={r.desc} match={[r.desc]} smp={'กำหนดข้อกำหนด ' + r.code} />}</td>
                   <td className="center">
                     <div style={{ display: 'inline-flex', gap: 6, justifyContent: 'center' }}>
                       <button className="btn sm ex-row-btn" title="แก้ไขข้อกำหนด" onClick={() => openEdit(r)}>
@@ -354,7 +356,7 @@ function FinTermsConfigPage({ onToast }) {
                 );
               })}
               {rows.length === 0 && (
-                <tr><td colSpan="7" className="empty-state" style={{ padding: 28 }}>— ยังไม่มีข้อกำหนดในรายการนี้ —</td></tr>
+                <tr><td colSpan="8" className="empty-state" style={{ padding: 28 }}>— ยังไม่มีข้อกำหนดในรายการนี้ —</td></tr>
               )}
             </tbody>
           </table>

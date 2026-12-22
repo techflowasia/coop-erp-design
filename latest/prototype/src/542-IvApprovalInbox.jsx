@@ -392,6 +392,8 @@ function IvApprovalInboxPage({ onToast }) {
   const [tab, setTab] = useState('ALL');       // ALL | ชนิด
   const [view, setView] = useState('pending'); // pending | done
   const [q, setQ] = useState('');
+  const [qD, setQD] = useState('');
+  const [tabD, setTabD] = useState('ALL');
   const [dlg, setDlg] = useState(null);         // { item, mode }
   const [loadErr] = useState(null);
 
@@ -537,7 +539,7 @@ function IvApprovalInboxPage({ onToast }) {
   const kpi = IVA_TYPE_ORDER.map(t => ({ t, n: cnt(t) }));
 
   return (
-    <div data-screen-label="หน้ารวมรออนุมัติ">
+    <div className="cfg-srch-std" data-screen-label="หน้ารวมรออนุมัติ">
       <div className="page-actions dep-open-sticky">
         <div>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>รออนุมัติ</h1>
@@ -553,34 +555,29 @@ function IvApprovalInboxPage({ onToast }) {
       </div>
 
       <div className="search-card" style={{ marginTop: 12 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-          <div className="dep-input" style={{ flex: '1 1 320px', minWidth: 300, height: 32, boxSizing: 'border-box', background: '#fff', borderRadius: 2 }}>
-            <Icon name="search" size={14} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาเลขที่รายการ / ชื่อเรื่อง / ผู้ส่ง…" />
-          </div>
-          <div className="pc-tabs" style={{ margin: 0 }}>
-            <button className={'pc-tab' + (view === 'pending' ? ' active' : '')} onClick={() => setView('pending')}>รออนุมัติ <span className="pc-tab-count">{pendingRows.length}</span></button>
-            <button className={'pc-tab' + (view === 'done' ? ' active' : '')} onClick={() => setView('done')}>พิจารณาแล้ว <span className="pc-tab-count">{doneRows.length}</span></button>
-          </div>
-        </div>
-        <div className="pc-tabs" style={{ margin: '12px 0' }}>
-          <button className={'pc-tab' + (tab === 'ALL' ? ' active' : '')} onClick={() => setTab('ALL')}>ทุกชนิด</button>
-          {IVA_TYPE_ORDER.map(t => (
-            <button key={t} className={'pc-tab' + (tab === t ? ' active' : '')} onClick={() => setTab(t)}>{IVA_TYPES[t].l}{view === 'pending' && <span className="pc-tab-count">{cnt(t)}</span>}</button>
-          ))}
+        <IvCfgToolbar q={qD} onQ={setQD} placeholder="ค้นหาเลขที่รายการ / ชื่อเรื่อง / ผู้ส่ง…"
+          onSearch={() => { setQ(qD); setTab(tabD); }} onReset={() => { setQD(''); setTabD('ALL'); setQ(''); setTab('ALL'); }}>
+          <select className="filter-select" aria-label="ชนิดคำขอ" value={tabD} onChange={(e) => setTabD(e.target.value)}>
+            <option value="ALL">ทุกชนิด</option>
+            {IVA_TYPE_ORDER.map(t => <option key={t} value={t}>{IVA_TYPES[t].l}{view === 'pending' ? ' (' + cnt(t) + ')' : ''}</option>)}
+          </select>
+        </IvCfgToolbar>
+        <div className="pc-tabs" style={{ margin: '0 0 12px' }}>
+          <button className={'pc-tab' + (view === 'pending' ? ' active' : '')} onClick={() => setView('pending')}>รออนุมัติ <span className="pc-tab-count">{pendingRows.length}</span></button>
+          <button className={'pc-tab' + (view === 'done' ? ' active' : '')} onClick={() => setView('done')}>พิจารณาแล้ว <span className="pc-tab-count">{doneRows.length}</span></button>
         </div>
 
         {loadErr && <div className="dep-error"><Icon name="info" size={13} /> {loadErr}</div>}
         <div className="table-wrap"><div className="table-scroll">
-          <table className="tbl" style={{ minWidth: 1020 }}>
+          <table className="tbl" style={{ minWidth: 960 }}>
             <thead><tr>
               <th className="center" style={{ width: 44 }}>ลำดับ</th>
-              <th style={{ width: 120 }}>ชนิด</th>
-              <th style={{ minWidth: 230 }}>เรื่อง / รายการลงทุน</th>
+              <th style={{ width: 110 }}>ชนิด</th>
+              <th style={{ minWidth: 190 }}>เรื่อง / รายการลงทุน</th>
               <th className="right" style={{ width: 120 }}>จำนวนเงิน (บาท)</th>
               <th style={{ width: 150 }}>ผู้ส่ง</th>
               <th style={{ width: 120 }}>วันที่ส่ง</th>
-              <th style={{ minWidth: 180 }}>เหตุผล / หมายเหตุ</th>
+              <th style={{ minWidth: 140 }}>เหตุผล / หมายเหตุ</th>
               {view === 'done' && <th className="center" style={{ width: 100 }}>ผลพิจารณา</th>}
               <th className="center" style={{ width: view === 'pending' ? 210 : 140 }}>จัดการ</th>
             </tr></thead>
@@ -594,8 +591,8 @@ function IvApprovalInboxPage({ onToast }) {
                   <td><div className="lt-row-name">{r.title}</div><div className="lt-row-note muted mono">{r.invId}{r.ref && r.ref !== r.invId ? ' · ' + r.ref : ''}</div></td>
                   <td className="right mono">{r.amount != null ? ivaMoney(r.amount, 2) : '—'}</td>
                   <td>{r.submittedBy || '—'}</td>
-                  <td className="mono" style={{ fontSize: 11 }}>{r.submittedAt || '—'}</td>
-                  <td style={{ fontSize: 12 }}>{view === 'done' && r.resultNote ? <><span className="muted">พิจารณา: </span>{r.resultNote}</> : (r.reason || <span className="muted">—</span>)}
+                  <td className="mono" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>{r.submittedAt ? fmt.date(String(r.submittedAt).slice(0, 10)) + (String(r.submittedAt).length > 10 ? ' ' + String(r.submittedAt).slice(11, 16) : '') : '—'}</td>
+                  <td style={{ fontSize: 12, whiteSpace: 'normal' }}>{view === 'done' && r.resultNote ? <><span className="muted">พิจารณา: </span>{r.resultNote}</> : (r.reason || <span className="muted">—</span>)}
                     {view === 'done' && r.decidedBy && <div className="muted" style={{ fontSize: 11 }}>โดย {r.decidedBy} · {fmt.date(r.decidedAt)}</div>}</td>
                   {view === 'done' && <td className="center"><span className={'pill ' + (r.result === 'APPROVED' ? 'ok' : r.result === 'REJECTED' ? 'bad' : 'neutral')}>
                     {r.result === 'APPROVED' ? 'อนุมัติ' : r.result === 'REJECTED' ? 'ไม่อนุมัติ' : 'ถอนคำขอ'}</span></td>}

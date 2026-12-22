@@ -586,10 +586,10 @@
                       onChange={(e) => setNote(e.target.value)} />
             {err ? <div style={{ marginTop: 10, fontSize: 12, color: '#ff4d4f' }}>{err}</div> : null}
           </div>
-          <div className="modal-foot">
+          <div className="modal-foot cfg-mfoot">
             <button className="btn sm" onClick={onCancel}>ยกเลิก</button>
             <button className="btn primary sm" disabled={!code.trim() || !name.trim()} onClick={submit}>
-              <Icon name="check" /> บันทึกการแก้ไข
+              บันทึกการแก้ไข
             </button>
           </div>
         </div>
@@ -740,15 +740,18 @@
       next[aIdx] = React.cloneElement(actions, {}, aKids.filter(k => k !== input));
 
       const bar = (
-        <div className="gcc-searchbar-row">
-          <div className="gcc-search-input">
-            <Icon name="search" size={14} />
-            <input className="cfg-input" value={q}
-              placeholder="ค้นหารหัส / ชื่อกลุ่มนับค้ำ"
-              onChange={(e) => setQ(e.target.value)} />
+        <div className="gcc-searchbar-row" style={{ alignItems: 'flex-end' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '0 1 340px', minWidth: 300 }}>
+            <span className="muted" style={{ fontSize: 12 }}>ค้นหา</span>
+            <div className="gcc-search-input" style={{ width: '100%', maxWidth: 'none' }}>
+              <Icon name="search" size={14} />
+              <input className="cfg-input" value={q}
+                placeholder="ค้นหารหัส / ชื่อกลุ่มนับค้ำ"
+                onChange={(e) => setQ(e.target.value)} />
+            </div>
           </div>
-          <button className="btn primary sm" onClick={() => setPage(1)}>ค้นหา</button>
-          <button className="btn sm" onClick={() => setQ('')}>รีเซ็ต</button>
+          <button className="btn primary" onClick={() => setPage(1)}>ค้นหา</button>
+          <button className="btn" onClick={() => setQ('')}>รีเซ็ต</button>
         </div>
       );
 

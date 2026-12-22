@@ -79,7 +79,7 @@ function FtFormModal({ list, editRec, onClose, onSubmit }) {
 
           <div style={{ marginTop: 12 }}>
             <label className="lt-modal-label">เพดานวงเงินรายปี (บาท)</label>
-            <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>แต่ละปีมีเพดานของตัวเอง (ปีวงเงิน 1 ม.ค. – 31 ธ.ค.) · ปีที่ไม่ได้ตั้ง = ไม่ตรวจเพดานของแหล่งเงินนี้ · เกินเพดานเป็นคำเตือน ไม่ล็อกการทำงาน</div>
+            <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>แต่ละปีมีเพดานของตัวเอง (ปีวงเงิน 1 ม.ค. – 31 ธ.ค.) · ปีที่ไม่ได้ตั้ง = ไม่ตรวจเพดานของแหล่งเงินนี้ · เกินเพดานเป็นคำเตือน ไม่ล็อกการทำงาน · เพดาน 0 บาท = เตือนทุกครั้งที่ใช้แหล่งเงินนี้</div>
             {f.capRows.map((r, i) => (
               <div key={i} style={{ display: 'grid', gridTemplateColumns: '110px 1fr 34px', gap: 8, marginBottom: 6, alignItems: 'center' }}>
                 <input className="cfg-input mono" inputMode="numeric" maxLength={4} placeholder={'ปี พ.ศ. เช่น ' + curYearBE} aria-label="ปี พ.ศ. ของเพดาน" value={r.year} onChange={(e) => setCap(i, 'year', e.target.value)} />
@@ -205,6 +205,7 @@ function InvestFundTagConfigPage({ onToast }) {
               <th className="right" style={{ width: 120 }}>ใช้ไป</th>
               <th className="right" style={{ width: 120 }}>คงเหลือ</th>
               <th style={{ width: 150 }}>สัดส่วนการใช้</th>
+              <th className="center" style={{ width: 70 }}>ประวัติ</th>
               <th className="center" style={{ width: 80 }}>ใช้งาน</th>
               <th className="center" style={{ width: 90 }}>จัดการ</th>
             </tr></thead>
@@ -213,7 +214,8 @@ function InvestFundTagConfigPage({ onToast }) {
                 const cap = window.ivFundTagCap(r, year);
                 const used = window.ivFundTagUsed(r, year);
                 const pct = cap ? used / cap * 100 : 0;
-                const refs = window.ivPortRefsText(p => window.ivFundTagMatch(p, r));
+                // ไม่มีเมนูค่าคงที่ผูกใช้แหล่งเงิน (แถวเพดานเป็นแถวย่อยของเมนูเดียวกัน) จึงปิดได้เสมอ · รายการลงทุนที่อ้างไม่ขวางการปิด แสดง "(ปิดใช้งาน)" ในรายการเดิม (DEC-870 ข้อ 3)
+                const refs = [];
                 return (
                   <tr key={r.id} className={r.enabled ? undefined : 'dat-off'}>
                     <td className="mono">{r.code}</td>
@@ -224,19 +226,21 @@ function InvestFundTagConfigPage({ onToast }) {
                     <td style={{ fontSize: 12 }}>{r.glCode ? <><span className="mono">{r.glCode}</span>{ftGlName(r.glCode) && <div className="muted" style={{ fontSize: 11 }}>{ftGlName(r.glCode)}</div>}</> : <span className="muted">—</span>}</td>
                     <td className="right mono">{cap == null ? <span className="muted" title="ไม่ได้ตั้งเพดานปีนี้ จึงไม่ตรวจ">ไม่ได้ตั้ง</span> : fmt.money(cap, 2)}</td>
                     <td className="right mono">{fmt.money(used, 2)}</td>
-                    <td className="right mono">{cap == null ? '—' : <span style={{ color: cap - used < 0 ? 'var(--danger)' : undefined }}>{(cap - used < 0 ? '−' : '') + fmt.money(Math.abs(cap - used), 2)}</span>}</td>
+                    <td className="right mono">{cap == null ? '—' : cap === 0 ? <span className="muted">—</span> : <span style={{ color: cap - used < 0 ? 'var(--danger)' : undefined }}>{(cap - used < 0 ? '−' : '') + fmt.money(Math.abs(cap - used), 2)}</span>}</td>
                     <td>
-                      {cap == null ? <span className="muted">—</span> : <>
+                      {/* เพดาน 0 บาท = เตือนทุกครั้งที่ใช้แหล่งนี้ (ไม่ใช่ห้ามลงทุน) — DEC-870 ข้อ 7 */}
+                      {cap === 0 ? <span className="pill warn" title="เพดาน 0 บาท: ระบบเตือนทุกครั้งที่เลือกแหล่งเงินนี้ ผู้ส่งอนุมัติต่อได้ ผู้อนุมัติใส่เหตุผล">เตือนทุกครั้ง</span> : cap == null ? <span className="muted">—</span> : <>
                         <IvBar pct={pct} />
                         <div className="muted mono" style={{ fontSize: 11, marginTop: 3 }}>{pct.toFixed(1)}%{used > cap ? ' · เกินเพดาน' : ''}</div>
                       </>}
                     </td>
-                    <td className="center"><IvStatusSwitch on={r.enabled} name={r.code + ' · ' + r.tag} onToggle={() => toggle(r)} usedBy={refs} /></td>
+                    <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติการแก้ไขแหล่งเงิน" module="การเงินการลงทุน — ค่าคงที่แหล่งเงิน" code={r.code} name={r.tag} />}</td>
+                    <td className="center"><IvStatusSwitch on={r.enabled} name={r.code + ' · ' + r.tag} onToggle={() => toggle(r)} usedBy={refs} effect="จะไม่แสดงเป็นตัวเลือกเมื่อบันทึกการลงทุนใหม่ ข้อมูลเดิมยังคงอยู่ (รายการเดิมแสดง “(ปิดใช้งาน)”)" /></td>
                     <td className="center"><IvRowEditBtn onClick={() => setForm({ editRec: r })} /></td>
                   </tr>
                 );
               })}
-              {shown.length === 0 && <tr><td colSpan="8"className="empty-state" style={{ padding: 28 }}>— ไม่พบแหล่งเงินตามเงื่อนไข —</td></tr>}
+              {shown.length === 0 && <tr><td colSpan="10" className="empty-state" style={{ padding: 28 }}>— ไม่พบแหล่งเงินตามเงื่อนไข —</td></tr>}
             </tbody>
           </table>
           </div>

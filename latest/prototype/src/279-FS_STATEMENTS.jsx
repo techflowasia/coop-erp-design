@@ -1102,11 +1102,11 @@ function FinStatementFormulaPage({ onToast }) {
                 <th className="center" style={{ width: 104 }}>ประเภท</th>
                 <th className="center" style={{ width: 84 }}>หมายเหตุ</th>
                 <th className="center" style={{ width: 84 }}>ใช้งาน</th>
-                <th className="center" style={{ width: 196 }}>จัดการ</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th><th className="center" style={{ width: 196 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
-              {stRows.length === 0 && <tr><td colSpan={6} className="empty-state" style={{ padding: 28 }}>
+              {stRows.length === 0 && <tr><td colSpan={7} className="empty-state" style={{ padding: 28 }}>
                 {tree.length === 0 ? '— ยังไม่มีรายการ —' : '— ไม่พบรายการตามเงื่อนไข —'}
               </td></tr>}
               {stRows.map((r) => {
@@ -1125,7 +1125,8 @@ function FinStatementFormulaPage({ onToast }) {
                     <td className="center"><span className={"pill " + FS_TYPE[n.type].tone}>{FS_TYPE[n.type].l}</span></td>
                     <td className="center mono">{n.noteRef || ''}</td>
                     <td className="center">{window.ConstSwitch && <window.ConstSwitch on={fsOn(n)} onClick={() => toggleItem(n)} />}</td>
-                    <td>
+                    <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติรายการงบการเงิน" module="บัญชี — กำหนดสูตรงบการเงิน" code={String(seqNo[n.id] || '')} name={n.name} match={[n.name]} smp="เพิ่มรายการงบการเงิน" />}</td>
+<td>
                       <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
                         <button className="btn sm ex-row-btn add" title="เพิ่มรายการถัดลงมาจากแถวนี้" onClick={() => openRowAdd(n)}><Icon name="plus" size={13} /> เพิ่ม</button>
                         <window.AcctCstEditBtn onClick={() => openItem(n)} />

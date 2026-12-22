@@ -167,10 +167,11 @@ function IvxSwitchBlocked({ onClick }) {
 }
 
 // ─── ช่องกรอกตามชนิด ───────────────────────────────────────────────
-function IvxInput({ fd, f, set, isEdit }) {
+function IvxInput({ fd, f, set, isEdit, lock }) {
   const v = f[fd.k];
-  const dis = !!(fd.lockOnEdit && isEdit);
-  const common = { disabled: dis, title: dis ? 'แก้ไขไม่ได้หลังบันทึกแล้ว' : undefined };
+  // lock = ข้อความเหตุผลที่ล็อกช่อง (เช่น มีผู้อ้างอยู่) — ช่องแก้ไม่ได้ · lockOnEdit = แก้รหัสหลังบันทึกไม่ได้
+  const dis = !!(fd.lockOnEdit && isEdit) || !!lock;
+  const common = { disabled: dis, title: lock ? lock : dis ? 'แก้ไขไม่ได้หลังบันทึกแล้ว' : undefined };
   if (fd.type === 'custom') return fd.render(f, (nv) => set(fd.k, nv), isEdit);
   if (fd.type === 'select') {
     const opts = (typeof fd.options === 'function' ? fd.options(f) : fd.options) || [];
@@ -226,6 +227,10 @@ function IvxCrudPage(p) {
   const [form, setForm] = useState(null);
   const [blocked, setBlocked] = useState(null);
   const [delAsk, setDelAsk] = useState(null);
+  const [msgBox, setMsgBox] = useState(null);        // ข้อความแจ้ง (ปุ่มเดียว "ปิด") เช่น เปิดใช้งานไม่ได้เพราะช่วงวงเงินซ้อน
+  const [reasonAsk, setReasonAsk] = useState(null);  // { kind: 'toggle' | 'delete', rec } — หน้าที่ต้องกรอกเหตุผลก่อนเปิด/ปิด/ลบ
+  const [askReason, setAskReason] = useState('');
+  const [reasonErr, setReasonErr] = useState('');
   const codeKey = p.codeKey || 'code', nameKey = p.nameKey || 'name';
   const Q0 = { q: '', status: '' }; (p.filters || []).forEach(x => { Q0[x.k] = ''; });
   const [f, setF] = useState(Q0);
@@ -234,7 +239,7 @@ function IvxCrudPage(p) {
   const persist = (next) => { setList(next); ivxSave(p.storageKey, next); };
   const used = (r) => (p.usedBy ? (p.usedBy(r, list) || []) : []);
   const mod = 'การเงินการลงทุน — ' + (p.module || p.title);
-  const label = (r) => r[codeKey] + ' · ' + r[nameKey];
+  const label = (r) => p.hideName ? r[codeKey] : r[codeKey] + ' · ' + r[nameKey];
 
   const submit = (rec, isEdit, reason) => {
     if (isEdit) persist(list.map(r => r.id === rec.id ? rec : r)); else persist([...list, rec]);
@@ -244,18 +249,35 @@ function IvxCrudPage(p) {
     p.onToast && p.onToast((isEdit ? 'บันทึก' : 'เพิ่ม') + p.noun + ' “' + rec[nameKey] + '” เรียบร้อยแล้ว');
     setForm(null);
   };
-  const toggle = (rec) => {
-    if (rec.enabled && used(rec).length) return setBlocked({ action: 'ปิดใช้งาน', rec });
+  // ปิด/ลบไม่ได้เมื่อค่าคงที่เมนูอื่นอ้างอยู่ (DEC-487) · ธุรกรรมที่อ้างไม่ขวาง (DEC-302 · DEC-870 ข้อ 3) — usedBy ของแต่ละหน้าต้องส่งเฉพาะค่าคงที่เมนูอื่น
+  const doToggle = (rec, reason) => {
     persist(list.map(r => r.id === rec.id ? { ...r, enabled: !r.enabled } : r));
-    audit.log({ action: 'update', module: mod, target: label(rec), summary: (rec.enabled ? 'ปิด' : 'เปิด') + 'ใช้งาน' + p.noun + ' “' + rec[nameKey] + '”' });
+    audit.log({ action: 'update', module: mod, target: label(rec), summary: (rec.enabled ? 'ปิด' : 'เปิด') + 'ใช้งาน' + p.noun + ' “' + rec[nameKey] + '”' + (reason ? ' · เหตุผล: ' + reason : '') });
+    if (p.needReason && window.ivaLog) window.ivaLog({ action: 'EDIT', invId: '', summary: (rec.enabled ? 'ปิด' : 'เปิด') + 'ใช้งาน' + p.noun + ' “' + rec[nameKey] + '”', reason: reason || '' });
     p.onToast && p.onToast((rec.enabled ? 'ปิด' : 'เปิด') + 'ใช้งาน “' + rec[nameKey] + '” แล้ว');
   };
-  const askDelete = (rec) => { if (used(rec).length) setBlocked({ action: 'ลบ', rec }); else setDelAsk(rec); };
+  const toggle = (rec) => {
+    if (rec.enabled && used(rec).length) return setBlocked({ action: 'ปิดใช้งาน', rec });
+    if (!rec.enabled && p.canEnable) { const m = p.canEnable(rec, list); if (m) return setMsgBox({ title: 'เปิดใช้งานไม่ได้', sub: label(rec), text: m }); }
+    if (p.needReason) { setAskReason(''); setReasonErr(''); return setReasonAsk({ kind: 'toggle', rec }); }
+    doToggle(rec, '');
+  };
+  const askDelete = (rec) => {
+    if (used(rec).length) return setBlocked({ action: 'ลบ', rec });
+    if (p.needReason) { setAskReason(''); setReasonErr(''); return setReasonAsk({ kind: 'delete', rec }); }
+    setDelAsk(rec);
+  };
   // ลบแบบเก็บประวัติ — แถวยังอยู่ในข้อมูล (ซ่อนจากรายการ) เพื่อให้รหัสที่ลบแล้วนำกลับมาใช้ไม่ได้ (รอบ 6 · FND-4895)
-  const doDelete = () => {
-    const rec = delAsk; persist(list.map(r => r.id === rec.id ? { ...r, deleted: true, enabled: false, deletedAt: ivxToday(), deletedBy: window.IV_USER || IVX_USER } : r)); setDelAsk(null);
-    audit.log({ action: 'delete', module: mod, target: label(rec), summary: 'ลบ' + p.noun + ' “' + rec[nameKey] + '”' });
+  const doDelete = (recIn, reason) => {
+    const rec = recIn || delAsk; persist(list.map(r => r.id === rec.id ? { ...r, deleted: true, enabled: false, deletedAt: ivxToday(), deletedBy: window.IV_USER || IVX_USER } : r)); setDelAsk(null);
+    audit.log({ action: 'delete', module: mod, target: label(rec), summary: 'ลบ' + p.noun + ' “' + rec[nameKey] + '”' + (reason ? ' · เหตุผล: ' + reason : '') });
+    if (p.needReason && window.ivaLog) window.ivaLog({ action: 'EDIT', invId: '', summary: 'ลบ' + p.noun + ' “' + rec[nameKey] + '”', reason: reason || '' });
     p.onToast && p.onToast('ลบ “' + rec[nameKey] + '” แล้ว');
+  };
+  const confirmReason = () => {
+    if (!askReason.trim()) return setReasonErr('กรุณาระบุเหตุผล');
+    const a = reasonAsk; setReasonAsk(null);
+    if (a.kind === 'toggle') doToggle(a.rec, askReason.trim()); else doDelete(a.rec, askReason.trim());
   };
 
   let shown = list.filter(r => {
@@ -301,12 +323,16 @@ function IvxCrudPage(p) {
               {!loading && shown.map(r => (
                 <tr key={r.id} className={r.enabled ? undefined : 'dat-off'}>
                   <td className="mono">{r[codeKey]}</td>
-                  <td><div className="lt-row-name">{r[nameKey]}</div>{r.note && <div className="lt-row-note muted" title={r.note} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 320 }}>{r.note}</div>}</td>
+                  {p.hideName
+                    ? <td>{r.note ? <span title={r.note}>{r.note}</span> : <span className="muted">—</span>}</td>
+                    : <td><div className="lt-row-name">{r[nameKey]}</div>{r.note && <div className="lt-row-note muted" title={r.note} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 320 }}>{r.note}</div>}</td>}
                   {(p.cols || []).map(c => <td key={c.k} className={c.cls}>{c.render ? c.render(r, list) : (r[c.k] ?? <span className="muted">—</span>)}</td>)}
                   <td className="center">
                     {(r.enabled && used(r).length)
                       ? <IvxSwitchBlocked onClick={() => toggle(r)} />
-                      : <IvStatusSwitch on={r.enabled} name={label(r)} onToggle={() => toggle(r)} effect={p.effectOff} effectOn={p.effectOn} />}
+                      : p.needReason
+                        ? <button type="button" className={"lt-switch" + (r.enabled ? ' on' : '')} role="switch" aria-checked={!!r.enabled} title={r.enabled ? 'ปิดใช้งาน (ต้องระบุเหตุผล)' : 'เปิดใช้งาน (ต้องระบุเหตุผล)'} onClick={() => toggle(r)}><span className="lt-switch-knob" /></button>
+                        : <IvStatusSwitch on={r.enabled} name={label(r)} onToggle={() => toggle(r)} effect={p.effectOff} effectOn={p.effectOn} />}
                   </td>
                   <td className="center" style={{ whiteSpace: 'nowrap' }}>
                     <IvRowEditBtn onClick={() => setForm({ editRec: r })} />
@@ -324,7 +350,22 @@ function IvxCrudPage(p) {
 
       {form && <IvxCrudForm p={p} list={list} editRec={form.editRec} onClose={() => setForm(null)} onSubmit={submit} />}
       {blocked && <IvxInUseModal action={blocked.action} name={label(blocked.rec)} items={used(blocked.rec)} onClose={() => setBlocked(null)} />}
-      {delAsk && <IvxConfirm title={'ลบ' + p.noun + '?'} sub={label(delAsk)} text={'ลบแล้วจะไม่แสดงในรายการ ข้อมูลเดิมที่บันทึกไว้ยังคงอยู่ ต้องการลบ “' + delAsk[nameKey] + '” ใช่หรือไม่'} okLabel="ยืนยันลบ" danger onOk={doDelete} onClose={() => setDelAsk(null)} />}
+      {delAsk && <IvxConfirm title={'ลบ' + p.noun + '?'} sub={label(delAsk)} text={'ลบแล้วจะไม่แสดงในรายการ ข้อมูลเดิมที่บันทึกไว้ยังคงอยู่ ต้องการลบ “' + delAsk[nameKey] + '” ใช่หรือไม่'} okLabel="ยืนยันลบ" danger onOk={() => doDelete()} onClose={() => setDelAsk(null)} />}
+      {msgBox && (
+        <IvxModal title={msgBox.title} sub={msgBox.sub} icon="info" width={480} onClose={() => setMsgBox(null)}>
+          <div style={{ fontSize: 13, lineHeight: 1.6 }}>{msgBox.text}</div>
+          <div style={{ display: 'flex', marginTop: 16 }}><button type="button" className="btn primary" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setMsgBox(null)}>ปิด</button></div>
+        </IvxModal>
+      )}
+      {reasonAsk && (
+        <IvxConfirm title={reasonAsk.kind === 'delete' ? 'ลบ' + p.noun + '?' : (reasonAsk.rec.enabled ? 'ปิดใช้งาน' : 'เปิดใช้งาน') + p.noun + '?'} sub={label(reasonAsk.rec)}
+          text={reasonAsk.kind === 'delete' ? 'ลบแล้วจะไม่แสดงในรายการ ข้อมูลเดิมที่บันทึกไว้ยังคงอยู่ · ระบบเก็บประวัติ ใครทำ เมื่อไร พร้อมเหตุผล' : (reasonAsk.rec.enabled ? (p.effect || 'ปิดใช้งานแล้วจะไม่ถูกนำมาใช้') : 'เปิดใช้งานแล้วจะถูกนำมาใช้ตามปกติ') + ' · ระบบเก็บประวัติ ใครทำ เมื่อไร พร้อมเหตุผล'}
+          okLabel={reasonAsk.kind === 'delete' ? 'ยืนยันลบ' : 'ยืนยัน'} danger={reasonAsk.kind === 'delete'} onOk={confirmReason} onClose={() => setReasonAsk(null)}>
+          <label className="lt-modal-label" style={{ marginTop: 12 }}>เหตุผล<span className="cfg-required"> *</span></label>
+          <textarea className="cfg-input" rows={2} value={askReason} onChange={(e) => { setAskReason(e.target.value); setReasonErr(''); }} />
+          {reasonErr && <div className="dep-error" style={{ marginTop: 8 }}><Icon name="info" size={13} /> {reasonErr}</div>}
+        </IvxConfirm>
+      )}
     </div>
   );
 }
@@ -340,7 +381,8 @@ function IvxCrudForm({ p, list, editRec, onClose, onSubmit }) {
   const fields = [
     ...(p.autoKey ? [] : [
       { k: codeKey, label: p.codeLabel || 'รหัส', required: true, mono: true, lockOnEdit: true, placeholder: p.codePlaceholder },
-      { k: nameKey, label: p.nameLabel || 'ชื่อ', required: true, placeholder: p.namePlaceholder },
+      // hideName = ไม่มีช่องชื่อ (เช่น ผู้มีอำนาจอนุมัติ ใช้ช่องหมายเหตุแทน) — ภายในใช้รหัสเป็นชื่อแสดงในข้อความ
+      ...(p.hideName ? [] : [{ k: nameKey, label: p.nameLabel || 'ชื่อ', required: true, placeholder: p.namePlaceholder }]),
     ]),
     ...(p.fields || []),
   ];
@@ -364,7 +406,7 @@ function IvxCrudForm({ p, list, editRec, onClose, onSubmit }) {
     }
     const msg = p.validate ? p.validate(f, list, isEdit) : '';
     if (msg) return setError(msg);
-    const out = { ...f, [codeKey]: p.noUpper ? code : code.toUpperCase(), [nameKey]: String(f[nameKey]).trim() };
+    const out = { ...f, [codeKey]: p.noUpper ? code : code.toUpperCase(), [nameKey]: p.hideName ? (p.noUpper ? code : code.toUpperCase()) : String(f[nameKey]).trim() };
     if (typeof out.note === 'string') out.note = out.note.trim();
     fields.forEach(fd => { if ((fd.type === 'number' || fd.type === 'money') && !ivxIsBlank(out[fd.k])) out[fd.k] = Number(out[fd.k]); });
     out.id = isEdit ? editRec.id : ivxUid(p.idPrefix || 'IVX');
@@ -381,7 +423,9 @@ function IvxCrudForm({ p, list, editRec, onClose, onSubmit }) {
           {fields.map(fd => (fd.show && !fd.show(f)) ? null : (
             <div key={fd.k} style={{ gridColumn: 'span ' + (fd.span || (fd.k === nameKey || fd.type === 'textarea' || fd.type === 'custom' || fd.type === 'multi' ? 2 : 1)) }}>
               {fd.type !== 'check' && <label className="lt-modal-label">{fd.label}{fd.required && <span className="cfg-required"> *</span>}</label>}
-              <IvxInput fd={fd} f={f} set={set} isEdit={isEdit} />
+              {(() => { const lock = isEdit && fd.lockMsg ? (fd.lockMsg(editRec, f) || '') : '';
+                return <><IvxInput fd={fd} f={f} set={set} isEdit={isEdit} lock={lock} />
+                  {lock && <div style={{ fontSize: 11, marginTop: 3, color: 'var(--danger)' }}>{lock}</div>}</>; })()}
               {fd.hint && <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>{fd.hint}</div>}
             </div>
           ))}

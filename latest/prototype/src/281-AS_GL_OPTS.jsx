@@ -254,6 +254,7 @@ function AccountingSettingsPage({ onToast }) {
           <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>ข้อมูลองค์กร รอบปีบัญชี ผู้มีอำนาจลงนาม และรูปแบบเลขที่เอกสาร ที่ทุกเมนูในระบบบัญชีใช้ร่วมกัน</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', flex: '0 0 auto' }}>
+          <span data-eb-hist-slot="" style={{ display: 'none' }} />
           {!editing
             ? <button data-keep-top="" className="btn primary sm" onClick={startEdit}><Icon name="edit" /> แก้ไขการตั้งค่า</button>
             : <>
@@ -665,16 +666,16 @@ function AsPeriodTab({ onToast }) {
           <h3 style={{ margin: 0 }}>งวดบัญชีรายเดือน</h3>
         </div>
         <div className="table-wrap" style={{ border: 0 }}>
-          <table className="tbl" style={{ minWidth: 1000 }}>
+          <table className="tbl" style={{ minWidth: 900 }}>
             <thead>
               <tr>
                 <th className="center" style={{ width: 70 }}>งวดที่</th>
                 <th style={{ minWidth: 150 }}>เดือน</th>
-                <th className="center" style={{ width: 230 }}>วันที่เริ่ม – วันสิ้นงวด</th>
-                <th className="center" style={{ width: 150 }}>งวดยกมา</th>
-                <th className="center" style={{ width: 120 }}>รายการค้าง</th>
+                <th className="center" style={{ width: 200 }}>วันที่เริ่ม – วันสิ้นงวด</th>
+                <th className="center" style={{ width: 130 }}>งวดยกมา</th>
+                <th className="center" style={{ width: 100 }}>รายการค้าง</th>
                 <th className="center" style={{ width: 130 }}>สถานะ</th>
-                <th className="center" style={{ width: 160 }}>การดำเนินการ</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th><th className="center" style={{ width: 110 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
@@ -686,8 +687,9 @@ function AsPeriodTab({ onToast }) {
                   <td className="center">{r.p === 1 ? <>งวด 12 · ปี {fy - 1}</> : <>งวด {r.p - 1}</>}</td>
                   <td className="center">{r.pending ? <span className="chip warning">{r.pending}</span> : '—'}</td>
                   <td className="center"><span className={"pill " + AS_PERIOD_TONE[r.status]}>{AS_PERIOD_LABEL[r.status]}</span></td>
-                  <td className="center">
-                    <button className={"btn sm " + (r.status === 'open' ? 'primary' : '')} style={{ width: 96, justifyContent: 'center' }}
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติงวดบัญชี" module="บัญชี — งวดบัญชี" code={'งวด ' + r.p + ' ' + r.label + ' (ปีบัญชี ' + fy + ')'} match={['งวด ' + r.p + ' ' + r.label + ' (ปีบัญชี ' + fy + ')']} smp="เปิดงวดบัญชี" />}</td>
+<td className="center">
+                    <button className={"btn sm " + (r.status === 'open' ? 'primary' : '')} style={{ justifyContent: 'center' }}
                             disabled={fyClosed} onClick={() => handleAction(r)}>{actionLabel(r.status)}</button>
                   </td>
                 </tr>

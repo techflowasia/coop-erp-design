@@ -34,13 +34,15 @@ function IvCfgIssuerTypePage({ onToast }) {
 }
 
 // ═══ 23 กลุ่มประเภทสินทรัพย์ลงทุน ═════════════════════════════════════
-const ASSETGRP_SEED = (window.IV_ASSET_GROUPS || ['เงินฝาก', 'ตราสารหนี้', 'ตราสารทุน', 'กองทุน', 'อื่น ๆ']).map((g, i) => mk('AGR-0' + (i + 1), 'G' + (i + 1), g, { sort: i + 1 }));
+// 5 กลุ่มตั้งต้นตาม TOR ข้อ 1.2 · รหัสตามชุดข้อมูลตั้งต้นของฐานข้อมูล (DEC-870 ข้อ 14): COOP · BANK · SECURITIESCO · GOVSOE · PRIVATE
+const ASSETGRP_CODES = ['COOP', 'BANK', 'SECURITIESCO', 'GOVSOE', 'PRIVATE'];
+const ASSETGRP_SEED = (window.IV_ASSET_GROUPS || ['สหกรณ์', 'ธนาคาร', 'บริษัทเงินทุนหลักทรัพย์', 'รัฐบาลและรัฐวิสาหกิจ', 'บริษัทเอกชนในตลาดหลักทรัพย์']).map((g, i) => mk('AGR-0' + (i + 1), ASSETGRP_CODES[i] || ('GRP' + (i + 1)), g, { sort: i + 1 }));
 function IvCfgAssetGroupPage({ onToast }) {
   return (
     <IvxCrudPage screen="หน้าค่าคงที่กลุ่มประเภทสินทรัพย์ลงทุน" title="ค่าคงที่กลุ่มประเภทสินทรัพย์ลงทุน" noun="กลุ่มสินทรัพย์" module="ค่าคงที่กลุ่มประเภทสินทรัพย์ลงทุน"
       sub="ตั้งกลุ่มของประเภทสินทรัพย์ได้เอง (แทนกลุ่มตายตัว) — ใช้จัดกลุ่มในรายงานและเลือกในหน้าประเภทสินทรัพย์"
       storageKey="invest_asset_groups" seed={ASSETGRP_SEED} idPrefix="AGR" unit="กลุ่ม" onToast={onToast} sortBy="sort" minWidth={760}
-      codePlaceholder="เช่น G6" namePlaceholder="เช่น ตราสารสหกรณ์"
+      codePlaceholder="เช่น COOP" namePlaceholder="เช่น สหกรณ์"
       fields={[{ k: 'sort', label: 'ลำดับแสดง', type: 'number', min: 1, max: 99999 }]}
       cols={[
         { k: 'sort', label: 'ลำดับ', width: 70, cls: 'center', render: (r) => r.sort || '—' },
@@ -84,6 +86,8 @@ const FORMULA_SEED = [
   mk('FRM-01', 'AMORTEIR', 'ตัดจำหน่ายตามอัตราผลตอบแทนที่แท้จริง', { type: 'AMORTIZATION', method: 'EFFECTIVEINTEREST', sort: 1,
     description: 'ยอดตัดจำหน่ายของงวด = ดอกเบี้ยตามหน้าตั๋ว − (มูลค่าตามบัญชีต้นงวด × อัตราผลตอบแทนที่แท้จริง × วัน ÷ ฐานวัน) · ยอดตัดแต่ละงวดไม่เท่ากัน เปลี่ยนตามมูลค่าตามบัญชีต้นงวด' }),
 ];
+// ประเภทสินทรัพย์ (ยังไม่ถูกลบ ทุกสถานะ) ที่เลือกใช้สูตรนี้ — ค่าคงที่เมนูอื่นผูกใช้ (DEC-487)
+const formulaRefs = (r) => ivxAssetTypes().filter(t => !t.deleted && t.formulaCode === r.code);
 function IvCfgFormulaPage({ onToast }) {
   const tl = (v) => (FORM_TYPES.find(x => x.v === v) || {}).l || '—';
   return (
@@ -94,8 +98,9 @@ function IvCfgFormulaPage({ onToast }) {
       codePlaceholder="เช่น AMT-01" namePlaceholder="ชื่อสูตร"
       filters={[{ k: 'type', all: 'ทุกชนิด', options: FORM_TYPES }]}
       fields={[
-        { k: 'type', label: 'ชนิดสูตร', type: 'select', required: true, options: FORM_TYPES },
-        { k: 'method', label: 'วิธี', type: 'select', required: true, options: FORM_METHODS },
+        { k: 'type', label: 'ชนิดสูตร', type: 'select', required: true, options: FORM_TYPES,
+          lockMsg: (rec) => { const n = formulaRefs(rec).length; return n ? 'แก้ชนิดสูตรไม่ได้ เพราะมีประเภทสินทรัพย์ใช้สูตรนี้อยู่ ' + n + ' รายการ' : ''; } },
+        { k: 'method', label: 'วิธี', type: 'select', blankLabel: '— ไม่ระบุ —', options: FORM_METHODS, hint: 'ต้องเลือกเมื่อชนิดสูตรเป็น “ตัดจำหน่ายส่วนเกิน/ต่ำกว่ามูลค่า”' },
         { k: 'description', label: 'คำอธิบาย', type: 'textarea', placeholder: 'อธิบายวิธีคำนวณตามที่ฝ่ายบัญชีกำหนด' },
       ]}
       cols={[
@@ -103,7 +108,8 @@ function IvCfgFormulaPage({ onToast }) {
         { k: 'method', label: 'วิธี', width: 170, render: (r) => (FORM_METHODS.find(x => x.v === r.method) || {}).l || '—' },
         { k: 'description', label: 'คำอธิบาย', render: (r) => <span className="muted" style={{ fontSize: 12 }}>{r.description || '—'}</span> },
       ]}
-      usedBy={(r) => ivxAssetTypes().filter(t => t.formulaCode === r.code).map(t => 'ประเภทสินทรัพย์ ' + t.code + ' · ' + t.name)}
+      validate={(f) => (f.type === 'AMORTIZATION' && !f.method) ? 'กรุณาเลือกวิธีตัดจำหน่าย (ต้องระบุเมื่อชนิดสูตรเป็นตัดจำหน่าย)' : ''}
+      usedBy={(r) => formulaRefs(r).map(t => 'ประเภทสินทรัพย์ ' + t.code + ' · ' + t.name)}
       effect="จะไม่แสดงเป็นตัวเลือกสูตรในหน้าอื่น ข้อมูลเดิมยังคงอยู่"
       foot="สูตรที่ประเภทสินทรัพย์เลือกใช้อยู่ ปิดหรือลบไม่ได้" />
   );
@@ -113,15 +119,18 @@ function IvCfgFormulaPage({ onToast }) {
 const AUTH_TYPES = [{ v: 'BOARD', l: 'คณะกรรมการดำเนินการ' }, { v: 'DELEGATE', l: 'ผู้รับมอบอำนาจ' }];
 // ไม่มีแถวตั้งต้น — ถ้าไม่มีแถวที่ตรงกับรายการ ให้ถือเป็นคณะกรรมการดำเนินการอนุมัติ (รอบ 6 · FND-4874)
 const AUTH_SEED = [];
-// บทบาทผู้รับมอบ เลือกจากทะเบียนบทบาทกลางของระบบผู้ดูแลระบบ (เฉพาะที่เปิดใช้งาน)
-const authRoles = () => (window.ADM_ROLES || []).filter(r => r.active !== false);
-const authRoleName = (id) => { const r = (window.ADM_ROLES || []).find(x => x.id === id); return r ? r.name : id; };
-// ช่วงวงเงินของประเภทเดียวกันห้ามซ้อนทับ (นับเฉพาะแถวที่ยังไม่ถูกลบ และเป็นผู้อนุมัติแบบเดียวกัน)
+// บทบาทผู้รับมอบ เลือกจากทะเบียนบทบาทกลางของระบบผู้ดูแลระบบ (เฉพาะที่เปิดใช้งานและยังไม่ถูกลบ)
+const authRoles = () => (window.ADM_ROLES || []).filter(r => r.active !== false && !r.deleted);
+// บทบาทที่ถูกลบแล้ว แสดง "(ถูกลบ)" · ที่ปิดใช้งานแสดง "(ปิดใช้งาน)" · ไม่พบในทะเบียนแสดงรหัสเดิม
+const authRoleName = (id) => { const r = (window.ADM_ROLES || []).find(x => x.id === id); return r ? r.name + (r.deleted ? ' (ถูกลบ)' : r.active === false ? ' (ปิดใช้งาน)' : '') : id + ' (ถูกลบ)'; };
+// ช่วงวงเงินของประเภทเดียวกันห้ามซ้อนทับ — ขอบเท่ากันนับว่าซ้อน (ขอบรวม) · นับเฉพาะแถวที่เปิดใช้งาน ยังไม่ถูกลบ และเป็นผู้อนุมัติแบบเดียวกัน
+// แถวที่ระบุประเภทสินทรัพย์ชนะแถว "ทุกประเภท" จึงไม่นับว่าซ้อนกัน (เทียบเฉพาะแถวที่ประเภทเดียวกัน)
 const authOverlap = (f, list, isEdit) => {
   const lo = (v) => ivxIsBlank(v) ? 0 : Number(v), hi = (v) => ivxIsBlank(v) ? Infinity : Number(v);
   return list.find(r => !r.deleted && r.enabled !== false && (!isEdit || r.id !== f.id) && r.authType === f.authType && (r.assetType || '') === (f.assetType || '')
     && lo(f.from) <= hi(r.to) && lo(r.from) <= hi(f.to));
 };
+const authDesc = (r) => (r.code || 'แถว') + (r.note ? ' (' + r.note + ')' : '');
 function IvCfgAuthorityPage({ onToast }) {
   const typeName = (c) => { if (!c) return 'ทุกประเภท'; const t = ivxAssetTypes().find(x => x.code === c); return t ? t.code + ' · ' + t.name : c; };
   return (
@@ -129,7 +138,7 @@ function IvCfgAuthorityPage({ onToast }) {
       sub="กำหนดว่าใครอนุมัติรายการลงทุน/ขาย ตามประเภทสินทรัพย์และช่วงวงเงิน — ค่าเริ่มต้นคือคณะกรรมการดำเนินการ"
       storageKey="invest_authority" seed={AUTH_SEED} idPrefix="AUT" unit="แถว" onToast={onToast} sortBy="sort" minWidth={1000} formWidth={640} needReason
       banner={<div className="dat-warn" style={{ marginBottom: 10 }}><Icon name="info" size={14} /><span>การมอบอำนาจให้ใคร และวงเงินเท่าไร รอคำตอบจากสหกรณ์ — หน้านี้ออกแบบเฉพาะโครงหน้า ยังไม่มีตัวเลขตั้งต้น</span></div>}
-      codeLabel="รหัส" nameLabel="ชื่อเรียก" codePlaceholder="เช่น AUTH-02" namePlaceholder="เช่น ตราสารหนี้ไม่เกิน 50 ล้านบาท"
+      hideName codeLabel="รหัส" nameLabel="หมายเหตุ" codePlaceholder="เช่น AUTH-02"
       defaults={{ assetType: '', from: '', to: '', authType: 'BOARD', role: '' }}
       filters={[{ k: 'authType', all: 'ทุกผู้อนุมัติ', options: AUTH_TYPES }]}
       fields={[
@@ -138,7 +147,7 @@ function IvCfgAuthorityPage({ onToast }) {
         { k: 'from', label: 'วงเงินต่อรายการ ตั้งแต่', type: 'money', min: 0, suffix: 'บาท', hint: 'เว้นว่าง = ไม่กำหนดขั้นต่ำ' },
         { k: 'to', label: 'ถึง', type: 'money', min: 0, suffix: 'บาท', hint: 'เว้นว่าง = ไม่กำหนดขั้นสูง' },
         { k: 'role', label: 'บทบาทผู้รับมอบ', type: 'select', required: true, show: (f) => f.authType === 'DELEGATE', blankLabel: '— เลือกบทบาท —',
-          options: (f) => { const o = authRoles().map(r => ({ v: r.id, l: r.name })); if (f.role && !o.some(x => x.v === f.role)) o.push({ v: f.role, l: authRoleName(f.role) + ' (ปิดใช้งาน)' }); return o; },
+          options: (f) => { const o = authRoles().map(r => ({ v: r.id, l: r.name })); if (f.role && !o.some(x => x.v === f.role)) o.push({ v: f.role, l: authRoleName(f.role) }); return o; },
           hint: 'เลือกจากบทบาทของระบบผู้ดูแลระบบ · ต้องระบุเมื่อเป็นผู้รับมอบอำนาจ' },
         { k: 'sort', label: 'ลำดับแสดง', type: 'number', min: 1, max: 99999 },
       ]}
@@ -152,11 +161,15 @@ function IvCfgAuthorityPage({ onToast }) {
         if (!ivxIsBlank(f.from) && !ivxIsBlank(f.to) && Number(f.to) < Number(f.from)) return 'วงเงินถึง ต้องไม่น้อยกว่าวงเงินตั้งแต่';
         if (f.authType === 'DELEGATE' && !String(f.role || '').trim()) return 'กรุณาเลือกบทบาทผู้รับมอบ';
         const hit = authOverlap(f, list || [], isEdit);
-        if (hit) return 'ช่วงวงเงินซ้อนทับกับแถว “' + hit.name + '” ของประเภทสินทรัพย์เดียวกัน (' + (ivxIsBlank(hit.from) ? 'ไม่กำหนดขั้นต่ำ' : ivxMoney(hit.from, 2)) + ' ถึง ' + (ivxIsBlank(hit.to) ? 'ไม่กำหนดขั้นสูง' : ivxMoney(hit.to, 2)) + ' บาท) กรุณาแก้ช่วงวงเงิน';
+        if (hit) return 'ช่วงวงเงินซ้อนทับกับแถว “' + authDesc(hit) + '” ของประเภทสินทรัพย์เดียวกัน (' + (ivxIsBlank(hit.from) ? 'ไม่กำหนดขั้นต่ำ' : ivxMoney(hit.from, 2)) + ' ถึง ' + (ivxIsBlank(hit.to) ? 'ไม่กำหนดขั้นสูง' : ivxMoney(hit.to, 2)) + ' บาท) กรุณาแก้ช่วงวงเงิน';
         return '';
       }}
+      canEnable={(rec, list) => {
+        const hit = authOverlap(rec, list || [], true);
+        return hit ? 'เปิดใช้งานไม่ได้ เพราะช่วงวงเงินซ้อนทับกับแถว “' + authDesc(hit) + '” ที่เปิดใช้งานอยู่ (ประเภทสินทรัพย์และผู้อนุมัติเดียวกัน)' : '';
+      }}
       effect="จะไม่ถูกนำมาใช้หาผู้อนุมัติรายการใหม่ รายการที่อนุมัติไปแล้วไม่เปลี่ยน"
-      foot="ผู้บันทึกรายการต้องไม่ใช่ผู้อนุมัติรายการเดียวกัน (ตรวจที่หน้าอนุมัติ) · ถ้าไม่มีแถวที่ตรงกับรายการ ให้ถือเป็นคณะกรรมการดำเนินการ" />
+      foot="ผู้บันทึกรายการต้องไม่ใช่ผู้อนุมัติรายการเดียวกัน (ตรวจที่หน้าอนุมัติ) · ถ้ามีแถวที่ระบุประเภทสินทรัพย์ตรงกับรายการ ใช้แถวนั้นก่อนแถว “ทุกประเภท” · ถ้าไม่มีแถวที่ตรงกับรายการ ให้ถือเป็นคณะกรรมการดำเนินการ · ช่วงวงเงินที่ขอบเท่ากันนับว่าซ้อนกัน · เปิด ปิด ลบ และแก้ไข ต้องระบุเหตุผลและเก็บประวัติ" />
   );
 }
 
@@ -177,6 +190,8 @@ const acctAuto = (f) => {
   const t = ivxAssetTypes().find(x => x.code === f.assetType);
   return { code: [f.assetType, f.instrument || 'ALL', f.purpose].join('|'), name: (t ? t.name : f.assetType) + ' · ' + (f.instrument || 'ทุกตราสาร') + ' · ' + pu };
 };
+// แถวรหัสบัญชีของตราสารที่อ้างตราสารนี้ (ยังไม่ถูกลบ ทุกสถานะ) — ค่าคงที่เมนูอื่นผูกใช้ (DEC-487) · ใช้ล็อกประเภทสินทรัพย์ของตราสาร (ต้นแบบนับเฉพาะรหัสบัญชีของตราสาร เพราะรายการลงทุนในต้นแบบไม่อ้างรหัสตราสาร)
+const instrRefs = (r) => ivxLoad('invest_acct_codes', ACCT_SEED).filter(a => !a.deleted && a.instrument === r.code);
 function IvCfgInstrumentPage({ onToast }) {
   const [tab, setTab] = useState('instr');
   const instrList = () => ivxLoad('invest_instruments', INSTR_SEED);
@@ -191,7 +206,8 @@ function IvCfgInstrumentPage({ onToast }) {
           codeLabel="รหัสตราสาร" nameLabel="ชื่อตราสาร" codePlaceholder="เช่น INS-003"
           fields={[
             { k: 'short', label: 'ชื่อย่อ', type: 'text' },
-            { k: 'assetType', label: 'ประเภทสินทรัพย์', type: 'select', required: true, blankLabel: '— เลือกประเภท —', options: (f) => ivxOpts(ivxAssetTypes(), 'code', t => t.code + ' · ' + t.name, f.assetType) },
+            { k: 'assetType', label: 'ประเภทสินทรัพย์', type: 'select', required: true, blankLabel: '— เลือกประเภท —', options: (f) => ivxOpts(ivxAssetTypes(), 'code', t => t.code + ' · ' + t.name, f.assetType),
+              lockMsg: (rec) => { const n = instrRefs(rec).length; return n ? 'แก้ประเภทสินทรัพย์ไม่ได้ เพราะมีรายการอ้างตราสารนี้อยู่ ' + n + ' รายการ' : ''; } },
             { k: 'issuer', label: 'ผู้ออก', type: 'select', blankLabel: '— ไม่ระบุ —', options: (f) => ivxOpts(ivxIssuers(), 'code', i => i.code + ' · ' + i.name, f.issuer) },
             { k: 'rate', label: 'ดอกเบี้ยรับ (ร้อยละต่อปี)', type: 'number', min: 0, max: 100, suffix: '%', hint: 'เว้นว่างได้' },
             { k: 'unitValue', label: 'มูลค่าหน่วยลงทุน ณ วันลงทุน', type: 'number', min: 0.000001, suffix: 'บาท/หน่วย', hint: 'ต้องมากกว่า 0 · เว้นว่างได้' },
@@ -204,7 +220,7 @@ function IvCfgInstrumentPage({ onToast }) {
             { k: 'unitValue', label: 'มูลค่าหน่วย ณ วันลงทุน', width: 160, cls: 'right mono', render: (r) => ivxIsBlank(r.unitValue) ? <span className="muted">—</span> : ivxMoney(r.unitValue, 4) },
           ]}
           validate={(f) => (!ivxIsBlank(f.unitValue) && Number(f.unitValue) <= 0) ? 'มูลค่าหน่วยลงทุนต้องมากกว่า 0' : (ivxIsBlank(f.unitValue) && !ivxIsBlank(f.unitDate)) ? 'ถ้าไม่กรอกมูลค่าหน่วยลงทุน ต้องเว้นวันที่ของมูลค่าหน่วยด้วย' : ''}
-          usedBy={(r) => ivxLoad('invest_acct_codes', ACCT_SEED).filter(a => !a.deleted && a.instrument === r.code).map(a => 'รหัสบัญชีของตราสาร ' + a.name)}
+          usedBy={(r) => instrRefs(r).map(a => 'รหัสบัญชีของตราสาร ' + a.name)}
           effect="จะไม่แสดงเป็นตัวเลือกตราสารตอนบันทึกรายการลงทุน ข้อมูลเดิมยังคงอยู่"
           foot="ตราสารที่มีรหัสบัญชีผูกอยู่ ปิดหรือลบไม่ได้" />
       )}
@@ -219,12 +235,17 @@ function IvCfgInstrumentPage({ onToast }) {
             { k: 'instrument', label: 'ตราสาร (เฉพาะเจาะจง)', type: 'select', blankLabel: 'ทุกตราสารของประเภทนี้', options: (f) => ivxOpts(ivxLoad('invest_instruments', INSTR_SEED), 'code', i => i.code + ' · ' + i.name, f.instrument) },
             { k: 'purpose', label: 'ใช้บันทึกบัญชีเรื่อง', type: 'select', required: true, options: ACCT_PURPOSES },
             { k: 'gl', label: 'รหัสบัญชี (ผังบัญชี)', type: 'custom', required: true, render: (f, set) => {
+              // เลือกจากผังบัญชีเท่านั้น พิมพ์เองไม่ได้ (DEC-870 ข้อ 11) · ผังว่าง = รายการเลือกว่าง แจ้ง "ยังไม่มีผังบัญชี"
               const gl = ivxGlList();
-              if (!gl.length) return <input className="cfg-input mono" value={f.gl || ''} placeholder="รหัสบัญชีตามที่ฝ่ายบัญชีกำหนด" onChange={(e) => set(e.target.value)} />;
+              if (!gl.length) return (
+                <>
+                  <select className="cfg-input" value="" disabled><option value="">— ยังไม่มีผังบัญชี —</option></select>
+                  <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>ยังไม่มีผังบัญชี — เพิ่มบัญชีที่ระบบบัญชีก่อน แล้วจึงเลือกรหัสบัญชีได้</div>
+                </>
+              );
               return (
                 <select className="cfg-input" value={f.gl || ''} onChange={(e) => set(e.target.value)}>
                   <option value="">— เลือกรหัสบัญชี —</option>
-                  {f.gl && !gl.some(a => a.code === f.gl) && <option value={f.gl}>{f.gl} (ไม่พบในผังบัญชี)</option>}
                   {gl.map(a => <option key={a.code} value={a.code}>{a.code} · {a.name}</option>)}
                 </select>
               );
@@ -243,5 +264,12 @@ function IvCfgInstrumentPage({ onToast }) {
   );
 }
 
-Object.assign(window, { IvCfgIssuerTypePage, IvCfgAssetGroupPage, IvCfgMarketCatPage, IvCfgFormulaPage, IvCfgAuthorityPage, IvCfgInstrumentPage });
+// ตัวช่วยให้หน้าค่าคงที่ที่อยู่ไฟล์อื่น (ผู้ออก · ประเภทสินทรัพย์ · วงเงิน) อ่านค่าคงที่ของไฟล์นี้ — ลำดับโหลด 462 มาหลัง 204–206 แต่เรียกตอนแสดงผล จึงใช้ได้
+const ivxIssuerTypes = () => ivxLoad('invest_issuer_types', ISSTYPE_SEED).filter(r => !r.deleted);
+const ivxInstruments = () => ivxLoad('invest_instruments', INSTR_SEED).filter(r => !r.deleted);
+const ivxAcctCodes = () => ivxLoad('invest_acct_codes', ACCT_SEED).filter(r => !r.deleted);
+const ivxFormulas = () => ivxLoad('invest_formulas', FORMULA_SEED).filter(r => !r.deleted);
+const ivxAuthorityRows = () => ivxLoad('invest_authority', AUTH_SEED).filter(r => !r.deleted);
+const ivxAssetGroupRows = () => ivxLoad('invest_asset_groups', ASSETGRP_SEED).filter(r => !r.deleted);
+Object.assign(window, { ivxIssuerTypes, ivxInstruments, ivxAcctCodes, ivxFormulas, ivxAuthorityRows, ivxAssetGroupRows, IvCfgIssuerTypePage, IvCfgAssetGroupPage, IvCfgMarketCatPage, IvCfgFormulaPage, IvCfgAuthorityPage, IvCfgInstrumentPage });
 })();

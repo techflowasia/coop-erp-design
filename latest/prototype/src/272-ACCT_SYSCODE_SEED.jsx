@@ -225,7 +225,7 @@ function SysCodeConfigPage({ onToast }) {
   return (
     <div data-screen-label="หน้าค่าคงที่กำหนดชื่อระบบ">
       <window.AcctCstHead title="กำหนดชื่อระบบ" desc="กำหนดชื่อย่อและชื่อระบบงาน / แผนก (เช่น ACC, DEP, KEP) ที่เมนูงานบัญชีใช้อ้างอิงระบบต้นทาง" addLabel="เพิ่มชื่อระบบ"
-                          onAdd={() => setModal({ mode: 'add', rec: null })} onReset={resetSeed} />
+                          onAdd={() => setModal({ mode: 'add', rec: null })} />
 
       <div className="search-card">
         <window.AcctCstSearch placeholder="ค้นหาชื่อย่อ, ชื่อระบบ" onApply={setCstQuery} />
@@ -237,7 +237,7 @@ function SysCodeConfigPage({ onToast }) {
                 <th style={{ minWidth: 280 }}>ชื่อระบบ</th>
                 <th className="center" style={{ width: 110 }}>สถานะ</th>
                 <th className="center" style={{ width: 100 }}>ใช้งาน</th>
-                <th className="center" style={{ width: 120 }}>จัดการ</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th><th className="center" style={{ width: 120 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
@@ -255,11 +255,12 @@ function SysCodeConfigPage({ onToast }) {
                           'ชื่อระบบนี้จะไม่แสดงเป็นตัวเลือกในการทำรายการบัญชี ข้อมูลเดิมยังคงอยู่', 'ปิดการใช้งานชื่อระบบ',
                           { effectOn: 'ชื่อระบบนี้จะแสดงเป็นตัวเลือกในการทำรายการบัญชีอีกครั้ง' })} />
                   </td>
-                  <td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', rec: c })} /></td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติชื่อระบบ" module="บัญชี — ค่าคงที่ชื่อระบบ" code={c.code} name={c.name} />}</td>
+<td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', rec: c })} /></td>
                 </tr>
               ))}
               {cstShown.length === 0 && (
-                <tr><td colSpan="5" className="empty-state" style={{ padding: 28 }}>— ไม่พบชื่อระบบตามเงื่อนไข —</td></tr>
+                <tr><td colSpan="6" className="empty-state" style={{ padding: 28 }}>— ไม่พบชื่อระบบตามเงื่อนไข —</td></tr>
               )}
             </tbody>
           </table>

@@ -603,7 +603,6 @@ function DepAccTypeConfigPage({ onToast }) {
           <table className="tbl" style={{ minWidth: 960 }}>
             <thead>
               <tr>
-                <th className="center" style={{ width: 60 }}>ลำดับ</th>
                 <th style={{ width: 80 }}>รหัส</th>
                 <th style={{ minWidth: 230 }}>ชื่อประเภทบัญชี</th>
                 <th style={{ width: 130 }}>กลุ่มเงินฝาก</th>
@@ -616,12 +615,11 @@ function DepAccTypeConfigPage({ onToast }) {
               </tr>
             </thead>
             <tbody>
-              {shown.length === 0 && <tr><td colSpan={10} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
               {shown.map((r, i) => {
                 const rate = datCurrentRate(r);
                 return (
                   <tr key={r.id} className={r.enabled ? undefined : 'dat-off'}>
-                    <td className="center mono">{i + 1}</td>
                     <td className="mono">{r.code}</td>
                     <td>
                       <div className="lt-row-name">{r.name}</div>

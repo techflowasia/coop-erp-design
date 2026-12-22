@@ -261,11 +261,12 @@ function MoReceivePage({ onToast }) {
                 <th className="right" style={{ width: 120 }}>จำนวนเงิน</th>
                 <th className="center" style={{ width: 120 }}>การแจกแจง</th>
                 <th className="center" style={{ width: 110 }}>สถานะ</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th>
                 <th className="center" style={{ width: 150 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
-              {sorted.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: '26px 12px' }}>ยังไม่มีรายการ</td></tr>}
+              {sorted.length === 0 && <tr><td colSpan={10} className="center muted" style={{ padding: '26px 12px' }}>ยังไม่มีรายการ</td></tr>}
               {sorted.map(rec => {
                 const st = statuses[rec.status] || { l: rec.status, pill: 'neutral' };
                 return (
@@ -282,6 +283,7 @@ function MoReceivePage({ onToast }) {
                         : <span className="pill warn">ยังไม่แจกแจง</span>}
                     </td>
                     <td className="center"><span className={'pill ' + st.pill}>{st.l}</span></td>
+                    <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติธนาณัติ" module={['การเงิน — ลงรับธนาณัติ']} code={rec.id} name={rec.memberName} smp={'ลงรับธนาณัติ ' + fmt.money(rec.amount, 2) + ' บาท'} />}</td>
                     <td className="center">
                       {rec.status === 'pending' ? (
                         <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>

@@ -362,9 +362,9 @@ function SrAddModal({ list, onClose, onCreate }) {
           </div>
           <label className="lt-modal-label" style={{ marginTop: 12 }}>หมายเหตุ</label>
           <input className="cfg-input" style={{ width: '100%' }} value={note} placeholder="หมายเหตุประกอบ (ไม่บังคับ)" onChange={(e) => setNote(e.target.value)} />
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={tryClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}><Icon name="check" /> สร้างเงื่อนไข</button>
+          <div className="cfg-mfoot">
+            <button type="button" className="btn" onClick={tryClose}>ยกเลิก</button>
+            <button type="submit" className="btn primary"><Icon name="check" /> สร้างเงื่อนไข</button>
           </div>
         </form>
       </div>
@@ -564,14 +564,17 @@ function SalaryRemainConfigPage({ onToast }) {
       </div>
 
       <div className="search-card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '14px 16px 12px' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, padding: '0 10px', background: '#fff',
-                          border: '1px solid #d9d9d9', borderRadius: 2, minWidth: 300, flex: '0 1 340px' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: 10, padding: '14px 16px 12px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '0 1 340px', minWidth: 300 }}>
+            <span className="muted" style={{ fontSize: 12 }}>ค้นหา</span>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, padding: '0 10px', background: '#fff',
+                          border: '1px solid #d9d9d9', borderRadius: 4 }}>
             <span style={{ display: 'inline-flex', color: 'rgba(0,0,0,.35)' }}><Icon name="search" size={14} /></span>
             <input value={q} placeholder="ค้นหารหัส, ชื่อเงื่อนไข..." onChange={(e) => setQ(e.target.value)}
                    onKeyDown={(e) => { if (e.key === 'Enter') setApplied(q); }}
                    style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', fontFamily: 'inherit', fontSize: 13, color: 'rgba(0,0,0,.88)', background: 'transparent' }} />
           </label>
+          </div>
           <button type="button" style={srBtn(true)} onClick={() => setApplied(q)}>ค้นหา</button>
           <button type="button" style={srBtn(false)} onClick={() => { setQ(''); setApplied(''); }}>รีเซ็ต</button>
         </div>

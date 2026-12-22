@@ -30,6 +30,12 @@ function MFInput(props) {
 }
 window.MFInput = MFInput;
 
+// ─── สถานภาพสมรส (หน้าเพิ่มสมาชิกใหม่ / รายละเอียดสมาชิก · 2026-12-21) ───
+//  ค่าเดิม "สมรส" ถือเป็น "สมรส (ชาย-หญิง)" · มีคู่สมรส (แสดงส่วนข้อมูลคู่สมรส) = 3 แบบที่ขึ้นต้น "สมรส ("
+window.MN_MARITAL_OPTIONS = ['โสด', 'สมรส (ชาย-หญิง)', 'สมรส (ชาย-ชาย)', 'สมรส (หญิง-หญิง)', 'สมรสไม่จดทะเบียน', 'หม้าย', 'หย่าร้าง', 'แยกกันอยู่'];
+window.mnMaritalNorm = (v) => (v === 'สมรส' ? 'สมรส (ชาย-หญิง)' : (v || ''));
+window.mnIsMarried = (v) => /^สมรส \(/.test(window.mnMaritalNorm(v));
+
 // ─── ล้างค่าโครงสร้างข้อมูล: array → [] · number → 0 · string → null ──
 function mnBlank(v) {
   if (Array.isArray(v)) return [];
@@ -72,7 +78,7 @@ window.mnBuildMemberData = (rec) => {
   const data = mnBlank(src);
 
   const fullName = rec.name || `${rec.title || ''}${rec.firstName || ''} ${rec.lastName || ''}`.trim();
-  const married = rec.maritalStatus === 'สมรส';
+  const married = window.mnIsMarried(rec.maritalStatus);
 
   data.member = {
     code: rec.code,
@@ -91,7 +97,7 @@ window.mnBuildMemberData = (rec) => {
     gender: rec.gender || '',
     nationality: rec.nationality || 'ไทย',
     citizenId: rec.citizenId || '',
-    maritalStatus: rec.maritalStatus || 'โสด',
+    maritalStatus: window.mnMaritalNorm(rec.maritalStatus) || 'โสด',
     photoUrl: rec.photoUrl || null,
     signatureUrl: rec.signatureUrl || null,
     address: window.mnFormAddress(rec),

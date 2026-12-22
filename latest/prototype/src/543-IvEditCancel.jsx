@@ -15,6 +15,18 @@ const IEC_EDITABLE_STATUS = ['draft', 'rejected', 'approved', 'active'];
 // ห่อ IvField ไว้ระดับโมดูล (identity คงที่ — กันช่องกรอกเสียโฟกัสตอนพิมพ์)
 function IecFld({ label, children, hint }) { return <IvField label={label} hint={hint}>{children}</IvField>; }
 
+// ยกเลิกได้แบบไหน — ใช้ทั้งคอลัมน์ในตารางและปุ่มในหน้ารายละเอียด
+function iecCancelMode(p, returns, apvs) {
+  if (p.status === 'cancelled') return { k: 'done', l: 'ยกเลิกแล้ว', pill: 'neutral' };
+  if (apvs.some(a => a.type === 'CANCEL' && a.invId === p.id && a.result === 'PENDING')) return { k: 'pending', l: 'รออนุมัติยกเลิก', pill: 'info' };
+  if (['matured', 'sold'].includes(p.status)) return { k: 'reverse', l: 'ต้องกลับรายการก่อน', pill: 'bad' };
+  if (['approved', 'active'].includes(p.status)) {
+    if (returns.some(r => r.invId === p.id && r.status === 'received')) return { k: 'reverse', l: 'ต้องกลับรายการก่อน', pill: 'bad' };
+    return { k: 'approval', l: 'ต้องอนุมัติ', pill: 'warn' };
+  }
+  return { k: 'direct', l: 'ทันที', pill: 'ok' };
+}
+
 function iecShow(f, v) {
   if (v == null || v === '') return '—';
   if (f === 'investAmount') return ivaMoney(v, 2) + ' บาท';
@@ -29,7 +41,10 @@ function IvEditCancelPage({ onToast }) {
   const [openId, setOpenId] = useState(null);
   const [q, setQ] = useState('');
   const [fs, setFs] = useState('all');
+  const [qD, setQD] = useState('');
+  const [fsD, setFsD] = useState('all');
   const [tab, setTab] = useState('edit');
+  const [editing, setEditing] = useState(false); // โหมดดูก่อน → กด "แก้ไข" จึงแก้ได้
   const [form, setForm] = useState(null);
   const [reason, setReason] = useState('');
   const [err, setErr] = useState('');
@@ -37,8 +52,16 @@ function IvEditCancelPage({ onToast }) {
   const [hist, setHist] = useState(window.ivaLoadHist);
 
   const rec = port.find(p => p.id === openId);
+  // ปุ่มประวัติ (popup) ในหน้ารายละเอียด — แสดงประวัติของรายการนี้จากประวัติการทำรายการลงทุน (ค่าก่อน-หลัง + เหตุผล)
+  const IEC_ACT = { CREATE: 'create', EDIT: 'update', SUBMIT: 'submit', APPROVE: 'approve', REJECT: 'reject', CANCEL: 'cancel', REVERSE: 'cancel', RETRACT: 'cancel', REOPEN: 'update', RECEIVE: 'create', MOVEMENT: 'process', PRICE: 'update', IMPORT: 'create' };
+  const iecHistRows = rec ? hist.filter(h => h.invId === rec.id).map(h => ({ id: 'iva-' + h.id, ts: String(h.at || '').replace(' ', 'T') + (String(h.at || '').length <= 16 ? ':00' : ''),
+    user: h.by, action: IEC_ACT[h.action] || 'update', target: rec.id + ' · ' + rec.securityName,
+    summary: (IVA_ACTIONS[h.action] && IEC_ACT[h.action] === undefined ? IVA_ACTIONS[h.action] + ' — ' : '') + (h.summary || '') + (h.reason ? ' · เหตุผล: ' + h.reason : ''),
+    changes: (h.changes || []).map(c => ({ field: c.field, before: c.before, after: c.after })) })) : [];
+  window.useEbHist && window.useEbHist({ doc: rec ? rec.id : '', label: rec ? rec.id + ' · ' + rec.securityName : '', t: 'ประวัติรายการลงทุน', m: ['การเงินการลงทุน — *'],
+    rows: iecHistRows, only: true, ds: iecHistRows.length ? [] : [[30, '10:00', 'create', '@', 'บันทึกรายการลงทุน']] });
   const open = (p) => {
-    setOpenId(p.id); setTab('edit'); setErr(''); setReason('');
+    setOpenId(p.id); setTab('edit'); setEditing(false); setErr(''); setReason('');
     setForm({ investAmount: p.investAmount || 0, couponRate: p.couponRate || 0, investDate: p.investDate || '', maturityDate: p.maturityDate || '', fundTag: p.fundTag || '', owner: p.owner || '', note: p.note || '' });
     setHist(window.ivaLoadHist());
   };
@@ -49,7 +72,7 @@ function IvEditCancelPage({ onToast }) {
     const list = port.filter(p => (fs === 'all' || p.status === fs) && (!q.trim() ||
       p.id.toLowerCase().includes(q.trim().toLowerCase()) || (p.securityName || '').toLowerCase().includes(q.trim().toLowerCase()) || (p.securityCode || '').toLowerCase().includes(q.trim().toLowerCase())));
     return (
-      <div data-screen-label="หน้าแก้ไข/ยกเลิกรายการลงทุน">
+      <div className="cfg-srch-std" data-screen-label="หน้าแก้ไข/ยกเลิกรายการลงทุน">
         <div className="page-actions dep-open-sticky">
           <div>
             <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>แก้ไข / ยกเลิกรายการลงทุน</h1>
@@ -57,16 +80,14 @@ function IvEditCancelPage({ onToast }) {
           </div>
         </div>
         <div className="search-card">
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 10 }}>
-            <div className="dep-input" style={{ flex: '1 1 320px', minWidth: 300, height: 32, boxSizing: 'border-box', background: '#fff', borderRadius: 2 }}>
-              <Icon name="search" size={14} />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาเลขที่ / ชื่อ / รหัสหลักทรัพย์…" />
-            </div>
-            <select className="filter-select" aria-label="สถานะ" style={{ width: 200, height: 32, borderRadius: 2, fontSize: 13 }} value={fs} onChange={(e) => setFs(e.target.value)}>
+          <IvCfgToolbar q={qD} onQ={setQD} placeholder="ค้นหาเลขที่ / ชื่อ / รหัสหลักทรัพย์…"
+            onSearch={() => { setQ(qD); setFs(fsD); }} onReset={() => { setQD(''); setFsD('all'); setQ(''); setFs('all'); }}
+            >
+            <select className="filter-select" aria-label="สถานะ" value={fsD} onChange={(e) => setFsD(e.target.value)}>
               <option value="all">ทุกสถานะ</option>
               {Object.keys(IVA_STATUS).map(k => <option key={k} value={k}>{IVA_STATUS[k].l}</option>)}
             </select>
-          </div>
+          </IvCfgToolbar>
           <div className="table-wrap"><div className="table-scroll">
             <table className="tbl" style={{ minWidth: 900 }}>
               <thead><tr>
@@ -83,7 +104,7 @@ function IvEditCancelPage({ onToast }) {
                     <td className="right mono">{ivaMoney(p.investAmount, 2)}</td>
                     <td className="mono" style={{ fontSize: 11 }}>{p.maturityDate ? fmt.date(p.maturityDate) : '— ไม่มีกำหนด —'}</td>
                     <td className="center"><IvaStatusPill status={p.status} /></td>
-                    <td className="center" onClick={(e) => e.stopPropagation()}><button className="btn sm" onClick={() => open(p)}><Icon name="eye" size={13} /> เปิด</button></td>
+                    <td className="center" onClick={(e) => e.stopPropagation()}><IvRowViewBtn onClick={() => open(p)} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -119,7 +140,7 @@ function IvEditCancelPage({ onToast }) {
     const upd = { ...rec, ...form, investAmount: Number(form.investAmount), couponRate: Number(form.couponRate), maturityDate: form.maturityDate || null };
     persist(port.map(p => p.id === rec.id ? upd : p));
     window.ivaLog({ action: 'EDIT', invId: rec.id, summary: 'แก้ไข ' + ch.map(c => c.field).join(' · '), reason: reason.trim(), changes: ch.map(c => ({ field: c.field, before: c.before, after: c.after })) });
-    setHist(window.ivaLoadHist()); setReason(''); setErr('');
+    setHist(window.ivaLoadHist()); setReason(''); setErr(''); setEditing(false);
     onToast && onToast('บันทึกการแก้ไขรายการ ' + rec.id + ' แล้ว — มีผลทันที และเก็บประวัติผู้แก้ไขแล้ว');
   };
 
@@ -174,32 +195,95 @@ function IvEditCancelPage({ onToast }) {
 
   const hintFor = (k) => (lockedMoney && IEC_LOCKED_FIELDS.includes(k)) ? (myRecv.length > 0 ? 'มีงวดรับผลตอบแทนแล้ว ' + myRecv.length + ' งวด — ต้องกลับรายการรับก่อนจึงจะแก้ช่องนี้ได้' : 'อนุมัติแล้วและผ่านบัญชีแล้ว — แก้ช่องนี้ไม่ได้ ต้องกลับรายการหรือยกเลิกแล้วบันทึกใหม่') : undefined;
 
+  const dirty = editing && (diff().length > 0 || reason.trim() !== '');
+  const startEdit = () => { open(rec); setEditing(true); };
+  const stopEdit = () => dirty ? setDlg('discard') : open(rec);
+  const goBack = () => dirty ? setDlg('leave') : setOpenId(null);
+  const discard = () => { const leave = dlg === 'leave'; open(rec); setDlg(null); if (leave) setOpenId(null); };
+  const editBlock = canEdit ? '' : (blockReason || 'รายการนี้แก้ไขไม่ได้');
+
+  const cMode = iecCancelMode(rec, returns, apvs);
+  const goto = (pg) => { location.hash = '#invest/' + pg; };
+  const myPendingCancel = pendingCancel && pendingCancel.submittedBy === window.ivaUser();
+  const withdrawCancel = (why) => {
+    window.ivaSaveApv(window.ivaLoadApv().map(x => x.id === pendingCancel.id ? { ...x, result: 'WITHDRAWN', decidedBy: pendingCancel.submittedBy, decidedAt: ivToday(), resultNote: why } : x));
+    window.ivaLog({ action: 'RETRACT', invId: rec.id, summary: 'ถอนคำขอยกเลิกรายการ (' + pendingCancel.id + ')', reason: why });
+    setHist(window.ivaLoadHist()); setDlg(null); onToast && onToast('ถอนคำขอยกเลิก ' + pendingCancel.id + ' แล้ว');
+  };
+  const noCancelWhy = cMode.k === 'pending' ? 'ส่งคำขอยกเลิกแล้ว รอผู้อนุมัติ'
+    : cMode.k !== 'reverse' ? ''
+    : ['matured', 'sold'].includes(rec.status) ? 'ต้องกลับรายการไถ่ถอน / ขายก่อน'
+    : 'ต้องกลับรายการรับผลตอบแทนก่อน';
+
+  const cancelNote = directCancel
+    ? <div style={{ fontSize: 13, lineHeight: 1.7, marginBottom: 10 }}>ยกเลิกทันที</div>
+    : <div style={{ fontSize: 13, lineHeight: 1.7, marginBottom: 10 }}>ส่งให้ผู้อนุมัติ</div>;
   return (
     <div data-screen-label="หน้าแก้ไข/ยกเลิกรายการลงทุน — รายละเอียด">
-      <div className="page-actions dep-open-sticky" style={{ flexWrap: 'wrap' }}>
-        <button className="btn sm lrq-back" data-keep-top="" style={{ marginTop: 0 }} title="กลับสู่รายการ" aria-label="กลับสู่รายการ" onClick={() => setOpenId(null)}><Icon name="chevLeft" /></button>
-        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{rec.securityName}</h1>
-        <IvaStatusPill status={rec.status} />
+      <div className="page-actions dep-open-sticky">
+        <button className="btn sm" data-keep-top="" onClick={goBack}><Icon name="chevLeft" /> กลับสู่รายการ</button>
         <span className="spacer" />
+        {editing ? (<>
+          <button className="btn sm" data-keep-top="" onClick={stopEdit}>ยกเลิก</button>
+          <button className="btn sm primary" data-keep-top="" disabled={diff().length === 0} onClick={save}><Icon name="check" /> บันทึกการแก้ไข</button>
+        </>) : (<>
         {rec.status === 'rejected' && <button className="btn sm primary" data-keep-top="" onClick={() => setDlg('reopen')}>เปิดกลับมาแก้ไข (เป็นร่าง)</button>}
         {rec.status === 'draft' && <button className="btn sm primary" data-keep-top="" onClick={() => setDlg('resubmit')}>ส่งอนุมัติ</button>}
         {rec.status === 'pending' && (rec.submittedBy === window.ivaUser()) && <button className="btn sm" data-keep-top="" onClick={() => setDlg('retract')}>ถอนคำขอ (กลับเป็นร่าง)</button>}
-        <div className="lt-head-meta" style={{ flexBasis: '100%', marginTop: -2, paddingLeft: 42 }}>
-          <span className="mono">{rec.id}</span><span className="dot" /><span className="mono">{rec.securityCode}</span><span className="dot" />
-          <IvAssetBadge code={rec.assetTypeCode} />
+        {rec.status !== 'cancelled' && (
+          <button className="btn sm" data-keep-top="" style={{ color: 'var(--danger, #cf1322)', borderColor: '#ffa39e' }}
+                  onClick={() => setDlg(noCancelWhy ? 'nocancel' : 'cancel')}>
+            <Icon name="close" /> ยกเลิกรายการ
+          </button>
+        )}
+        <button className="btn sm primary" data-keep-top="" disabled={!canEdit} title={editBlock} onClick={startEdit}><Icon name="edit" /> แก้ไข</button>
+        </>)}
+      </div>
+
+      <div className="search-card lt-head-card" style={{ marginBottom: 12 }}>
+        <div className="lt-head-main">
+          <div className="lt-head-ico"><Icon name="money" /></div>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h1 className="lt-head-title">{rec.securityName}</h1>
+            <div className="lt-head-meta">
+              <span className="mono">{rec.id}</span><span className="dot" /><span className="mono">{rec.securityCode}</span><span className="dot" />
+              <IvAssetBadge code={rec.assetTypeCode} />
+            </div>
+          </div>
+          <IvaStatusPill status={rec.status} />
+        </div>
+        <div className="lt-head-dates">
+          <div className="lt-date"><span className="lt-date-k">เงินลงทุน</span><span className="lt-date-v mono">{ivaMoney(rec.investAmount, 2)}</span></div>
+          <div className="lt-date"><span className="lt-date-k">วันที่ลงทุน</span><span className="lt-date-v">{rec.investDate ? fmt.date(rec.investDate) : '—'}</span></div>
+          <div className="lt-date"><span className="lt-date-k">วันครบกำหนด</span><span className="lt-date-v">{rec.maturityDate ? fmt.date(rec.maturityDate) : '—'}</span></div>
+          <div className="lt-date"><span className="lt-date-k">แหล่งเงิน</span><span className="lt-date-v">{rec.fundTag || '—'}</span></div>
         </div>
       </div>
 
-      <div className="pc-tabs" style={{ margin: '4px 0 12px' }}>
-        {[['edit', 'แก้ไขข้อมูล'], ['cancel', 'ยกเลิกรายการ'], ['hist', 'ประวัติรายการนี้']].map(([v, l]) => (
-          <button key={v} className={'pc-tab' + (tab === v ? ' active' : '')} onClick={() => setTab(v)}>{l}{v === 'hist' && <span className="pc-tab-count">{myHist.length}</span>}</button>
-        ))}
-      </div>
+      {rec.status === 'cancelled' && <div className="dat-read" style={{ marginBottom: 12 }}>ยกเลิกแล้วเมื่อ {rec.cnclAt ? fmt.date(rec.cnclAt) : '—'} โดย {rec.cnclBy || '—'} · เหตุผล: {rec.cnclReason || '—'}</div>}
+      {pendingCancel && (
+        <div className="dep-error" style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <Icon name="info" size={13} /> <span style={{ flex: 1 }}>ส่งคำขอยกเลิกแล้ว รอผู้อนุมัติ</span>
+          {myPendingCancel && <button className="btn sm" onClick={() => setDlg('withdrawCancel')}>ถอนคำขอ</button>}
+        </div>
+      )}
 
-      {tab === 'edit' && (
+      {!editing && (
+        <IvSection icon="report" title="ข้อมูลรายการ">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
+            {['investAmount', 'couponRate', 'investDate', 'maturityDate', 'fundTag', 'owner'].map(k => (
+              <IecFld key={k} label={k === 'couponRate' ? 'อัตราดอกเบี้ย' : IEC_FIELD_LABEL[k]}><div className="dat-read">{k === 'couponRate' ? iecShow(k, rec[k]) + ' ต่อปี' : iecShow(k, rec[k])}</div></IecFld>
+            ))}
+            <div style={{ gridColumn: '1 / -1' }}>
+              <IecFld label="หมายเหตุ"><div className="dat-read" style={{ whiteSpace: 'pre-wrap' }}>{iecShow('note', rec.note)}</div></IecFld>
+            </div>
+          </div>
+          {err && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {err}</div>}
+        </IvSection>
+      )}
+
+      {editing && (
         <IvSection icon="edit" title="แก้ไขข้อมูลรายการ" count={IVA_STATUS[rec.status] ? IVA_STATUS[rec.status].l : ''}>
-          {blockReason && <div className="dep-error" style={{ marginBottom: 10 }}><Icon name="info" size={13} /> {blockReason}</div>}
-          {!blockReason && postedOrRecv && <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>รายการที่อนุมัติแล้วผ่านบัญชีไปแล้ว — แก้จำนวนเงิน วันที่ลงทุน วันครบกำหนด และอัตราดอกเบี้ยไม่ได้ (ต้องกลับรายการหรือยกเลิกแล้วบันทึกใหม่) แก้ได้เฉพาะแหล่งเงิน ผู้รับผิดชอบ และหมายเหตุ มีผลทันที ระบบบันทึกชื่อผู้แก้ไข ค่าก่อน/หลัง และเหตุผลไว้ในประวัติ</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
             <IecFld hint={hintFor('investAmount')} label="จำนวนเงินลงทุน"><IvMoneyInput value={form.investAmount} disabled={isLocked('investAmount')} onChange={(v) => set('investAmount', v)} /></IecFld>
             <IecFld hint={hintFor('couponRate')} label="อัตราดอกเบี้ย"><IvMoneyInput value={form.couponRate} suffix="% ต่อปี" disabled={isLocked('couponRate')} onChange={(v) => set('couponRate', v)} /></IecFld>
@@ -216,7 +300,6 @@ function IvEditCancelPage({ onToast }) {
               <IecFld hint={hintFor('note')} label="หมายเหตุ"><textarea className="cfg-input" rows={2} disabled={isLocked('note')} value={form.note} onChange={(e) => set('note', e.target.value)} /></IecFld>
             </div>
           </div>
-          {lockedMoney && <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>ถ้าต้องแก้ช่องที่ล็อก ให้ <b>กลับรายการรับผลตอบแทน</b> ของงวดที่รับแล้วก่อน (เมนู "กลับรายการ/ยกเลิกการรับผลตอบแทน") หรือยกเลิกรายการแล้วบันทึกใหม่</div>}
           {canEdit && (<>
             {diff().length > 0 && (
               <div style={{ marginTop: 14 }}>
@@ -231,71 +314,46 @@ function IvEditCancelPage({ onToast }) {
               <textarea id="iec-reason" className="cfg-input" rows={2} value={reason} onChange={(e) => { setReason(e.target.value); setErr(''); }} />
             </div>
             {err && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {err}</div>}
-            <div style={{ display: 'flex', gap: 8, marginTop: 14, justifyContent: 'flex-end' }}>
-              <button className="btn" onClick={() => open(rec)}>ล้างการเปลี่ยนแปลง</button>
-              <button className="btn primary" disabled={diff().length === 0} onClick={save}><Icon name="check" /> บันทึกการแก้ไข</button>
-            </div>
           </>)}
-        </IvSection>
-      )}
-
-      {tab === 'cancel' && (
-        <IvSection icon="close" title="ยกเลิกรายการลงทุน">
-          {rec.status === 'cancelled' && <div className="dat-read">ยกเลิกแล้วเมื่อ {rec.cnclAt ? fmt.date(rec.cnclAt) : '—'} โดย {rec.cnclBy || '—'} · เหตุผล: {rec.cnclReason || '—'}</div>}
-          {rec.status !== 'cancelled' && (<>
-            <div style={{ fontSize: 13, lineHeight: 1.7 }}>
-              {directCancel && <>รายการสถานะ "<b>{IVA_STATUS[rec.status].l}</b>" — ผู้บันทึกยกเลิกเองได้ทันที ต้องระบุเหตุผล รายการที่ยกเลิกจะไม่นับในวงเงิน{rec.status === 'pending' && ' และคำขออนุมัติที่ค้างอยู่จะถูกถอนอัตโนมัติ'}{rec.prevInvId && ' · รายการนี้เป็นการฝากต่อ รายการเดิมจะรอประมวลผลครบกำหนดตามปกติ'}</>}
-              {needApproval && <>รายการสถานะ "<b>{IVA_STATUS[rec.status].l}</b>" — การยกเลิกต้อง<b>ผ่านการอนุมัติ</b> ระบบจะส่งคำขอไปที่เมนู "รออนุมัติ" และต้องไม่มีงวดรับผลตอบแทนที่รับแล้ว</>}
-              {['matured', 'sold'].includes(rec.status) && <>รายการสถานะ "<b>{IVA_STATUS[rec.status].l}</b>" ยกเลิกตรงไม่ได้ — ต้อง<b>กลับรายการ{rec.status === 'sold' ? 'ขาย' : 'ไถ่ถอน'}</b>ก่อน (เมนู "กลับรายการ/ยกเลิกการรับผลตอบแทน" แท็บธุรกรรม) แล้วจึงยกเลิกได้</>}
-            </div>
-            {needApproval && myRecv.length > 0 && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> มีงวดรับผลตอบแทนที่รับแล้ว {myRecv.length} งวด — ต้องกลับรายการรับทุกงวดก่อนจึงจะยกเลิกได้</div>}
-            {pendingCancel && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> มีคำขอยกเลิกรออนุมัติอยู่แล้ว ({pendingCancel.id}) — รายการรออนุมัติของเรื่องเดียวกันมีได้ 1 รายการ</div>}
-            {err && tab === 'cancel' && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {err}</div>}
-            <div style={{ marginTop: 14 }}>
-              <button className="btn danger" disabled={['matured', 'sold'].includes(rec.status) || (needApproval && (myRecv.length > 0 || !!pendingCancel))} onClick={() => setDlg('cancel')}>
-                <Icon name="close" /> {needApproval ? 'ส่งคำขอยกเลิก' : 'ยกเลิกรายการ'}
-              </button>
-            </div>
-          </>)}
-        </IvSection>
-      )}
-
-      {tab === 'hist' && (
-        <IvSection icon="history" title="ประวัติการทำรายการของรายการนี้" count={myHist.length}>
-          <div className="table-wrap"><table className="tbl" style={{ minWidth: 760 }}>
-            <thead><tr><th style={{ width: 130 }}>วันเวลา</th><th style={{ width: 150 }}>การกระทำ</th><th style={{ width: 160 }}>ผู้ทำ</th><th>สรุป</th><th>เหตุผล</th></tr></thead>
-            <tbody>
-              {myHist.length === 0 && <tr><td colSpan="5" className="center muted" style={{ padding: 24 }}>ยังไม่มีประวัติของรายการนี้</td></tr>}
-              {myHist.map(h => (
-                <tr key={h.id}>
-                  <td className="mono" style={{ fontSize: 11 }}>{h.at}</td>
-                  <td><span className={'pill ' + (IVA_ACTION_PILL[h.action] || 'neutral')}>{IVA_ACTIONS[h.action] || h.action}</span></td>
-                  <td>{h.by}</td>
-                  <td>{h.summary}{(h.changes || []).map((c, i) => <div key={i} className="muted" style={{ fontSize: 11.5 }}>{c.field}: {c.before} → <b>{c.after}</b></div>)}</td>
-                  <td style={{ fontSize: 12 }}>{h.reason || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
         </IvSection>
       )}
 
       {dlg === 'cancel' && (
-        <IvaReasonModal title={needApproval ? 'ส่งคำขอยกเลิกรายการ' : 'ยกเลิกรายการ'} subtitle={rec.id + ' · ' + rec.securityName + ' · ' + ivaMoney(rec.investAmount, 2) + ' บาท'}
-          label="เหตุผลการยกเลิก" confirmText={needApproval ? 'ยืนยันส่งคำขอยกเลิก' : 'ยืนยันยกเลิกรายการ'} danger onClose={() => setDlg(null)} onDone={doCancel} />
+        <IvaReasonModal title="ยกเลิกรายการ" subtitle={rec.id + ' · ' + rec.securityName + ' · ' + ivaMoney(rec.investAmount, 2) + ' บาท'}
+          label="เหตุผลการยกเลิก" extra={cancelNote} confirmText={needApproval ? 'ยืนยันส่งคำขอยกเลิก' : 'ยืนยันยกเลิกรายการ'} danger onClose={() => setDlg(null)} onDone={doCancel} />
       )}
-      {['resubmit', 'reopen', 'retract'].includes(dlg) && (
+      {dlg === 'withdrawCancel' && pendingCancel && (
+        <IvaReasonModal title="ถอนคำขอยกเลิก" subtitle={pendingCancel.id + ' · ' + rec.id + ' · ' + rec.securityName} label="เหตุผลที่ถอนคำขอ" confirmText="ยืนยันถอนคำขอ" onClose={() => setDlg(null)} onDone={withdrawCancel} />
+      )}
+      {dlg === 'nocancel' && (
+        <>
+          <div className="modal-backdrop" onClick={() => setDlg(null)} />
+          <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 480 }}>
+            <div className="modal-head"><div className="gc-modal-ico"><Icon name="info" /></div><div><h2>ยกเลิกรายการ</h2><div className="muted" style={{ fontSize: 11 }}>{rec.id} · {rec.securityName}</div></div></div>
+            <div className="modal-body">
+              <div style={{ fontSize: 13, lineHeight: 1.7 }}>{noCancelWhy}</div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+                <button className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setDlg(null)}>ปิด</button>
+                {cMode.k === 'reverse' && <button className="btn primary" style={{ flex: 1, justifyContent: 'center' }} onClick={() => { setDlg(null); goto('return-reversal'); }}>ไปหน้ากลับรายการ</button>}
+                {cMode.k === 'pending' && myPendingCancel && <button className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setDlg('withdrawCancel')}>ถอนคำขอ</button>}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+      {['resubmit', 'reopen', 'retract', 'discard', 'leave'].includes(dlg) && (
         <>
           <div className="modal-backdrop" onClick={() => setDlg(null)} />
           <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 460 }}>
-            <div className="modal-head"><div className="gc-modal-ico"><Icon name="info" /></div><div><h2>{dlg === 'resubmit' ? 'ส่งอนุมัติ' : dlg === 'reopen' ? 'เปิดกลับมาแก้ไข' : 'ถอนคำขอ'}</h2><div className="muted" style={{ fontSize: 11 }}>{rec.id} · {rec.securityName}</div></div></div>
+            <div className="modal-head"><div className="gc-modal-ico"><Icon name="info" /></div><div><h2>{dlg === 'resubmit' ? 'ส่งอนุมัติ' : dlg === 'reopen' ? 'เปิดกลับมาแก้ไข' : dlg === 'retract' ? 'ถอนคำขอ' : 'ยกเลิกการแก้ไข'}</h2><div className="muted" style={{ fontSize: 11 }}>{rec.id} · {rec.securityName}</div></div></div>
             <div className="modal-body">
               {dlg === 'reopen' && <div style={{ fontSize: 13 }}>เหตุผลที่ไม่อนุมัติครั้งก่อน: {rec.rejectReason || '—'}<div style={{ marginTop: 8 }}>รายการจะกลับเป็น “ร่าง” เพื่อแก้ไข แล้วส่งอนุมัติใหม่ ระบบจะตรวจช่องบังคับ วงเงิน และแหล่งเงินอีกครั้ง</div></div>}
               {dlg === 'resubmit' && <div style={{ fontSize: 13 }}>ยืนยันส่งรายการนี้เพื่อขออนุมัติใช่หรือไม่ — ระบบจะตรวจช่องบังคับ วงเงิน และแหล่งเงินก่อนส่ง</div>}
+              {(dlg === 'discard' || dlg === 'leave') && <div style={{ fontSize: 13 }}>มีข้อมูลที่แก้ไขแต่ยังไม่ได้บันทึก — ยืนยันยกเลิกการแก้ไขใช่หรือไม่ ข้อมูลที่แก้จะไม่ถูกบันทึก</div>}
               {dlg === 'retract' && <div style={{ fontSize: 13 }}>ถอนคำขอกลับเป็น “ร่าง” เพื่อแก้ไข — ผู้อนุมัติจะไม่เห็นรายการนี้ในหน้ารออนุมัติ</div>}
               <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
                 <button className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setDlg(null)}>ปิด</button>
-                <button className="btn primary" style={{ flex: 1, justifyContent: 'center' }} onClick={dlg === 'resubmit' ? resubmit : dlg === 'reopen' ? reopen : retract}>ยืนยัน</button>
+                <button className="btn primary" style={{ flex: 1, justifyContent: 'center' }} onClick={dlg === 'resubmit' ? resubmit : dlg === 'reopen' ? reopen : dlg === 'retract' ? retract : discard}>ยืนยัน</button>
               </div>
             </div>
           </div>

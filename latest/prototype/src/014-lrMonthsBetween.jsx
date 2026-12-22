@@ -314,7 +314,7 @@ window.lrCalc = (f) => {
 
   // ── ตรวจคุณสมบัติ (checklist) ──
   const inWindow = window.lrInPackageWindow(product, f.reqDate) && (product ? product.enabled : false);
-  const statusOk = mem.memberStatus === 'ปกติ';
+  const statusOk = (window.LR_MEMBER_STATUS_OK || ['ปกติ']).includes(mem.memberStatus);
   const minMonths = Number(s.minMembershipMonths) || 0;
   const membershipOk = s.checkMembership === false || membershipMonths >= minMonths;
   const amountOk = amt > 0 && amt <= entitlement && amt <= (Number(s.maxLoanAmount) || 0);

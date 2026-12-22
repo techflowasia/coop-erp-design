@@ -376,10 +376,10 @@ function LpjProjectModal({ list, editRec, onClose, onSubmit }) {
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
-              <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'สร้างโครงการ'}
+          <div className="cfg-mfoot">
+            <button type="button" className="btn" onClick={onClose}>ยกเลิก</button>
+            <button type="submit" className="btn primary">
+              {isEdit ? 'บันทึกการแก้ไข' : <><Icon name="check" /> สร้างโครงการ</>}
             </button>
           </div>
         </form>
@@ -691,10 +691,10 @@ function LpjRoundModal({ project, editRec, onClose, onSubmit }) {
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
-              <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'สร้างโครงการย่อย'}
+          <div className="cfg-mfoot">
+            <button type="button" className="btn" onClick={onClose}>ยกเลิก</button>
+            <button type="submit" className="btn primary">
+              {isEdit ? 'บันทึกการแก้ไข' : <><Icon name="check" /> สร้างโครงการย่อย</>}
             </button>
           </div>
         </form>
@@ -1129,9 +1129,11 @@ function LoanProjectConfigPage({ onToast }) {
       </div>
 
       <div className="search-card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '14px 16px 12px' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, padding: '0 10px', background: '#fff',
-                          border: '1px solid #d9d9d9', borderRadius: 2, minWidth: 300, flex: '0 1 340px' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: 10, padding: '14px 16px 12px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '0 1 340px', minWidth: 300 }}>
+            <span className="muted" style={{ fontSize: 12 }}>ค้นหา</span>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, padding: '0 10px', background: '#fff',
+                          border: '1px solid #d9d9d9', borderRadius: 4 }}>
             <span style={{ display: 'inline-flex', color: 'rgba(0,0,0,.35)' }}><Icon name="search" size={14} /></span>
             <input value={q} placeholder="ค้นหารหัสโครงการ, ชื่อโครงการ, โครงการย่อย, ประเภทเงินกู้..."
                    onChange={(e) => setQ(e.target.value)}
@@ -1139,6 +1141,7 @@ function LoanProjectConfigPage({ onToast }) {
                    style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', fontFamily: 'inherit',
                             fontSize: 13, color: 'rgba(0,0,0,.88)', background: 'transparent' }} />
           </label>
+          </div>
           <button type="button" style={lpjBtn(true)} onClick={() => { setApplied(q); setPage(1); }}>ค้นหา</button>
           <button type="button" style={lpjBtn(false)} onClick={() => { setQ(''); setApplied(''); setTab(''); setPage(1); }}>รีเซ็ต</button>
         </div>

@@ -131,7 +131,7 @@ const SC_DEFAULTS = {
   ],
   pbWithdrawNeed: true, pbDepositNeed: false, pbBalanceNeed: false,
   // ── การลงบัญชีและ Slip ──
-  counterPosting: 'transfer', slipMode: 'none', cashGl: '110110',
+  counterPosting: 'transfer', slipMode: 'none', cashGl: '110101',
   // ── ค่าธรรมเนียมอายัด/ปลดอายัด (ค่ากลาง ทุกประเภทบัญชี) ──
   freezeFeeOn: false, freezeFee: 200, freezeFeeGl: '',
   voucherPrint: 'none', transferPosting: 'bymove',
@@ -197,7 +197,7 @@ const SC_TABS = [
     { title: 'การลงบัญชีดอกเบี้ย', sub: 'กำหนดประเภทรายการและรูปแบบการส่งเข้าสู่ระบบบัญชี', fields: [
       { k: 'transferPosting', label: 'การลงบัญชีดอกเบี้ยโอน', type: 'sel', opts: 'transferPosting' },
       { k: 'maintOrder', label: 'ลำดับการประมวลผลค่ารักษาบัญชี', type: 'sel', opts: 'maintOrder' },
-      { k: 'cashGl', label: 'คู่บัญชีเงินสด', type: 'txt', mono: true, placeholder: '110110' },
+      { k: 'cashGl', label: 'คู่บัญชีเงินสด', type: 'gl' },
     ] },
     { title: 'Slip และใบสำคัญ', fields: [
       { k: 'slipMode', label: 'การสร้าง Slip ดอกเบี้ย', type: 'sel', opts: 'slipMode' },
@@ -226,6 +226,7 @@ function scFmtVal(f, v) {
   if (v === true) return 'เปิด'; if (v === false) return 'ปิด';
   if (v === '' || v == null) return '—';
   if (f && f.type === 'sel') return scLabel(f.opts, v);
+  if (f && f.type === 'gl') { const n = window.coaAccountName ? window.coaAccountName(v) : ''; return String(v) + (n && n !== String(v) ? ' · ' + n : ''); }
   return String(v);
 }
 const SC_FIELD_BY_KEY = {};
@@ -244,7 +245,8 @@ function scfgLoad() {
   let v = { ...SC_DEFAULTS };
   try { const s = localStorage.getItem('dep_sysconfig'); if (s) v = { ...SC_DEFAULTS, ...JSON.parse(s) }; } catch (e) {}
   if (typeof v.cashTxnCheck === 'boolean') v.cashTxnCheck = v.cashTxnCheck ? 'yes' : 'no';
-  if (v.taxGl && v.cashGl === '110101') v.cashGl = v.taxGl;
+  // คู่บัญชีเงินสด — เลือกจากผังบัญชี · รหัสเดิมที่ไม่มีในผังบัญชี (110110) → 110101 เงินสด
+  if (!v.cashGl || v.cashGl === '110110') v.cashGl = '110101';
   if (String(v.bookFormat || '').trim().toUpperCase() === 'T-YY-NNNNNN-C') v.bookFormat = SC_DEFAULTS.bookFormat; // รูปแบบเดิม (ประเภทสมุด 1 หลัก) → TT จากประเภทเงินฝาก
   // ค่าเดิมที่ไม่มีในตัวเลือกปัจจุบัน → ใช้ค่าตั้งต้น
   ['dayCountYear', 'dayCountMethod', 'compoundTiming', 'checkInterest', 'roundMethod', 'roundScope', 'intCalcBase', 'taxRound', 'counterPosting', 'slipMode', 'voucherPrint', 'maintOrder', 'transferPosting', 'accrueCut', 'accrueSet', 'holidayMode', 'compoundDayCount', 'accrueDayCount', 'cashTxnCheck'].forEach(k => { if (!SC_OPTS[k].some(o => o.v === v[k])) v[k] = SC_DEFAULTS[k]; });

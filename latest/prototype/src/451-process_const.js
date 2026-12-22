@@ -225,17 +225,17 @@ const CST_PROGRAMS = [{
 const CST_CLOSE_ROWS = [{
   label: 'ประจำวัน',
   status: '-',
-  by: 'เจ้าหน้าที่ตัวอย่าง ก',
+  by: 'SOMMART',
   at: '9/9/2026 08:14:17'
 }, {
   label: 'ประจำเดือน',
   status: '-',
-  by: 'เจ้าหน้าที่ตัวอย่าง ก',
+  by: 'SOMMART',
   at: '5/20/2026 08:03:35'
 }, {
   label: 'ประจำปี',
   status: 'ยังไม่ปิดงาน',
-  by: 'เจ้าหน้าที่ตัวอย่าง ก',
+  by: 'SOMMART',
   at: '7/9/2026 08:15:38'
 }];
 const CST_CLOSE_STATUS = ['-', 'ปิดงานแล้ว', 'ยังไม่ปิดงาน'];
@@ -819,7 +819,7 @@ const PCCN_LINE = '#f0f0f0';
 const pccnBtn = primary => ({
   display: 'inline-flex', alignItems: 'center', gap: 8, height: 32, padding: '0 16px',
   border: '1px solid ' + (primary ? PCCN_G : '#d9d9d9'), background: primary ? PCCN_G : '#fff',
-  borderRadius: 4, fontFamily: 'inherit', fontSize: 14, fontWeight: 400,
+  borderRadius: 4, fontFamily: 'inherit', fontSize: 13, fontWeight: 400,
   color: primary ? '#fff' : 'rgba(0,0,0,.88)', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0
 });
 // หัวคอลัมน์บรรทัดเดียว (DS DataTable: thead th white-space nowrap)
@@ -855,22 +855,26 @@ function PccnForm({ cfg, rec, list, onClose, onSave }) {
   const submit = () => {
     if (!String(f.code).trim()) return setErr('กรุณาระบุ' + cfg.codeLabel);
     if (!String(f.name).trim()) return setErr('กรุณาระบุ' + cfg.nameLabel);
-    if (list.some(r => r.code === f.code.trim() && (!isEdit || r.id !== rec.id))) return setErr(cfg.codeLabel + 'นี้ถูกใช้แล้ว');
-    onSave({ ...f, code: f.code.trim(), name: f.name.trim(), note: (f.note || '').trim() });
+    if (list.some(r => r.code === f.code.trim() && (!isEdit || r.id !== rec.id))) return setErr(cfg.codeLabel + 'นี้ถูกใช้แล้ว กรุณาใช้ค่าอื่น');  // K-53
+    const out = { ...f, code: f.code.trim(), name: f.name.trim(), note: (f.note || '').trim() };
+    // K-20: แก้ไขแล้วไม่ได้เปลี่ยนอะไร → ไม่บันทึก ไม่ลงประวัติ
+    if (isEdit && !Object.keys(out).some(k => typeof out[k] !== 'object' && String(out[k] ?? '') !== String(rec[k] ?? ''))) return setErr('ไม่มีข้อมูลที่เปลี่ยนแปลง — ยังไม่ได้บันทึก');
+    onSave(out);
   };
   const lbl = { display: 'block', fontSize: 12, fontWeight: 600, color: 'rgba(0,0,0,.65)', marginBottom: 5 };
   const inp = { width: '100%', height: 32, padding: '0 10px', border: '1px solid #d9d9d9', borderRadius: 2, fontFamily: 'inherit', fontSize: 13, color: 'rgba(0,0,0,.88)', outline: 'none', boxSizing: 'border-box' };
   const req = h("span", { style: { color: '#cf1322' } }, "*");
-  return h("div", { style: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 900, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '48px 16px', overflowY: 'auto' }, onClick: onClose },
-    h("div", { role: "dialog", "aria-modal": "true", "aria-labelledby": "pccn-form-title", onClick: e => e.stopPropagation(), style: { width: cfg.formWidth || 560, maxWidth: '100%', background: '#fff', borderRadius: 8, boxShadow: '0 6px 24px rgba(0,0,0,.18)', overflow: 'hidden' } },
-      h("div", { style: { display: 'flex', alignItems: 'center', gap: 12, padding: '16px 20px', borderBottom: '1px solid ' + PCCN_LINE } },
+  // DS popup ฟอร์ม: M 560 (ฟอร์มสั้น) · L 760 (ฟอร์มยาว/หลายคอลัมน์) · สูงไม่เกิน 85% ของจอ เนื้อหาเลื่อน หัว/ปุ่มอยู่กับที่ (2026-12-22)
+  return h("div", { style: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }, onClick: onClose },
+    h("div", { role: "dialog", "aria-modal": "true", "aria-labelledby": "pccn-form-title", onClick: e => e.stopPropagation(), style: { width: (cfg.formWidth || 560) > 600 ? 760 : 560, maxWidth: '100%', maxHeight: '85vh', display: 'flex', flexDirection: 'column', background: '#fff', borderRadius: 8, boxShadow: '0 6px 24px rgba(0,0,0,.18)', overflow: 'hidden' } },
+      h("div", { style: { display: 'flex', alignItems: 'center', gap: 12, padding: '16px 24px', borderBottom: '1px solid ' + PCCN_LINE, flexShrink: 0 } },
         h("span", { style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 9999, background: PCCN_SOFT, color: PCCN_G } }, h(PccnIco, { d: isEdit ? PCCN_EDIT : PCCN_PLUS, s: 16 })),
         h("div", { style: { minWidth: 0 } },
-          h("h2", { id: "pccn-form-title", style: { margin: 0, fontSize: 15, fontWeight: 600, color: 'rgba(0,0,0,.88)' } }, (isEdit ? 'แก้ไข' : 'เพิ่ม') + cfg.entity),
+          h("h2", { id: "pccn-form-title", style: { margin: 0, fontSize: 16, fontWeight: 600, color: 'rgba(0,0,0,.88)' } }, (isEdit ? 'แก้ไข' : 'เพิ่ม') + cfg.entity),
           h("div", { style: { fontSize: 11, color: 'rgba(0,0,0,.55)', marginTop: 2 } }, isEdit ? rec.code + ' · ' + rec.name : cfg.formHint)),
         h("span", { style: { flex: 1 } }),
         h("button", { type: "button", onClick: onClose, "aria-label": "ปิด", title: "ปิด", style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, border: 'none', background: 'transparent', borderRadius: 4, color: 'rgba(0,0,0,.45)', cursor: 'pointer', flexShrink: 0 } }, h(Icon, { name: "close", size: 16 }))),
-      h("div", { style: { padding: 20, display: 'grid', gap: 14 } },
+      h("div", { style: { padding: 24, display: 'grid', gap: 14, overflowY: 'auto', flex: '1 1 auto', minHeight: 0 } },
         isEdit && h("div", { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: '1px solid #1677ff', borderRadius: 4, background: '#e6f4ff', fontSize: 12.5, color: 'rgba(0,0,0,.65)', lineHeight: 1.5 } },
           h(PccnIco, { d: PCCN_INFO, s: 13 }),
           h("span", null, "แก้ไขล่าสุดโดย ", h("b", null, rec.updatedBy || 'มนตรี ศรีสุข'), " เมื่อ ", h("b", null, pccnWhen(rec.updatedAt)))),
@@ -883,17 +887,29 @@ function PccnForm({ cfg, rec, list, onClose, onSave }) {
           h("textarea", { id: "pccn-note", rows: 3, maxLength: 255, style: { ...inp, height: 'auto', minHeight: 72, padding: '7px 10px', lineHeight: 1.5, resize: 'vertical' }, value: f.note || '', placeholder: "ระบุหมายเหตุ (ถ้ามี)", onChange: e => set('note', e.target.value) })),
         cfg.formExtra ? cfg.formExtra(f, set, { lbl, inp }) : null,
         err && h("div", { role: "alert", style: { display: 'flex', alignItems: 'center', gap: 8, background: '#fff2f0', border: '1px solid #ffccc7', borderRadius: 4, padding: '8px 12px', fontSize: 12, color: '#cf1322' } }, h(PccnIco, { d: PCCN_INFO, s: 13 }), " ", err)),
-      h("div", { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '14px 20px', borderTop: '1px solid ' + PCCN_LINE, background: '#fafafa' } },
+      h("div", { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '12px 24px', borderTop: '1px solid ' + PCCN_LINE, background: '#fafafa', flexShrink: 0 } },
         h("button", { type: "button", style: pccnBtn(false), onClick: onClose }, "ยกเลิก"),
-        h("button", { type: "button", style: pccnBtn(true), onClick: submit }, isEdit ? 'บันทึกการแก้ไข' : 'เพิ่ม' + cfg.entity))));
+        h("button", { type: "button", style: pccnBtn(true), onClick: submit }, isEdit ? 'บันทึกการแก้ไข' : [window.Icon ? h(window.Icon, { key: 'i', name: 'check', size: 14 }) : null, 'สร้าง' + cfg.entity]))));
+// ปุ่มยืนยันในหน้าต่างเพิ่ม: ไอคอนถูก + "สร้าง" + ชื่อรายการ (ตามแบบระบบสินเชื่อ 2026-12-14)
 }
 
 // ─── หน้าจอหลัก (ใช้ร่วม: หน่วยงาน / รหัสเขต) ───────────────────────
+// แถบสรุปจำนวน (แบบเดียวกับหน้าค่าคงที่ระบบสินเชื่อ: lt-active-banner) — ใช้กับค่าคงที่ทุกหน้าของระบบประมวลผล 2026-12-17
+function PcConstBanner({ label, total, unit, on, icon, style }) {
+  const h = React.createElement;
+  return h("div", { className: "lt-active-banner", style: Object.assign({ marginTop: 16, marginBottom: 0 }, style) },
+    h("div", { className: "lt-ab-ico" }, window.Icon ? h(window.Icon, { name: icon || 'database' }) : null),
+    h("div", null,
+      h("div", { className: "lt-ab-label" }, label),
+      h("div", { className: "lt-ab-name" }, total.toLocaleString('en-US') + ' ' + (unit || 'รายการ'),
+        on == null ? null : h("span", { className: "muted", style: { fontWeight: 400, fontSize: 12 } }, ' · เปิดใช้งาน ' + on + ' · ปิดใช้งาน ' + (total - on)))));
+}
+window.PcConstBanner = PcConstBanner;
 function PcCodeNameConstPage({ cfg, onToast }) {
   const h = React.createElement;
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
   const load = () => {
-    try { const s = localStorage.getItem(cfg.key); if (s) return JSON.parse(s); } catch (e) {}
+    try { const s = localStorage.getItem(cfg.key); if (s) { const l = JSON.parse(s); return cfg.migrate ? cfg.migrate(l) : l; } } catch (e) {}
     return cfg.seed();
   };
   const [list, setList] = React.useState(load);
@@ -946,6 +962,8 @@ function PcCodeNameConstPage({ cfg, onToast }) {
     if (isEdit) {
       const old = form.rec;
       const changes = Object.keys(d).filter(k => k !== 'id' && typeof d[k] !== 'object' && showVal(d[k]) !== showVal(old[k])).map(k => ({ field: fieldLabel(k), before: showVal(old[k]), after: showVal(d[k]) }));
+      // K-20: กดบันทึกโดยไม่แก้อะไร → ไม่บันทึก ไม่ลงประวัติ
+      if (!changes.length) { setForm(null); onToast && onToast('ไม่มีข้อมูลที่เปลี่ยนแปลง — ไม่ได้บันทึก'); return; }
       pushHist(old, { at: pccnStamp(), by: who, kind: 'edit', action: 'แก้ไขข้อมูล', summary: 'แก้ไข' + cfg.entity + ' “' + d.name + '”', changes: changes });
       persist(list.map(r => r.id === form.rec.id ? { ...r, ...d, updatedBy: who, updatedAt: pccnStamp() } : r));
       audit.log({ action: 'update', module: cfg.module, target: d.code + ' · ' + d.name, summary: 'แก้ไข' + cfg.entity + ' “' + d.name + '”' });
@@ -983,14 +1001,15 @@ function PcCodeNameConstPage({ cfg, onToast }) {
       h("div", { style: { display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 } },
         cfg.HeadExtra ? h(cfg.HeadExtra, { list: list, persist: persist, onToast: onToast }) : null,
         cfg.noAdd || cfg.readOnly ? null : h("button", { type: "button", style: pccnBtn(true), onClick: () => setForm({ rec: null }) }, h(PccnIco, { d: PCCN_PLUS, s: 15 }), " เพิ่ม" + cfg.entity))),
-    h("div", { className: "ds-card", style: { background: '#fff', border: '1px solid #f0f0f0', borderRadius: 8, boxShadow: '0 1px 2px rgba(0,0,0,.05)', overflow: 'hidden', marginTop: 16 } },
+    h(PcConstBanner, { label: (cfg.bannerLabel || cfg.entity) + 'ทั้งหมด', total: list.length, unit: cfg.unitWord, on: onCount, icon: cfg.icon }),
+    h("div", { className: "ds-card", style: { background: '#fff', border: '1px solid #f0f0f0', borderRadius: 8, boxShadow: '0 1px 2px rgba(0,0,0,.05)', overflow: 'hidden', marginTop: 12 } },
       h("div", { style: { display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: 10, padding: '14px 16px 16px', borderBottom: '1px solid ' + PCCN_LINE } },
         h("div", { style: { flex: '0 1 340px', minWidth: 240 } },
-        h("div", { style: { fontSize: 14, fontWeight: 500, color: 'rgba(0,0,0,.65)', marginBottom: 6 } }, "ค้นหา"),
+        h("div", { style: { fontSize: 12, fontWeight: 400, color: 'rgba(0,0,0,.65)', marginBottom: 6 } }, "ค้นหา"),  // ป้ายช่อง 12px ตาม DS (2026-12-14)
         h("label", { style: { display: 'flex', alignItems: 'center', gap: 8, height: 32, padding: '0 10px', background: '#fff', border: '1px solid #d9d9d9', borderRadius: 4, width: '100%', boxSizing: 'border-box' } },
           h("span", { style: { display: 'inline-flex', color: 'rgba(0,0,0,.45)' } }, h(PccnIco, { d: PCCN_SEARCH })),
           h("input", { "aria-label": "ค้นหา", placeholder: cfg.searchPh, value: q, onChange: e => setQ(e.target.value), onKeyDown: e => { if (e.key === 'Enter') { setApplied(q); setPage(1); } },
-            style: { flex: 1, minWidth: 0, border: 'none', outline: 'none', fontFamily: 'inherit', fontSize: 14, color: 'rgba(0,0,0,.88)', background: 'transparent' } }))),
+            style: { flex: 1, minWidth: 0, border: 'none', outline: 'none', fontFamily: 'inherit', fontSize: 13, color: 'rgba(0,0,0,.88)', background: 'transparent' } }))),
         h("span", { style: { flex: 1 } }),
         h("button", { type: "button", style: pccnBtn(true), onClick: () => { setApplied(q); setPage(1); } }, "ค้นหา"),
         h("button", { type: "button", style: pccnBtn(false), onClick: () => { setQ(''); setApplied(''); setOnly('all'); setPage(1); } }, "รีเซ็ต")),
@@ -1034,10 +1053,20 @@ function PcCodeNameConstPage({ cfg, onToast }) {
               h("option", { value: 20 }, "20 / หน้า"), h("option", { value: 50 }, "50 / หน้า"), h("option", { value: 100 }, "100 / หน้า")))))),
     cfg.footnote ? h("div", { style: { display: 'flex', alignItems: 'flex-start', gap: 6, marginTop: 10, fontSize: 12, color: 'rgba(0,0,0,.45)', lineHeight: 1.5, maxWidth: 900 } },
       h("span", { style: { display: 'inline-flex', flexShrink: 0, marginTop: 2 } }, h(PccnIco, { d: PCCN_INFO, s: 12 })), h("span", null, cfg.footnote)) : null,
-    done && (window.StatusModal ? h(window.StatusModal, { variant: "success", title: done.title, detail: done.detail, onClose: () => setDone(null) })
+    done && ((window.PcStatusDone || window.StatusModal) ? h(window.PcStatusDone || window.StatusModal, { variant: "success", title: done.title, detail: done.detail, onClose: () => setDone(null) })
       : h("div", { role: "status", style: { position: 'fixed', right: 20, bottom: 20, zIndex: 920, background: '#fff', border: '1px solid ' + PCCN_G, borderRadius: 8, padding: '12px 16px', boxShadow: '0 6px 24px rgba(0,0,0,.18)' } }, done.title, " ",
         h("button", { type: "button", style: pccnBtn(false), onClick: () => setDone(null) }, "ปิด"))),
-    block && window.ToggleConfirmModal && h(window.ToggleConfirmModal, {
+    block && window.PcToggleConfirm && h(window.PcToggleConfirm, {
+      blocked: true,
+      next: false,
+      title: 'ปิดการใช้งาน' + cfg.entity,
+      subtitle: block.rec.code + ' · ' + block.rec.name,
+      detail: 'ปิดใช้งานไม่ได้ — ' + cfg.entity + ' “' + block.rec.name + '” ถูกใช้อยู่ใน ' + block.refs.length + ' ' + (cfg.usageLabel || 'รายการ') + ' (รวมรายการที่ปิดใช้งานอยู่ด้วย)',
+      list: block.refs,
+      after: 'ต้องเปลี่ยนรายการเหล่านี้ไปใช้ค่าอื่นก่อน จึงจะปิดใช้งานได้',
+      onCancel: () => setBlock(null)
+    }),
+    block && !window.PcToggleConfirm && window.ToggleConfirmModal && h(window.ToggleConfirmModal, {
       blocked: true,
       next: false,
       title: 'ปิดการใช้งาน' + cfg.entity,
@@ -1048,8 +1077,8 @@ function PcCodeNameConstPage({ cfg, onToast }) {
       onCancel: () => setBlock(null)
     }),
     form && h(PccnForm, { cfg: cfg, rec: form.rec, list: list, onClose: () => setForm(null), onSave: doSave }),
-    showHist && window.PcHistoryModal && ReactDOM.createPortal(h(window.PcHistoryModal, { title: cfg.entity, sub: showHist.code + ' · ' + showHist.name, rows: histOf(showHist), onClose: () => setShowHist(null) }), document.body),
-    confirm && (window.ToggleConfirmModal ? h(window.ToggleConfirmModal, {
+    showHist && window.PcHistoryModal && ReactDOM.createPortal(h(window.PcHistoryModal, { title: cfg.entity, sub: showHist.code + ' · ' + showHist.name, rows: histOf(showHist), noEff: true, onClose: () => setShowHist(null) }), document.body),
+    confirm && ((window.PcToggleConfirm || window.ToggleConfirmModal) ? h(window.PcToggleConfirm || window.ToggleConfirmModal, {
       next: confirm.next,
       title: (confirm.next ? 'เปิด' : 'ปิด') + 'การใช้งาน' + cfg.entity,
       subtitle: confirm.rec.code + ' · ' + confirm.rec.name,
@@ -1079,17 +1108,14 @@ const PC_UNIT_CFG = {
   footnote: 'เฉพาะหน่วยงานที่ “เปิดใช้งาน” จะแสดงเป็นตัวเลือกในหน้าที่เกี่ยวข้อง · ปิดใช้งานแล้วข้อมูลเดิมยังคงอยู่',
   seed: () => {
     const seen = {};
-    const base = pccnAffil().filter(r => r.code && !seen[r.code] && (seen[r.code] = 1)).map(r => ({ id: 'UNIT-' + r.code, code: r.code, name: r.name, note: '', enabled: r.on !== false, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' }));
-    // ข้อมูลสาธิตของต้นแบบ: หน่วยงานที่ยังไม่มีสังกัดใดอ้างถึง (ใช้ทดสอบปิด/เปิดใช้งานได้) — ไม่แสดงเป็นตัวเลือกในเมนูอื่น
-    return base.concat([
-      { id: 'UNIT-DEMO-1', code: '99901', name: 'หน่วยงานตัวอย่าง ก', note: 'ข้อมูลสาธิตของต้นแบบ · ยังไม่มีสังกัดใดอ้างถึง ปิดใช้งานได้', demo: true, enabled: true, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' },
-      { id: 'UNIT-DEMO-2', code: '99902', name: 'หน่วยงานตัวอย่าง ข', note: 'ข้อมูลสาธิตของต้นแบบ · ปิดใช้งานอยู่ เปิดใช้งานได้', demo: true, enabled: false, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' }
-    ].filter(d => !seen[d.code]));
+    return pccnAffil().filter(r => r.code && !seen[r.code] && (seen[r.code] = 1)).map(r => ({ id: 'UNIT-' + r.code, code: r.code, name: r.name, note: '', enabled: r.on !== false, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' }));
   }
 };
 const PC_ZONE_CFG = {
   usageLabel: PC_AFFIL_REF_LABEL,
   usage: rec => window.pcAffilRefs(r => r.zone === rec.code).map(r => r.code + ' — ' + r.name),
+  // ชื่อเขตแสดงแค่ชื่อ — ตัดคำนำ "เขต NN — " ออก (รวมข้อมูลที่บันทึกไว้ในเครื่องแล้ว) 2026-12-14
+  migrate: list => list.map(r => ({ ...r, name: String(r.name || '').replace(/^เขต\s*\d+\s*[—–-]\s*/, '') || r.name })),
   key: 'pc_const_zone_v1', idPrefix: 'ZONE-', module: 'ประมวลผลและจัดเก็บ — ค่าคงที่รหัสเขต',
   screen: 'ค่าคงที่รหัสเขต', title: 'รหัสเขต', entity: 'รหัสเขต',
   subtitle: 'กำหนดรหัสเขตและชื่อเขต ใช้เป็นตัวเลือกในข้อกำหนดรายละเอียดสังกัดและเมนูที่เกี่ยวข้อง',
@@ -1099,12 +1125,7 @@ const PC_ZONE_CFG = {
   footnote: 'เฉพาะรหัสเขตที่ “เปิดใช้งาน” จะแสดงเป็นตัวเลือกในหน้าที่เกี่ยวข้อง · ปิดใช้งานแล้วข้อมูลเดิมยังคงอยู่',
   seed: () => {
     const seen = {};
-    const base = pccnAffil().filter(r => r.zone && !seen[r.zone] && (seen[r.zone] = 1)).sort((a, b) => String(a.zone).localeCompare(String(b.zone))).map(r => ({ id: 'ZONE-' + r.zone, code: r.zone, name: r.dept ? 'เขต ' + r.zone + ' — ' + r.dept : 'เขต ' + r.zone, note: '', enabled: true, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' }));
-    // ข้อมูลสาธิตของต้นแบบ: รหัสเขตที่ยังไม่มีสังกัดใดอ้างถึง + รหัสเขตที่ปิดใช้งาน — ไม่แสดงเป็นตัวเลือกในเมนูอื่น
-    return base.concat([
-      { id: 'ZONE-DEMO-1', code: '97', name: 'เขตตัวอย่าง ก', note: 'ข้อมูลสาธิตของต้นแบบ · ยังไม่มีสังกัดใดอ้างถึง ปิดใช้งานได้', demo: true, enabled: true, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' },
-      { id: 'ZONE-DEMO-2', code: '98', name: 'เขตตัวอย่าง ข', note: 'ข้อมูลสาธิตของต้นแบบ · ปิดใช้งานอยู่ เปิดใช้งานได้', demo: true, enabled: false, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' }
-    ].filter(d => !seen[d.code]));
+    return pccnAffil().filter(r => r.zone && !seen[r.zone] && (seen[r.zone] = 1)).sort((a, b) => String(a.zone).localeCompare(String(b.zone))).map(r => ({ id: 'ZONE-' + r.zone, code: r.zone, name: r.dept || 'เขต ' + r.zone, note: '', enabled: true, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' }));
   }
 };
 function PcUnitConstPage({ onToast }) { return React.createElement(PcCodeNameConstPage, { cfg: PC_UNIT_CFG, onToast: onToast }); }
@@ -1133,7 +1154,7 @@ const PC_APV_CFG = {
   formHint: 'กำหนดวงเงินและสิทธิ์ของระดับการอนุมัติ',
   searchPh: 'ค้นหารหัส', searchKeys: ['code'],
   footnote: 'เฉพาะระดับการอนุมัติที่ “เปิดใช้งาน” จะใช้ตรวจสอบสิทธิ์ในการทำรายการ · ปิดใช้งานแล้วข้อมูลเดิมยังคงอยู่',
-  noNote: true, formWidth: 720, tableMin: 1080,
+  noNote: true, formWidth: 760, tableMin: 1080,
   blank: list => ({ code: String(Math.max(0, ...list.map(r => Number(r.code) || 0)) + 1).padStart(5, '0'), name: '', loanMax: 0, withdrawMax: 0, depositMax: 0, flags: [], enabled: true }),
   seed: () => CST_APPROVAL_SEED.map(r => ({ id: 'APV-' + r.code, code: r.code, name: r.label, loanMax: r.loanMax, withdrawMax: r.withdrawMax, depositMax: r.depositMax, flags: (r.flags || []).slice(), enabled: true, updatedBy: 'มนตรี ศรีสุข', updatedAt: '2026-06-01 09:00' })),
   cols: [
@@ -1167,12 +1188,12 @@ Object.assign(window, { ApprovalLevelConfigPage });
 const pcConstList = cfg => {
   try {
     const s = localStorage.getItem(cfg.key);
-    if (s) return JSON.parse(s);
+    if (s) { const l = JSON.parse(s); return cfg.migrate ? cfg.migrate(l) : l; }
   } catch (e) {}
   return cfg.seed();
 };
-window.pcUnitOptions = () => pcConstList(PC_UNIT_CFG).filter(r => !r.demo).sort((a, b) => String(a.code).localeCompare(String(b.code)));
-window.pcZoneOptions = () => pcConstList(PC_ZONE_CFG).filter(r => !r.demo).sort((a, b) => String(a.code).localeCompare(String(b.code)));
+window.pcUnitOptions = () => pcConstList(PC_UNIT_CFG).slice().sort((a, b) => String(a.code).localeCompare(String(b.code)));
+window.pcZoneOptions = () => pcConstList(PC_ZONE_CFG).slice().sort((a, b) => String(a.code).localeCompare(String(b.code)));
 
 // ════════════════════════════════════════════════════════════════════
 //  Design System (สอ.กสท. Cooperative DS · ERP 2026-11) — ใช้กับเมนู

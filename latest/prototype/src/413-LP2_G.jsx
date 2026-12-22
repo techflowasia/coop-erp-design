@@ -187,7 +187,7 @@ function Lp2Form({ rec, list, onClose, onSave }) {
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '14px 20px', borderTop: '1px solid ' + LP2_LINE, background: '#fafafa' }}>
           <button type="button" data-discard={isEdit ? '1' : undefined} style={lp2Btn(false)} onClick={onClose}>ยกเลิก</button>
           <button type="button" style={lp2Btn(true)} onClick={submit}>
-            {isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มวัตถุประสงค์'}
+            {isEdit ? 'บันทึกการแก้ไข' : <><Icon name="check" size={13} /> สร้างวัตถุประสงค์การกู้</>}
           </button>
         </div>
       </div>
@@ -325,7 +325,7 @@ function LoanPurposeConstPageV2({ onToast }) {
     <div data-screen-label="ค่าคงที่วัตถุประสงค์การกู้ (แบบใหม่)">
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginTop: 16 }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600, lineHeight: 1.3, color: 'rgba(0,0,0,.88)' }}>ค่าคงที่วัตถุประสงค์การกู้</h1>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600, lineHeight: 1.3, color: 'rgba(0,0,0,.88)' }}>วัตถุประสงค์การกู้</h1>
           <p style={{ margin: '6px 0 0', fontSize: 12, color: 'rgba(0,0,0,.45)', lineHeight: 1.55, maxWidth: 760, textWrap: 'pretty' }}>
             กำหนดวัตถุประสงค์การกู้ที่ใช้ในใบคำขอกู้เงิน และระบุวัตถุประสงค์ที่สามารถออกหนังสือรับรองดอกเบี้ยได้
           </p>
@@ -348,9 +348,11 @@ function LoanPurposeConstPageV2({ onToast }) {
 
       <div style={{ background: '#fff', border: '1px solid rgba(0,0,0,.1)', borderRadius: 12,
                     boxShadow: '0 1px 2px rgba(0,0,0,.03)', overflow: 'hidden', marginTop: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '14px 16px 12px' }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, padding: '0 10px', background: '#fff',
-                        border: '1px solid #d9d9d9', borderRadius: 2, minWidth: 300, flex: '0 1 340px' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: 10, padding: '14px 16px 12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '0 1 340px', minWidth: 300 }}>
+          <span className="muted" style={{ fontSize: 12 }}>ค้นหา</span>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, padding: '0 10px', background: '#fff',
+                        border: '1px solid #d9d9d9', borderRadius: 4 }}>
           <span style={{ display: 'inline-flex', color: 'rgba(0,0,0,.35)' }}><Lp2Ico d={LP2_SEARCH} /></span>
           <input placeholder="ค้นหารหัส, ชื่อวัตถุประสงค์, รายละเอียด..." value={q}
                  onChange={(e) => setQ(e.target.value)}
@@ -358,6 +360,7 @@ function LoanPurposeConstPageV2({ onToast }) {
                  style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', fontFamily: 'inherit',
                           fontSize: 13, color: 'rgba(0,0,0,.88)', background: 'transparent' }} />
         </label>
+        </div>
         <button type="button" style={lp2Btn(true)} onClick={() => { setApplied(q); setPage(1); }}>
           ค้นหา
         </button>

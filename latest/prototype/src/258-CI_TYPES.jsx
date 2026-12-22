@@ -769,10 +769,11 @@ function ChequeCancelRemitPage({ onToast }) {
               <th style={{ minWidth: 200 }}>ผู้รับเงิน</th>
               <th style={{ width: 110 }}>อ้างอิง</th>
               <th className="right" style={{ width: 130 }}>จำนวนเงิน</th>
+              <th className="center" style={{ width: 70 }}>ประวัติ</th>
               {isVoid ? <th style={{ width: 210 }}>เหตุผล / ใบใหม่</th> : <th className="center" style={{ width: 130 }}>จัดการ</th>}
             </tr></thead>
             <tbody>
-              {shown.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
               {shown.map(r => {
                 const refs = r.refs || [];
                 return (
@@ -784,6 +785,7 @@ function ChequeCancelRemitPage({ onToast }) {
                     <td>{r.payee}</td>
                     <td className="mono" style={{ fontSize: 11 }} title={refs.join(', ')}>{refs.length ? refs[0] + (refs.length > 1 ? ' +' + (refs.length - 1) : '') : (r.remitBatch || <span className="muted">—</span>)}</td>
                     <td className="right mono">{fmt.money(r.amount, 2)}</td>
+                    <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติเช็ค" module={['การเงิน — ออกเช็ค', 'การเงิน — ออกเช็ค (cbt)', 'การเงิน — ยกเลิกเช็ค', 'การเงิน — เปลี่ยนสถานะเช็ค', 'การเงิน — ยกเลิกนำส่งเช็ค']} code={r.chequeNo} name={r.payee} match={[r.chequeNo]} smp={'ออกเช็คเลขที่ ' + r.chequeNo} />}</td>
                     {isVoid
                       ? <td style={{ fontSize: 12 }}>{r.voidReason || '—'}<div className="muted" style={{ fontSize: 11 }}>{r.reissuedBy ? 'ออกแทนด้วย ' + r.reissuedBy : ''}{r.voidAt ? ' · ' + fmt.date(r.voidAt) : ''}</div></td>
                       : <td className="center"><button className="btn sm" style={{ color: 'var(--danger, #cf1322)', borderColor: '#ffa39e' }} onClick={() => setAsk(r)}><Icon name="close" size={13} /> ยกเลิกนำส่ง</button></td>}
@@ -926,7 +928,7 @@ function ChequeStatusPage({ onToast }) {
               <th style={{ width: 150 }}>ธนาคาร</th>
               <th style={{ minWidth: 200 }}>สั่งจ่าย</th>
               <th className="right" style={{ width: 130 }}>จำนวนเงิน</th>
-              <th style={{ width: 200 }}>สถานะเช็ค</th>
+              <th style={{ width: 185 }}>สถานะเช็ค</th>
               <th className="center" style={{ width: 110 }}>วันทำรายการ</th>
               <th style={{ width: 140 }}>ผู้ทำรายการ</th>
             </tr></thead>
@@ -1296,10 +1298,11 @@ function ChequeCancelPage({ onToast }) {
               <th className="right" style={{ width: 120 }}>จำนวนเงิน</th>
               <th style={{ width: 230 }}>สถานะ / เหตุผล</th>
               <th className="center" style={{ width: 105 }}>วันที่ยกเลิก</th>
+              <th className="center" style={{ width: 70 }}>ประวัติ</th>
               <th className="center" style={{ width: 220 }}>จัดการ</th>
             </tr></thead>
             <tbody>
-              {shown.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={10} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
               {shown.map((r, i) => {
                 const refs = r.refs || [];
                 return (
@@ -1316,6 +1319,7 @@ function ChequeCancelPage({ onToast }) {
                       : <td style={{ fontSize: 12 }}>{(CI_STATUS_MAP[r.status] || {}).label || r.status}
                           <span style={{ marginLeft: 6 }}>{r.printed ? <span className="chip success">พิมพ์แล้ว</span> : <span className="chip">ยังไม่พิมพ์</span>}</span></td>}
                     <td className="center mono" style={{ fontSize: 12 }}>{r.status === 'void' && r.voidAt ? fmt.date(r.voidAt) : '—'}</td>
+                    <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติเช็ค" module={['การเงิน — ออกเช็ค', 'การเงิน — ออกเช็ค (cbt)', 'การเงิน — ยกเลิกเช็ค', 'การเงิน — เปลี่ยนสถานะเช็ค', 'การเงิน — ยกเลิกนำส่งเช็ค']} code={r.chequeNo} name={r.payee} match={[r.chequeNo]} smp={'ออกเช็คเลขที่ ' + r.chequeNo} />}</td>
                     <td className="center" style={{ whiteSpace: 'nowrap' }}>
                       {r.status !== 'void' && (
                         <button className="btn sm" style={{ color: 'var(--danger, #cf1322)', borderColor: '#ffa39e' }} title="ยกเลิกใบนี้และออกเช็คใบใหม่ทันที (ยอดเดิม)"

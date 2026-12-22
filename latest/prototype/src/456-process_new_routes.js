@@ -38,32 +38,9 @@
     'dividend-key-setup': 'DividendKeySetupPage',
     'cancel-monthly-receipt': 'CancelMonthlyReceiptPage',
     'cancel-share-withdraw': 'CancelShareWithdrawPage',
-    'cancel-loan-contract': 'PrcCancelLoanContractPage',
+    'cancel-loan-contract': 'CancelLoanContractPage',
     'cancel-receipt-return': 'CancelReceiptReturnPage',
     'cancel-loan-payout': 'CancelLoanPayoutPage',
-    // 2026-11-18/19 · เมนูประมวลผลเปิดหน้าเหล่านี้ภายใต้ #process/ (ไม่สลับไปเมนูระบบอื่น) — ใช้ตัวหน้าเดิมชุดเดียวกับ #loan/cancel-* · #debt/member-status · #claims/cremation-members
-    'cancel-resign': 'PrcCancelResignPage',
-    'cancel-special-order': 'PrcCancelSpecialOrderPage',
-    'cancel-special-pay': 'PrcCancelSpecialPayPage',
-    'member-status': 'MemberStatusPage',
-    'cremation-members': 'CremationMembersPage',
-    // 2026-11-19 · หน้าใหม่ 16 หน้า (โค้ดอยู่ท้ายไฟล์นี้) — ทางเข้าเมนูชั่วคราวเฉพาะต้นแบบ
-    'dividend-member-result': 'PrcDividendMemberResultPage',
-    'dividend-diff-report': 'PrcDividendDiffReportPage',
-    'dividend-hold-release': 'PrcDividendHoldReleasePage',
-    'loan-submit-queue': 'PrcLoanSubmitQueuePage',
-    'deposit-deduct-entry': 'PrcDepositDeductEntryPage',
-    'deposit-deduct-approve': 'PrcDepositDeductApprovePage',
-    'deposit-consent-flag': 'PrcDepositConsentFlagPage',
-    'collect-review-queue': 'PrcCollectReviewQueuePage',
-    'legacy-row-review': 'PrcLegacyRowReviewQueuePage',
-    'interest-refund-list': 'PrcInterestRefundListPage',
-    'special-pay-excess': 'PrcSpecialPayExcessPage',
-    'default-count-report': 'PrcDefaultCountReportPage',
-    'default-event-cancel': 'PrcDefaultEventCancelPage',
-    'back-assess-over-n': 'PrcBackAssessOverNPage',
-    'restructure-cancel': 'PrcRestructureCancelPage',
-    'setting-registry': 'PrcSettingRegistryPage',
     'day-close-run': 'DayCloseRunPage',
     'month-close-run': 'MonthCloseRunPage',
     'year-close-run': 'YearCloseRunPage',
@@ -75,52 +52,101 @@
     'year-close-debt': 'YearCloseDebtPage',
     'year-close-share': 'YearCloseSharePage',
     'meeting-fee': 'MeetingFeePage',
+    // ค่าคงที่ — 2 หน้าที่ซิงก์จากรวมระบบ (2026-12-14) · โค้ดหน้าอยู่ท้ายไฟล์นี้ เหมือน 456 ของรวมระบบ
+    'setting-registry': 'PrcSettingRegistryPage',
+    'deposit-consent-flag': 'PrcDepositConsentFlagPage',
+    // ดึงจากรวมระบบ 2026-12-14
+    'member-status': 'MemberStatusPage',
+    'dividend-member-result': 'PrcDividendMemberResultPage',
+    'dividend-diff-report': 'PrcDividendDiffReportPage',
+    'dividend-hold-release': 'PrcDividendHoldReleasePage',
+    'loan-submit-queue': 'PrcLoanSubmitQueuePage',
+    'deposit-deduct-entry': 'PrcDepositDeductEntryPage',
+    'deposit-deduct-approve': 'PrcDepositDeductApprovePage',
+    'collect-review-queue': 'PrcCollectReviewQueuePage',
+    'legacy-row-review': 'PrcLegacyRowReviewQueuePage',
+    'interest-refund-list': 'PrcInterestRefundListPage',
+    'special-pay-excess': 'PrcSpecialPayExcessPage',
+    'default-count-report': 'PrcDefaultCountReportPage',
+    'default-event-cancel': 'PrcDefaultEventCancelPage',
+    'back-assess-over-n': 'PrcBackAssessOverNPage',
+    'restructure-cancel': 'PrcRestructureCancelPage',
+    // 'debtor-classify' (จัดชั้นลูกหนี้ หน้ารัน) เอาออก — ไม่อยู่ในรายการเพิ่มของผู้ใช้ (สรุปรายการปรับ design 21 ธ.ค. 2569) · โค้ดหน้ายังอยู่ท้ายไฟล์
   };
+
+  // ── ฝังเมนูที่เอาออกจากแถบเมนูไว้ในหน้าหลัก (แจ้งทีมออกแบบ v0.2 · 2026-12-18) ──
+  //   HOSTS[หน้าหลัก] = { base: คอมโพเนนต์ของหน้าหลัก (ใช้เมื่อเปิดผ่านเส้นทางย่อย), tabs: [[คีย์, ป้าย, คอมโพเนนต์ย่อย, เส้นทางเดิม]] }
+  //   mode 'button' = ปุ่มเปิดหน้าย่อยที่มุมขวาบน แทนแท็บ
+  //   เส้นทางเดิมของเมนูย่อยยังเปิดได้ (ลิงก์ตรง/ปุ่มข้ามหน้า) → แสดงหน้าหลักพร้อมเลือกแท็บนั้น
+  var HOSTS = {
+    'member-close': { base: 'MemberCloseAccountPage', tabs: [['main', 'ปิดบัญชีสมาชิก'], ['deduct', 'หักเงินฝากชำระหนี้', 'PrcDepositDeductEntryPage', 'deposit-deduct-entry'], ['approve', 'รออนุมัติหักเงินฝาก', 'PrcDepositDeductApprovePage', 'deposit-deduct-approve']] },
+    // 21 ธ.ค. 2569 (สรุปรายการปรับ design): ถอดแท็บฝังของเมนูที่ตัดออกทั้งหมด — รายการคืนดอกเบี้ย · คืนใบเสร็จ · ใบคำขอเปลี่ยนแปลงงวดชำระ · ใบคำขอหยุดเก็บหนี้ · ประมวลปันผล · ประมวลผลเรียกเก็บ
+    //   คงไว้ 2 หน้า: ปิดบัญชีสมาชิก (หักเงินฝากชำระหนี้เป็น logic · ที่วางเป็นข้อเสนอทีมออกแบบ) · ทะเบียนค่าตั้ง (หน้าจัดการความยินยอมให้หักเงินฝาก)
+    // const-apply-type: ไม่ฝังแท็บอัตราค่าธรรมเนียมแรกเข้าแล้ว (แก้ไขประเภทการสมัคร v0.1 แทนข้อ 4C ของ v0.2) — อัตราใช้เมนูของตัวเอง
+    'setting-registry': { mode: 'sub', backLabel: 'ตั้งค่าเงื่อนไขการใช้งานระบบ', tabs: [['main', 'เงื่อนไขการใช้งานระบบ'], ['consent', 'ความยินยอมให้หักเงินฝาก', 'PrcDepositConsentFlagPage', 'deposit-consent-flag']] },  // mode 'sub' = ไม่มีแท็บ · เปิดจากปุ่ม "ตั้งค่า" ในแถว · มีปุ่มกลับ (ผู้ใช้ 22 ธ.ค. 2569)
+  };
+  var EMBED = {};
+  Object.keys(HOSTS).forEach(function (hp) { HOSTS[hp].tabs.forEach(function (t) { if (t[3]) EMBED[t[3]] = [hp, t[0]]; }); });
+  window.PRC_EMBED_ROUTES = EMBED;
+
+  function resolveComp(name) { return name && (window[name] || (function () { try { return (0, eval)(name); } catch (e) { return null; } })()); }
+
+  function PrcHostTabs(p) {
+    var cfg = HOSTS[p.host];
+    var _t = React.useState(p.tab || 'main'), tab = _t[0], setTab = _t[1];
+    var cur = cfg.tabs.filter(function (t) { return t[0] === tab; })[0] || cfg.tabs[0];
+    var Sub = cur[2] ? resolveComp(cur[2]) : null;
+    var body = cur[0] === 'main' ? (cfg.mode === 'sub' && p.base ? React.cloneElement(p.base, { onOpenTab: setTab }) : p.base)
+      : typeof Sub === 'function' ? orig(Sub, { key: 'sub-' + cur[0], onToast: toast, onNavigate: prcNavigate, onBack: function () { setTab('main'); } }) : null;
+    if (cfg.mode === 'sub') {
+      // หน้าย่อย: หน้าหลักไม่มีแถบ · หน้าย่อยมีปุ่ม "‹ กลับ" มุมขวาบน
+      return orig('div', { className: 'prc-host prc-host--sub' },
+        body);  // ปุ่มย้อนกลับอยู่ที่หัวหน้าย่อยเอง (ปุ่มไอคอนหน้าชื่อหน้า ตาม DS PageHeader)
+    }
+    if (cfg.mode === 'button') {
+      var other = cfg.tabs[1];
+      var bar = orig('div', { className: 'prc-host-actions' },
+        tab === 'main'
+          ? orig('button', { type: 'button', className: 'btn', onClick: function () { setTab(other[0]); } }, other[1])
+          : orig('button', { type: 'button', className: 'btn', onClick: function () { setTab('main'); } }, '‹ กลับ ' + cfg.tabs[0][1]));
+      return orig('div', { className: 'prc-host prc-host--btn' }, bar, body);
+    }
+    var Tabs = window.PrcDsTabs;
+    var bar2 = Tabs ? orig(Tabs, { tabs: cfg.tabs.map(function (t) { return [t[0], t[1]]; }), value: cur[0], onChange: setTab })
+      : orig('div', null, cfg.tabs.map(function (t) { return orig('button', { key: t[0], className: 'btn sm', onClick: function () { setTab(t[0]); } }, t[1]); }));
+    return orig('div', { className: 'prc-host' }, orig('div', { className: 'prc-host-tabs' }, bar2), orig('div', { className: 'prc-host-body', 'data-host-tab': cur[0] }, body));
+  }
+  window.PrcHostTabs = PrcHostTabs;
 
   function currentProcessPage() {
     var m = String(window.location.hash || '').match(/^#process\/(.+)$/);
     return m ? decodeURIComponent(m[1]) : null;
   }
 
-
-  // ตัวนำทางให้หน้าใหม่เรียก (ต้นแบบ) — รับ 'process/<หน้า>' หรือชื่อสั้น ๆ ที่หน้าใหม่ใช้
-  var PRC_NAV_ALIAS = { 'collection-hold': 'collect-stop', 'dividend-process': 'dividend-process' };
-  function prcNavigate(target) {
-    var t = String(target || '').replace(/^#?process\//, '');
-    t = PRC_NAV_ALIAS[t] || t;
-    if (PAGES[t] || /^(collect-stop|dividend-process|dividend-estimate)$/.test(t)) { window.location.hash = '#process/' + t; return true; }
-    toast('หน้านี้ยังไม่มีในต้นแบบ', 'warn');
-    return false;
+  function toast(msg, kind) {
+    if (typeof window.__erpToast === 'function') window.__erpToast(msg, kind);
   }
 
-  function toast(msg, kind) {
-    if (typeof window.__erpToast === 'function') { window.__erpToast(msg, kind); return; }
-    // ทางสำรอง: หน้าที่เปิดผ่านตัวดักเส้นทางนี้ไม่มีตัวแสดงข้อความมุมจอของ App → แสดงข้อความมุมจอเอง (ไม่เช่นนั้นข้อความ onToast ทุกข้อความไม่ขึ้นเลย)
-    try {
-      var host = document.getElementById('prc-toast-host');
-      if (!host) {
-        host = document.createElement('div'); host.id = 'prc-toast-host'; host.setAttribute('role', 'status'); host.setAttribute('aria-live', 'polite');
-        host.style.cssText = 'position:fixed;bottom:24px;right:16px;z-index:100000;display:flex;flex-direction:column-reverse;gap:8px;max-width:420px;pointer-events:none';
-        document.body.appendChild(host);
-      }
-      var txt = String(msg == null ? '' : msg);
-      var t = document.createElement('div'), bad = (kind === 'error' || kind === 'bad'), warn = (kind === 'warn');
-      // ไม่ได้ระบุชนิด → ดูจากถ้อยคำ: มีรายการไม่ผ่าน/ยังไม่เรียบร้อย/ไม่ได้ผล = สีส้ม (ไม่แสดงเป็นสีเขียวเหมือนสำเร็จ)
-      if (!kind && /(ไม่ผ่าน|แต่ยังไม่|ยังไม่เรียบร้อย|ไม่ได้ผล|ไม่พบ|ปล่อยไม่ได้)/.test(txt)) warn = true;
-      t.style.cssText = 'padding:10px 14px;border-radius:6px;font-size:13px;line-height:1.5;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);background:' + (bad ? '#cf1322' : (warn ? '#d46b08' : '#237804'));
-      t.textContent = txt;
-      host.appendChild(t);
-      setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 6000);
-    } catch (e) { /* ไม่ให้ข้อความมุมจอทำให้หน้าล้ม */ }
+  function prcNavigate(target) {
+    var t = String(target || '').replace(/^#?process\//, '');
+    if (t === 'collection-hold') t = 'collect-stop';
+    window.location.hash = '#process/' + t; return true;
   }
 
   var orig = React.createElement;
   React.createElement = function (type, props) {
     if (type === 'main' && props && props.className === 'main') {
       var page = currentProcessPage();
+      var emb = page && EMBED[page];
+      var host = emb ? emb[0] : page;
+      if (host && HOSTS[host]) {
+        var hn = PAGES[host] || HOSTS[host].base, HC = resolveComp(hn);
+        var base = !emb && !PAGES[host] ? arguments[3]
+          : typeof HC === 'function' ? orig(HC, { key: 'proc-' + host, onToast: toast, onNavigate: prcNavigate, onBack: function () { prcNavigate('process/dividend-process'); } }) : null;
+        return orig(type, props, arguments[2], orig(PrcHostTabs, { key: 'host-' + host + '-' + page, host: host, tab: emb ? emb[1] : 'main', base: base }));
+      }
       var name = page && PAGES[page];
-      // หน้าบางหน้าอาจประกาศเป็น const/class (ไม่ขึ้นเป็นคุณสมบัติของ window) — ลองค้นชื่อในขอบเขตสากลด้วย indirect eval เป็นทางสำรอง
-      var Comp = name && (window[name] || (function () { try { return (0, eval)(name); } catch (e) { return null; } })());
+      var Comp = resolveComp(name);
       if (typeof Comp === 'function') {
         return orig(type, props, arguments[2],
           orig(Comp, { key: 'proc-' + page, onToast: toast, onNavigate: prcNavigate, onBack: function () { prcNavigate('process/dividend-process'); } }));
@@ -130,9 +156,1116 @@
   };
 })();
 
+// ───── consent-review-112-115.js ─────
 // ════════════════════════════════════════════════════════════════════
-//  หน้าใหม่ 16 หน้าของระบบประมวลผล (ต้นแบบ · เพิ่ม 2026-11-19) — แต่ละกลุ่มเป็น IIFE แยกกัน
+//  ระบบประมวลผลและจัดเก็บ — 2 หน้าใหม่ที่ต้นแบบยังไม่มี (สคริปต์ธรรมดา · React.createElement · ไม่ใช้ JSX)
+//    · SCR-112 ธงความยินยอมให้หักเงินฝาก รายประเภท/แบบสัญญา → window.PrcDepositConsentFlagPage
+//        ROLE-PRC-10 · AC-REQ-257-5 · A-PRC-85 · DEC-302/487 · VAL-PRC-32 (9) — ผลรอบ 70/71 (v0.74)
+//        ค่าเริ่มต้น "ไม่มีแถว = ไม่ทราบ" · ไม่มีค่าเหมารวมทั้งประเภท · ที่มาข้อมูลตั้งต้น [รอยืนยัน — Q-660 (2)]
+//    · SCR-115 คิวตรวจใบเรียกเก็บ → window.PrcCollectReviewQueuePage
+//        ออกแบบใหม่ [ข้อเสนอ SA/ux-spec] · ROLE-PRC-11 · VAL-PRC-50–52 · ERR-PRC-28/29/31/32 · ST-PRC-13 · DD-PRC-028
+//  ข้อมูลทั้งหมดเป็นข้อมูลสาธิตสมมติ ไม่ใช่ข้อมูลจริงของสหกรณ์
+//  Lead นำไปต่อท้ายไฟล์ระบบและลงทะเบียนเส้นทาง/เมนูเอง — ไฟล์นี้ไม่แตะไฟล์อื่น
+//  ตัวช่วยกลาง (ClHead · ClSec · PcClFld · Icon) มาจาก 453-process_closing.js — ถ้าไม่พบ ใช้ตัวสำรองในไฟล์นี้
 // ════════════════════════════════════════════════════════════════════
+(function () {
+  function h() { return React.createElement.apply(React, arguments); } //
+
+  // ─── ตัวช่วยร่วม (คำนำหน้า prcCx) ──────────────────────────────────
+  var PRC_CX_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  function prcCxPad(n) { return String(n).length < 2 ? '0' + n : String(n); }
+  function prcCxToday() { var d = new Date(); return d.getFullYear() + '-' + prcCxPad(d.getMonth() + 1) + '-' + prcCxPad(d.getDate()); }
+  function prcCxNow() { var d = new Date(); return prcCxToday() + 'T' + prcCxPad(d.getHours()) + ':' + prcCxPad(d.getMinutes()); }
+  function prcCxDate(iso) {
+    if (!iso) return '—';
+    var p = String(iso).slice(0, 10).split('-');
+    return p[2] + '/' + p[1] + '/' + (Number(p[0]) + 543);
+  }
+  function prcCxDT(iso) { return iso ? prcCxDate(iso) + (String(iso).length > 10 ? ' ' + String(iso).slice(11, 16) + ' น.' : '') : '—'; }
+  function prcCxPeriod(p) { var a = String(p).split('/'); return PRC_CX_MONTHS[Number(a[1]) - 1] + ' ' + a[0]; }
+  function prcCxAge(p) {
+    var a = String(p).split('/'), d = new Date();
+    return (d.getFullYear() + 543) * 12 + d.getMonth() + 1 - (Number(a[0]) * 12 + Number(a[1]));
+  }
+  function prcCxIcon(name) { return typeof Icon === 'function' ? h(Icon, { name: name, size: 13 }) : null; }
+  function prcCxHead(p) {
+    if (typeof ClHead === 'function') return h(ClHead, p);
+    return h('div', { className: 'icr-form-head' }, h('div', { className: 'icr-form-title' }, h('div', null, h('h1', null, p.title), h('div', { className: 'icr-form-sub' }, p.subtitle))), h('div', { className: 'icr-form-actions' }, p.actions));
+  }
+  function prcCxSec(title, children, style, hint) {
+    var kids = Array.isArray(children) ? children : [children];  // กระจายเป็นลูกหลายตัว กันคำเตือน key ของอาร์เรย์
+    if (typeof ClSec === 'function') return h.apply(null, [ClSec, { title: title, style: style, hint: hint }].concat(kids));
+    return h.apply(null, ['div', { className: 'search-card icr-sec', style: style }, h('h3', null, title)].concat(kids, [hint ? h('div', { className: 'muted', style: { fontSize: 12, marginTop: 8 } }, hint) : null]));
+  }
+  function prcCxFld(label, w, children, grow, required) {
+    if (typeof PcClFld === 'function') return h(PcClFld, { label: label, w: w, grow: grow, required: required }, children);
+    return h('div', { className: 'icr-fld', style: grow ? { flex: '1 1 0', minWidth: w || 120 } : { width: w || 170 } }, h('span', { className: 'icr-fld-l' }, label, required ? ' *' : ''), children);
+  }
+  function prcCxBtn(label, onClick, o) {
+    o = o || {};
+    return h('button', { className: o.primary ? 'btn primary sm' : 'btn sm', onClick: onClick, disabled: !!o.disabled, title: o.title, style: o.style, key: o.key }, o.icon ? prcCxIcon(o.icon) : null, o.icon ? ' ' : null, label);
+  }
+  function prcCxAlert(text, kind) {
+    return h('div', { className: kind === 'bad' ? 'sr-error' : 'dn-status-alert warn', style: { marginBottom: 10 } }, prcCxIcon('info'), h('span', null, ' ', text));
+  }
+  var prcCxBackdropDown = false; /* จำว่ากดเมาส์ลงที่พื้นหลังหรือไม่ (ตัวแปรร่วม ไม่หายตอนวาดซ้ำ) */
+  function prcCxModal(title, body, foot, onClose) {
+    return h('div', { 'data-pc-own': '1', onMouseDown: onClose ? function (e) { prcCxBackdropDown = (e.target === e.currentTarget); } : undefined, onClick: onClose ? function (e) { var startedOnBackdrop = prcCxBackdropDown; prcCxBackdropDown = false; if (e.target === e.currentTarget && startedOnBackdrop) onClose(); } : undefined, style: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,.35)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' } },
+      h('div', { style: { background: 'var(--surface, #fff)', color: 'var(--text, #222)', borderRadius: 10, padding: 18, width: 'min(580px, 92vw)', maxHeight: '86vh', overflow: 'auto', boxShadow: '0 10px 30px rgba(0,0,0,.25)' } },
+        h('h3', { style: { margin: '0 0 10px', fontSize: 16 } }, title), body,
+        h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 } }, foot)));
+  }
+  function prcCxStateSel(value, onChange) {
+    return h('div', { className: 'muted', style: { fontSize: 12, marginBottom: 10 } }, 'จำลองสถานะหน้าจอ (สำหรับสาธิต): ',
+      h('select', { className: 'cfg-input sm', value: value, onChange: function (e) { onChange(e.target.value); }, style: { width: 190 } },
+        h('option', { value: 'normal' }, 'ปกติ'), h('option', { value: 'empty' }, 'ไม่มีข้อมูล'), h('option', { value: 'loading' }, 'กำลังโหลด'), h('option', { value: 'error' }, 'โหลดไม่สำเร็จ')));
+  }
+  function prcCxStateBox(state, emptyText, onRetry) {
+    if (state === 'loading') return h('div', { className: 'muted', style: { padding: 28, textAlign: 'center' } }, 'กำลังโหลดข้อมูล…');
+    if (state === 'error') return h('div', { className: 'sr-error', style: { margin: '10px 0' } }, prcCxIcon('info'), ' โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง ', prcCxBtn('ลองใหม่', onRetry, { icon: 'refresh' }));
+    return h('div', { className: 'muted', style: { padding: 28, textAlign: 'center' } }, emptyText);
+  }
+  var PRC_CX_TEAM_LABEL = 'ค่าตั้งต้นของทีม ยังไม่ได้รับการยืนยันจากสหกรณ์';
+  var prcCxTh = function (t, w, right) { return h('th', { style: { width: w, textAlign: right ? 'right' : undefined } }, t); };
+
+  // ════════════════════════════════════════════════════════════════════
+  //  SCR-112 ธงความยินยอมให้หักเงินฝาก รายประเภท/แบบสัญญา
+  //  ที่เก็บ: window.PRC_DEPOSIT_CONSENT (หน้าหักเงินฝากชำระหนี้อ่านได้)
+  //    .rows   แถวธง {id,typeId,typeName,formId,formName,active,linked[],history[{date,flag,note,by,savedAt}]}
+  //    .lookup(typeIdOrName, formIdOrName) → {flag:'HAS'|'UNKNOWN'|'NONE', label, note, by, date, found}
+  //      ไม่พบแถว/ยังไม่ถึงวันที่มีผล/ปิดใช้ = 'UNKNOWN' (A-PRC-85 · ไม่มีค่าเหมารวมทั้งประเภท)
+  //    .lastChangedBy(typeIdOrName, formIdOrName) → ชื่อผู้ตั้งธงล่าสุด (ใช้ตรวจ SoD ที่หน้าอนุมัติ — ผู้เปลี่ยนธงอนุมัติรายการที่ใช้ธงนั้นไม่ได้)
+  // ════════════════════════════════════════════════════════════════════
+  var PRC_DC_FLAG = { HAS: 'มี', UNKNOWN: 'ไม่ทราบ', NONE: 'ไม่มี' };
+  var PRC_DC_PILL = { HAS: 'pill ok', UNKNOWN: 'pill warn', NONE: 'pill' };
+  var PRC_DC_TYPES = [
+    { id: 'LT-S', name: 'เงินกู้สามัญ', active: true }, { id: 'LT-E', name: 'เงินกู้ฉุกเฉิน', active: true },
+    { id: 'LT-X', name: 'เงินกู้พิเศษ', active: true }, { id: 'LT-P', name: 'เงินกู้สามัญโครงการ', active: true },
+    { id: 'LT-Z', name: 'เงินกู้ตัวอย่างที่เลิกใช้แล้ว', active: false }
+  ];
+  var PRC_DC_FORMS = [
+    { id: 'F-X1', typeId: 'LT-X', name: 'แบบสัญญาเงินกู้พิเศษ ตัวอย่าง 1' }, { id: 'F-X2', typeId: 'LT-X', name: 'แบบสัญญาเงินกู้พิเศษ ตัวอย่าง 2' },
+    { id: 'F-S1', typeId: 'LT-S', name: 'แบบสัญญาเงินกู้สามัญ ตัวอย่าง 1' }, { id: 'F-E1', typeId: 'LT-E', name: 'แบบสัญญาเงินกู้ฉุกเฉิน ตัวอย่าง 1' }
+  ];
+  function prcDcEff(row, today) {
+    var best = null;
+    (row.history || []).forEach(function (x) {
+      if (x.date <= today && (!best || x.date > best.date || (x.date === best.date && x.savedAt >= best.savedAt))) best = x;
+    });
+    return best;
+  }
+  function prcDcMatch(row, t, f) {
+    var tm = row.typeId === t || row.typeName === t, fm = !f ? !row.formId : (row.formId === f || row.formName === f);
+    return row.active && tm && fm;
+  }
+  function prcDcSeed() {
+    var seed = function (typeId, formId, flag, note, date, by, linked) {
+      var t = PRC_DC_TYPES.filter(function (x) { return x.id === typeId; })[0];
+      var f = PRC_DC_FORMS.filter(function (x) { return x.id === formId; })[0];
+      return { id: 'dc-' + typeId + (formId || ''), typeId: typeId, typeName: t.name, formId: formId || '', formName: f ? f.name : '', active: true, linked: linked || [], history: [{ date: date, flag: flag, note: note, by: by, savedAt: date + 'T09:00' }] };
+    };
+    return [
+      seed('LT-X', 'F-X1', 'HAS', 'ตรวจสำเนาสัญญาตัวอย่างแล้วมีข้อความยินยอม (ข้อมูลสาธิต)', '2026-11-01', 'ผู้ดูแลข้อมูลตั้งต้น ง', ['รายการหักเงินฝาก ตัวอย่าง 001 · สมาชิกตัวอย่าง ก (M-90001)', 'รายการหักเงินฝาก ตัวอย่าง 002 · สมาชิกตัวอย่าง ข (M-90002)']),
+      seed('LT-X', 'F-X2', 'UNKNOWN', '', '2026-11-01', 'ผู้ดูแลตัวอย่าง ข'),
+      seed('LT-S', '', 'UNKNOWN', '', '2026-11-01', 'ผู้ดูแลตัวอย่าง ข'),
+      seed('LT-E', '', 'NONE', 'ตรวจแบบสัญญาตัวอย่างแล้วไม่มีข้อความยินยอม (ข้อมูลสาธิต)', '2026-11-05', 'ผู้ดูแลตัวอย่าง ก'),
+      seed('LT-P', '', 'UNKNOWN', '', '2026-11-05', 'ผู้ดูแลตัวอย่าง ก')
+    ];
+  }
+  if (!window.PRC_DEPOSIT_CONSENT) window.PRC_DEPOSIT_CONSENT = {};
+  var prcDcStore = window.PRC_DEPOSIT_CONSENT;
+  if (!prcDcStore.rows) prcDcStore.rows = prcDcSeed();
+  prcDcStore.lookup = function (t, f) {
+    var today = prcCxToday(), hit = null;
+    prcDcStore.rows.forEach(function (r) { if (!hit && prcDcMatch(r, t, f)) { var e = prcDcEff(r, today); if (e) hit = e; } });
+    return hit ? { flag: hit.flag, label: PRC_DC_FLAG[hit.flag], note: hit.note, by: hit.by, date: hit.date, found: true } : { flag: 'UNKNOWN', label: PRC_DC_FLAG.UNKNOWN, note: '', by: '', date: '', found: false };
+  };
+  prcDcStore.lastChangedBy = function (t, f) { var r = prcDcStore.lookup(t, f); return r.found ? r.by : ''; };
+
+  // ── ปรับตาม DS ระบบประมวลผล (2026-12-14): ตารางแบบค่าคงที่ (ค้นหา · ประวัติ · สถานะ · ใช้งาน · แก้ไข · แบ่งหน้า)
+  //    ฟอร์มเพิ่ม/แก้ไขเป็นหน้าต่าง (modal) · เอาตัวจำลองสถานะหน้าจอออก · ใช้ตัวช่วยของ src/451 (PCCN_* · pccnBtn · PccnIco)
+  window.PrcDepositConsentFlagPage = function PrcDepositConsentFlagPage(props) {
+    var onToast = props && props.onToast;
+    var canEdit = !(props && props.canEdit === false);
+    var me = (window.LOGIN_USER && window.LOGIN_USER.name) || (props && props.currentUser) || 'ผู้ดูแลตัวอย่าง ก';
+    var ENTITY = 'ความยินยอมให้หักเงินฝาก';  // เดิม "ธงความยินยอมให้หักเงินฝาก" (เปลี่ยนชื่อ 22 ธ.ค. 2569)
+    var _r = React.useState(function () { return prcDcStore.rows.slice(); }), rows = _r[0], setRows = _r[1];
+    var _q = React.useState(''), q = _q[0], setQ = _q[1];
+    var _a = React.useState(''), applied = _a[0], setApplied = _a[1];
+    var _p = React.useState(1), page = _p[0], setPage = _p[1];
+    var _z = React.useState(20), per = _z[0], setPer = _z[1];
+    var _f = React.useState(null), form = _f[0], setForm = _f[1];
+    var _e = React.useState([]), errs = _e[0], setErrs = _e[1];
+    var _k = React.useState(false), asking = _k[0], setAsking = _k[1];
+    var _c = React.useState(null), confirm = _c[0], setConfirm = _c[1];
+    var _b = React.useState(null), blocked = _b[0], setBlocked = _b[1];
+    var _h = React.useState(null), histRow = _h[0], setHistRow = _h[1];
+    var today = prcCxToday();
+    function commit(next) { prcDcStore.rows = next; setRows(next); }
+    function openForm(row) {
+      setErrs([]);
+      if (!row) return setForm({ mode: 'add', typeId: '', formId: '', flag: 'UNKNOWN', note: '', date: today });
+      var e = prcDcEff(row, today) || row.history[row.history.length - 1];
+      var last = row.history[row.history.length - 1];
+      setForm({ mode: 'edit', id: row.id, typeId: row.typeId, formId: row.formId, flag: e.flag, note: e.note, date: today, lastBy: last.by, lastAt: last.savedAt });
+    }
+    function save() {
+      var m = [];
+      if (!form.typeId) m.push('กรุณาเลือกประเภทเงินกู้');
+      if (!form.date) m.push('กรุณาระบุวันที่มีผล');
+      if (form.flag === 'HAS' && !form.note.trim()) m.push('ความยินยอม "มี" ต้องระบุที่มา เช่น สัญญาฉบับจริงที่ตรวจแล้ว (ไม่ตั้งค่า "มี" ให้ทั้งประเภทโดยไม่มีหลักฐาน)');
+      if (form.note.length > 765) m.push('หมายเหตุที่มายาวเกินกำหนด (ไม่เกิน 765 ตัวอักษร)');
+      if (form.mode === 'add' && rows.some(function (r) { return r.active && r.typeId === form.typeId && r.formId === form.formId; })) m.push('ประเภทและแบบสัญญานี้ตั้งความยินยอมไว้แล้ว — ให้แก้แถวเดิมแทนการเพิ่มใหม่');
+      setErrs(m);
+      if (m.length) return;
+      var entry = { date: form.date, flag: form.flag, note: form.note.trim(), by: me, savedAt: prcCxNow() };
+      if (form.mode === 'add') {
+        var t = PRC_DC_TYPES.filter(function (x) { return x.id === form.typeId; })[0];
+        var f = PRC_DC_FORMS.filter(function (x) { return x.id === form.formId; })[0];
+        commit(rows.concat([{ id: 'dc-' + Date.now(), typeId: t.id, typeName: t.name, formId: form.formId, formName: f ? f.name : '', active: true, linked: [], history: [entry] }]));
+      } else {
+        commit(rows.map(function (r) { return r.id === form.id ? Object.assign({}, r, { history: r.history.concat([entry]) }) : r; }));
+      }
+      setForm(null);
+      if (window.pcShowSaved) window.pcShowSaved('บันทึก' + ENTITY + 'เรียบร้อยแล้ว (มีผลวันที่ ' + prcCxDate(entry.date) + ')');
+      else onToast && onToast('บันทึก' + ENTITY + 'เรียบร้อยแล้ว');
+    }
+    function askToggle(r) {
+      if (r.active && r.linked.length) { setBlocked(r); return; }  // DEC-487 · ห้ามปิดเมื่อมีรายการอ้างอิง
+      setConfirm({ rec: r, next: !r.active });
+    }
+    function applyToggle() {
+      var r = confirm.rec, next = confirm.next;
+      var e = prcDcEff(r, today) || r.history[r.history.length - 1];
+      var entry = { date: today, flag: e.flag, note: e.note, by: me, savedAt: prcCxNow(), toggle: next ? 'ON' : 'OFF' };
+      commit(rows.map(function (x) { return x.id === r.id ? Object.assign({}, x, { active: next, history: x.history.concat([entry]) }) : x; }));
+      setConfirm(null);
+      onToast && onToast(next ? 'เปิดใช้งานแล้ว' : 'ปิดใช้งานแล้ว — สัญญาแบบนี้จะถือว่า "ไม่ทราบ" ตามเดิม');
+    }
+    var label = function (r) { return r.typeName + (r.formName ? ' · ' + r.formName : ''); };
+    var t = applied.trim().toLowerCase();
+    var list = rows.filter(function (r) { return !t || (r.typeName + ' ' + r.formName).toLowerCase().indexOf(t) >= 0; })
+      .sort(function (a, b) { return a.typeName.localeCompare(b.typeName, 'th') || a.formName.localeCompare(b.formName, 'th'); });
+    var total = list.length, pages = Math.max(1, Math.ceil(total / per)), pg = Math.min(page, pages), start = (pg - 1) * per;
+    var shown = list.slice(start, start + per);
+    var TH = PCCN_TH, TD = PCCN_TD;
+    var ico = function (n, s) { return window.Icon ? h(window.Icon, { name: n, size: s || 14 }) : null; };
+
+    // หัวหน้าแบบ DS PageHeader "หน้าย่อย — ปุ่มย้อนกลับแบบไอคอน" เมื่อเปิดจากตั้งค่าเงื่อนไขการใช้งานระบบ (22 ธ.ค. 2569)
+    var headActions = canEdit ? h('button', { type: 'button', className: 'btn primary sm', onClick: function () { openForm(null); } }, ico('plus', 13), ' เพิ่ม' + ENTITY) : null;
+    var head = props && props.onBack
+      ? h('div', { className: 'icr-form-head' },
+          h('div', { className: 'icr-form-title', style: { alignItems: 'center' } },
+            h('button', { type: 'button', className: 'btn', 'aria-label': 'กลับ ตั้งค่าเงื่อนไขการใช้งานระบบ', title: 'กลับ ตั้งค่าเงื่อนไขการใช้งานระบบ', onClick: props.onBack, style: { width: 32, height: 32, padding: 0, justifyContent: 'center', flexShrink: 0 } }, ico('chevLeft', 16)),
+            h('div', null, h('h1', null, ENTITY), h('div', { className: 'icr-form-sub' }, 'ประมวลผลและจัดเก็บ · ข้อมูลตั้งต้น — รายประเภท/แบบสัญญา (ใช้ตอนหักเงินฝากชำระหนี้เมื่อสมาชิกลาออกยังมีหนี้)'))),
+          h('div', { className: 'icr-form-actions' }, headActions))
+      : prcCxHead({ icon: 'check', title: ENTITY, subtitle: 'ประมวลผลและจัดเก็บ · ข้อมูลตั้งต้น — รายประเภท/แบบสัญญา (ใช้ตอนหักเงินฝากชำระหนี้เมื่อสมาชิกลาออกยังมีหนี้)', actions: headActions });
+    var doSearch = function () { setApplied(q); setPage(1); };
+    var searchBar = h('div', { style: { padding: '14px 16px 16px', borderBottom: '1px solid ' + PCCN_LINE } },
+      h('div', { style: { fontSize: 12, color: 'rgba(0,0,0,.65)', marginBottom: 6 } }, 'ค้นหา'),
+      h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 } },
+        h('label', { style: { display: 'flex', alignItems: 'center', gap: 8, height: 32, padding: '0 10px', background: '#fff', border: '1px solid #d9d9d9', borderRadius: 4, width: 340, maxWidth: '100%', boxSizing: 'border-box', marginRight: 6 } },
+          h('span', { style: { display: 'inline-flex', color: 'rgba(0,0,0,.45)' } }, ico('search', 14)),
+          h('input', { 'aria-label': 'ค้นหา', maxLength: 100, placeholder: 'ค้นหาประเภทเงินกู้, แบบสัญญา...', value: q, onChange: function (e) { setQ(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter') doSearch(); },
+            style: { flex: 1, minWidth: 0, border: 'none', outline: 'none', fontFamily: 'inherit', fontSize: 13, color: 'rgba(0,0,0,.88)', background: 'transparent', height: 30 } })),
+        h('button', { type: 'button', className: 'btn primary', onClick: doSearch }, 'ค้นหา'),
+        h('button', { type: 'button', className: 'btn', onClick: function () { setQ(''); setApplied(''); setPage(1); } }, 'รีเซ็ต')));
+    var colCount = 9;
+    var table = h('table', { style: { width: '100%', minWidth: 1100, borderCollapse: 'collapse' } },
+      h('thead', null, h('tr', { style: { background: '#fafafa' } },
+        h('th', { style: Object.assign({}, TH, { minWidth: 150 }) }, 'ประเภทเงินกู้'),
+        h('th', { style: Object.assign({}, TH, { minWidth: 200 }) }, 'แบบสัญญา'),
+        h('th', { style: Object.assign({}, TH, { width: 100 }) }, 'ความยินยอม'),
+        h('th', { style: Object.assign({}, TH, { minWidth: 220 }) }, 'หมายเหตุที่มา'),
+        h('th', { style: Object.assign({}, TH, { width: 100 }) }, 'วันที่มีผล'),
+        h('th', { style: Object.assign({}, TH, { width: 64, textAlign: 'center' }) }, 'ประวัติ'),
+        h('th', { style: Object.assign({}, TH, { width: 112, textAlign: 'center' }) }, 'สถานะ'),
+        canEdit ? h('th', { style: Object.assign({}, TH, { width: 64, textAlign: 'center' }) }, 'ใช้งาน') : null,
+        canEdit ? h('th', { style: Object.assign({}, TH, { width: 90, textAlign: 'center' }) }, h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' } }, 'จัดการ')) : null)),
+      h('tbody', null,
+        total === 0 ? h('tr', null, h('td', { colSpan: colCount, style: Object.assign({}, TD, { textAlign: 'center', color: 'rgba(0,0,0,.55)', padding: '28px 12px' }) },
+          rows.length ? 'ไม่พบข้อมูล' : 'ยังไม่ได้ตั้งความยินยอม — ทุกสัญญาถือว่า "ไม่ทราบ" (ระบบไม่หักเงินฝากเอง ผู้อนุมัติต้องตรวจสำเนาสัญญา)')) : null,
+        shown.map(function (r) {
+          var e = prcDcEff(r, today), flag = e ? e.flag : 'UNKNOWN';
+          return h('tr', { key: r.id, style: r.active ? undefined : { background: '#fafafa', opacity: .72 } },
+            h('td', { style: TD }, h('b', null, r.typeName)),
+            h('td', { style: TD }, r.formName || h('span', { style: { color: 'rgba(0,0,0,.45)' } }, 'ไม่ระบุแบบสัญญา')),
+            h('td', { style: TD }, PRC_DC_FLAG[flag], e ? null : h('div', { style: { fontSize: 11, color: 'rgba(0,0,0,.45)' } }, 'ยังไม่ถึงวันที่มีผล')),
+            h('td', { style: TD }, e && e.note ? e.note : h('span', { style: { color: 'rgba(0,0,0,.35)' } }, '—')),
+            h('td', { style: Object.assign({}, TD, { whiteSpace: 'nowrap' }) }, e ? prcCxDate(e.date) : '—'),
+            h('td', { style: Object.assign({}, TD, { textAlign: 'center' }) },
+              h('button', { type: 'button', className: 'pc-hist-btn', title: 'ประวัติ', 'aria-label': 'ประวัติ ' + label(r), onClick: function () { setHistRow(r); } }, ico('history', 15))),
+            h('td', { style: Object.assign({}, TD, { textAlign: 'center' }) }, r.active ? h('span', { className: 'pill ok' }, 'เปิดใช้งาน') : h('span', { className: 'pill neutral' }, 'ปิดใช้งาน')),
+            canEdit ? h('td', { style: Object.assign({}, TD, { textAlign: 'center' }) },
+              h('button', { type: 'button', role: 'switch', 'aria-checked': !!r.active, 'aria-label': (r.active ? 'ปิดใช้งาน ' : 'เปิดใช้งาน ') + label(r), onClick: function () { askToggle(r); },
+                style: { position: 'relative', width: 44, height: 22, border: 'none', borderRadius: 9999, cursor: 'pointer', padding: 0, transition: 'background .18s', background: r.active ? PCCN_G : 'rgba(0,0,0,.25)' } },
+                h('span', { style: { position: 'absolute', top: 2, left: r.active ? 24 : 2, width: 18, height: 18, borderRadius: 9999, background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.2)', transition: 'left .18s' } }))) : null,
+            canEdit ? h('td', { style: Object.assign({}, TD, { textAlign: 'center' }) },
+              h('button', { type: 'button', className: 'btn sm', disabled: !r.active, title: r.active ? undefined : 'เปิดใช้งานก่อนจึงจะแก้ไขได้', 'aria-label': 'แก้ไข ' + label(r), onClick: function () { openForm(r); } }, h(PccnIco, { d: PCCN_EDIT, s: 14 }), 'แก้ไข')) : null);
+        })));
+    var pgBtn = function (n, lab, disabled, active, aria) {
+      return h('button', { key: lab, type: 'button', disabled: disabled, 'aria-label': aria, 'aria-current': active ? 'page' : undefined, onClick: function () { if (!disabled) setPage(n); },
+        style: { minWidth: 28, height: 28, padding: '0 8px', borderRadius: 4, fontFamily: 'inherit', fontSize: 13, cursor: disabled ? 'not-allowed' : 'pointer', border: '1px solid ' + (active ? PCCN_G : disabled ? PCCN_LINE : '#d9d9d9'), background: active ? PCCN_G : '#fff', color: active ? '#fff' : disabled ? 'rgba(0,0,0,.25)' : 'rgba(0,0,0,.88)' } }, lab);
+    };
+    var pager = h('div', { style: { padding: '12px 0', borderTop: '1px solid ' + PCCN_LINE, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 } },
+      h('span', { style: { fontSize: 13, color: 'rgba(0,0,0,.45)' } }, total === 0 ? '0 รายการ' : (start + 1) + '-' + Math.min(start + per, total) + ' จาก ' + total + ' รายการ'),
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
+        pgBtn(pg - 1, '‹', pg <= 1, false, 'หน้าก่อนหน้า'),
+        Array.from({ length: pages }, function (_, i) { return pgBtn(i + 1, String(i + 1), false, pg === i + 1); }),
+        pgBtn(pg + 1, '›', pg >= pages, false, 'หน้าถัดไป'),
+        h('select', { className: 'pgn-size', value: per, 'aria-label': 'จำนวนต่อหน้า', onChange: function (e) { setPer(Number(e.target.value)); setPage(1); }, style: { height: 28, marginLeft: 6, border: '1px solid #d9d9d9', borderRadius: 4, fontFamily: 'inherit', fontSize: 13, background: '#fff', padding: '0 6px' } },
+          h('option', { value: 20 }, '20 / หน้า'), h('option', { value: 50 }, '50 / หน้า'), h('option', { value: 100 }, '100 / หน้า'))));
+    var card = h('div', { className: 'ds-card', style: { background: '#fff', border: '1px solid #f0f0f0', borderRadius: 8, boxShadow: '0 1px 2px rgba(0,0,0,.05)', overflow: 'hidden', marginTop: 12 } },
+      searchBar, h('div', { style: { padding: '16px 16px 0' } }, h('div', { style: { overflowX: 'auto' } }, table), pager));
+    var note = h('div', { style: { display: 'flex', alignItems: 'flex-start', gap: 6, marginTop: 10, fontSize: 12, color: 'rgba(0,0,0,.45)', lineHeight: 1.5 } },
+      h('span', { style: { display: 'inline-flex', flexShrink: 0, marginTop: 2 } }, h(PccnIco, { d: PCCN_INFO, s: 12 })),
+      h('span', null, 'ทุกค่ามีวันที่มีผลและประวัติ · ไม่มีการตั้งความยินยอมรวมทั้งประเภท — ต้องระบุประเภท (และแบบสัญญาถ้ามี) ทีละแถว · ปิดใช้รายการที่มีรายการหักเงินฝากอ้างอิงอยู่ไม่ได้'));
+
+    // ── หน้าต่างเพิ่ม/แก้ไข (รูปแบบเดียวกับหน้าต่างค่าคงที่) ──
+    function formModal() {
+      if (!form) return null;
+      var locked = form.mode === 'edit';
+      var typeOpts = PRC_DC_TYPES.filter(function (x) { return x.active || x.id === form.typeId; });
+      var formOpts = PRC_DC_FORMS.filter(function (f) { return f.typeId === form.typeId; });
+      var set = function (k) { return function (e) { var v = e.target.value; setErrs([]); setForm(function (o) { var n = Object.assign({}, o); if (k === 'formId') { n.noneSel = v === '__NONE__'; v = n.noneSel ? '' : v; } n[k] = v; if (k === 'typeId') { n.formId = ''; n.noneSel = false; } return n; }); }; };
+      var lbl = { display: 'block', fontSize: 12, color: 'rgba(0,0,0,.65)', marginBottom: 5 };
+      var req = h('span', { style: { color: '#cf1322' } }, ' *');
+      var close = function () { setForm(null); setErrs([]); setAsking(false); };
+      var fld = function (text, need, ctl) { return h('div', null, h('label', { style: lbl }, text, need ? req : null), ctl); };
+      // DS popup ฟอร์ม M 560 · สูงไม่เกิน 85% ของจอ (2026-12-22)
+      return h('div', { 'data-pc-own': '1', style: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 } },
+        h('div', { role: 'dialog', 'aria-modal': 'true', 'aria-label': (locked ? 'แก้ไข' : 'เพิ่ม') + ENTITY, style: { width: 560, maxWidth: '100%', maxHeight: '85vh', display: 'flex', flexDirection: 'column', background: '#fff', borderRadius: 8, boxShadow: '0 6px 24px rgba(0,0,0,.18)', overflow: 'hidden' } },
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, padding: '16px 24px', borderBottom: '1px solid ' + PCCN_LINE, flexShrink: 0 } },
+            h('span', { style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 9999, background: PCCN_SOFT, color: PCCN_G } }, h(PccnIco, { d: locked ? PCCN_EDIT : PCCN_PLUS, s: 16 })),
+            h('div', { style: { minWidth: 0 } },
+              h('h2', { style: { margin: 0, fontSize: 16, fontWeight: 600, color: 'rgba(0,0,0,.88)' } }, (locked ? 'แก้ไข' : 'เพิ่ม') + ENTITY),
+              h('div', { style: { fontSize: 12, color: 'rgba(0,0,0,.55)', marginTop: 2 } }, locked ? (PRC_DC_TYPES.filter(function (x) { return x.id === form.typeId; })[0] || {}).name + (form.formId ? ' · ' + ((PRC_DC_FORMS.filter(function (x) { return x.id === form.formId; })[0] || {}).name || '') : '') : 'ระบุประเภทเงินกู้ (และแบบสัญญาถ้ามี) ทีละแถว')),
+            h('span', { style: { flex: 1 } }),
+            h('button', { type: 'button', 'aria-label': 'ปิด', title: 'ปิด', onClick: function () { if (window.PcUnsavedModal) setAsking(true); else close(); }, style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, border: 'none', background: 'transparent', borderRadius: 4, color: 'rgba(0,0,0,.45)', cursor: 'pointer' } }, ico('close', 16))),
+          h('div', { style: { padding: 24, display: 'grid', gap: 14, overflowY: 'auto', flex: '1 1 auto', minHeight: 0 } },
+            locked ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: '1px solid #1677ff', borderRadius: 4, background: '#e6f4ff', fontSize: 12.5, color: 'rgba(0,0,0,.65)', lineHeight: 1.5 } },
+              h(PccnIco, { d: PCCN_INFO, s: 13 }), h('span', null, 'แก้ไขล่าสุดโดย ', h('b', null, form.lastBy || '—'), ' เมื่อ ', h('b', null, prcCxDT(form.lastAt)))) : null,
+            errs.length ? h('div', { role: 'alert', className: 'sr-error' }, errs.map(function (m, i) { return h('div', { key: i }, prcCxIcon('info'), ' ', m); })) : null,
+            h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 } },
+              fld('ประเภทเงินกู้', true, h('select', { className: 'cfg-input', style: { width: '100%' }, value: form.typeId, onChange: set('typeId'), disabled: locked }, h('option', { value: '' }, '— เลือก —'), typeOpts.map(function (x) { return h('option', { key: x.id, value: x.id }, x.name + (x.active ? '' : ' (ปิดใช้งาน)')); }))),
+              // แบบสัญญา: ยังไม่เลือก = "— เลือก —" (เหมือนประเภทเงินกู้) · ตัวเลือก "ไม่ระบุแบบสัญญา" สั้นลง + คำอธิบายใต้ช่อง (2026-12-22)
+              h('div', null, h('label', { style: lbl }, 'แบบสัญญา'),
+                h('select', { className: 'cfg-input', style: { width: '100%' }, value: form.formId || ((form.noneSel || (locked && form.typeId)) ? '__NONE__' : ''), onChange: set('formId'), disabled: locked || !form.typeId },
+                  h('option', { value: '' }, '— เลือก —'), h('option', { value: '__NONE__' }, 'ไม่ระบุแบบสัญญา'), formOpts.map(function (f) { return h('option', { key: f.id, value: f.id }, f.name); })),
+                h('div', { style: { fontSize: 12, color: 'rgba(0,0,0,.45)', marginTop: 4 } }, 'ไม่ระบุ = ใช้กับสัญญาที่ไม่มีแบบสัญญา')),
+              fld('ความยินยอมให้หักเงินฝาก', true, h('select', { className: 'cfg-input', style: { width: '100%' }, value: form.flag, onChange: set('flag') }, ['HAS', 'UNKNOWN', 'NONE'].map(function (k) { return h('option', { key: k, value: k }, PRC_DC_FLAG[k]); }))),
+              fld('วันที่มีผล', true, h('input', { className: 'cfg-input', type: 'date', value: form.date, onChange: set('date'), style: { width: '100%' } }))),
+            fld('หมายเหตุที่มา', form.flag === 'HAS', h('textarea', { className: 'cfg-input', rows: 3, maxLength: 765, value: form.note, onChange: set('note'), placeholder: 'เช่น ตรวจสำเนาสัญญาฉบับจริงแล้ว (จำเป็นเมื่อเลือก "มี")', style: { width: '100%', minHeight: 80, resize: 'vertical' } }))),
+          h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '12px 24px', borderTop: '1px solid ' + PCCN_LINE, background: '#fafafa', flexShrink: 0 } },
+            h('button', { type: 'button', 'data-pc-own': '1', className: 'btn', onClick: function () { if (window.PcUnsavedModal) setAsking(true); else close(); } }, 'ยกเลิก'),
+            h('button', { type: 'button', className: 'btn primary', onClick: save }, locked ? 'บันทึกการแก้ไข' : [ico('check', 14), h('span', { key: 't' }, ' สร้าง' + ENTITY)]))),
+        asking && window.PcUnsavedModal ? h(window.PcUnsavedModal, { onKeep: function () { setAsking(false); }, onClose: close }) : null);
+    }
+    var histModal = histRow && window.PcHistoryModal ? ReactDOM.createPortal(h(window.PcHistoryModal, {
+      title: ENTITY, sub: label(histRow),
+      rows: histRow.history.map(function (x, i) {
+        var prev = i ? histRow.history[i - 1] : null;
+        var ch = [];
+        if (x.toggle) ch.push({ field: 'สถานะ', before: x.toggle === 'ON' ? 'ปิดใช้งาน' : 'เปิดใช้งาน', after: x.toggle === 'ON' ? 'เปิดใช้งาน' : 'ปิดใช้งาน' });
+        else {
+          if (!prev || prev.flag !== x.flag) ch.push({ field: 'ความยินยอม', before: prev ? PRC_DC_FLAG[prev.flag] : '—', after: PRC_DC_FLAG[x.flag] });
+          if (!prev || (prev.note || '') !== (x.note || '')) ch.push({ field: 'หมายเหตุที่มา', before: prev ? (prev.note || '—') : '—', after: x.note || '—' });
+        }
+        return { at: String(x.savedAt || '').replace('T', ' '), by: x.by, kind: i ? 'edit' : 'create', eff: x.date,
+          action: i ? (x.toggle ? (x.toggle === 'ON' ? 'เปิดใช้งาน' : 'ปิดใช้งาน') : 'แก้ไขความยินยอม') : 'สร้างรายการ',
+          summary: 'ความยินยอม "' + PRC_DC_FLAG[x.flag] + '" · มีผล ' + prcCxDate(x.date), changes: ch };
+      }),
+      onClose: function () { setHistRow(null); } }), document.body) : null;
+    var toggleModal = confirm && (window.PcToggleConfirm || window.ToggleConfirmModal) ? h(window.PcToggleConfirm || window.ToggleConfirmModal, {
+      next: confirm.next, title: (confirm.next ? 'เปิด' : 'ปิด') + 'การใช้งาน' + ENTITY, subtitle: label(confirm.rec),
+      detail: confirm.next ? 'เปิดใช้งานความยินยอมของ ' + label(confirm.rec) + ' อีกครั้ง' : 'ปิดใช้งานความยินยอมของ ' + label(confirm.rec) + ' — สัญญาแบบนี้จะถือว่า "ไม่ทราบ" ตามเดิม',
+      onCancel: function () { setConfirm(null); }, onConfirm: applyToggle }) : null;
+    var blockModal = blocked && (window.PcToggleConfirm || window.ToggleConfirmModal) ? h(window.PcToggleConfirm || window.ToggleConfirmModal, {
+      blocked: true, next: false, title: 'ปิดการใช้งาน' + ENTITY, subtitle: label(blocked),
+      detail: window.PcToggleConfirm ? 'ปิดใช้ไม่ได้ — มีรายการหักเงินฝากอ้างอิงรายการนี้อยู่ ' + blocked.linked.length + ' รายการ' : 'ปิดใช้ไม่ได้ — มีรายการหักเงินฝากอ้างอิงรายการนี้อยู่ ' + blocked.linked.length + ' รายการ: ' + blocked.linked.join(' · '),
+      list: blocked.linked, after: 'กรุณาจัดการรายการเหล่านี้ก่อน จึงจะปิดใช้งานได้',
+      onCancel: function () { setBlocked(null); } }) : null;
+
+    return h('div', { 'data-screen-label': ENTITY },
+      head,
+      window.PcConstBanner ? h(window.PcConstBanner, { label: 'ความยินยอมให้หักเงินฝากทั้งหมด', total: rows.length, on: rows.filter(function (r) { return r.active; }).length, icon: 'database' }) : null,
+      card, note, formModal(), histModal, toggleModal, blockModal);
+  };
+
+  // ════════════════════════════════════════════════════════════════════
+  //  SCR-115 คิวตรวจใบเรียกเก็บ  [ข้อเสนอ — ออกแบบใหม่ · ต้นแบบไม่มีหน้านี้]
+  //  คิวเก็บ "สัญญาที่ระบบไม่ออกบรรทัดในใบเรียกเก็บ" เพราะตารางงวดสินเชื่อมีปัญหา (4 เหตุ) · ผู้ตรวจ = ROLE-PRC-11
+  //  ปิดได้เฉพาะ: ออกใบแล้ว/แก้แล้ว (ระบบหรือผู้ใช้ปิด) หรือยกเว้นพร้อมเหตุผล · ไม่แก้ข้อมูลสินเชื่อ ไม่แก้/ลบใบที่ออกแล้ว
+  // ════════════════════════════════════════════════════════════════════
+  var PRC_CR_CAUSE = {
+    SCHEDULE_UNREADABLE: 'อ่านตารางงวดของสินเชื่อไม่ได้', MULTI_CURRENT_SCHEDULE: 'ตารางงวดเป็นแผนปัจจุบันหลายชุด',
+    MULTI_LINE_IN_MONTH: 'มีหลายบรรทัดครบกำหนดในเดือนเดียวกัน', SCHEDULE_HOLD_MISMATCH: 'ตารางสินเชื่อไม่ตรงรายการพัก'
+  };
+  var PRC_CR_USERS = { A: 'ผู้ตรวจ ก', B: 'ผู้ตรวจ ข', V: 'ผู้ดูอย่างเดียว' };
+  function prcCrRow(o) {
+    return Object.assign({ stillFound: 1, detectCount: 1, detectedIn: 'BILLING_RUN', status: 'OPEN', withheld: 1, mode: '', detectedAt: '2026-11-02T08:30', lastChecked: '2026-11-10T09:00', fixable: false, cycleClosed: true, outOfScope: false, refs: [], closedBy: '', closedAt: '', closeReason: '', issuedBill: '', waiveBy: '', waiveAt: '', waiveReason: '', waiveReject: '', withdrawnBy: '', issueMode: '', issueChosenBy: '', carryLocked: false }, o);
+  }
+  function prcCrSeed() {
+    return [
+      prcCrRow({ id: 'cr1', member: 'สมาชิกตัวอย่าง ก', memberCode: 'M-90101', contract: 'ส-90101', period: '2569/09', cause: 'MULTI_CURRENT_SCHEDULE', detail: 'พบตารางงวดที่เป็นแผนปัจจุบัน 2 ชุด', detectCount: 2, refs: [{ id: 'ตารางงวด-A901', n: 1, cur: 1 }, { id: 'ตารางงวด-A902', n: 1, cur: 1 }] }),
+      prcCrRow({ id: 'cr2', member: 'สมาชิกตัวอย่าง ข', memberCode: 'M-90102', contract: 'ส-90102', period: '2569/10', cause: 'SCHEDULE_HOLD_MISMATCH', detail: 'ตารางสินเชื่อไม่ตรงกับรายการพักของสัญญา ใบออกตามตารางสินเชื่อแล้ว', withheld: 0, stillFound: 0, detectedIn: 'PREVIEW_MANUAL', refs: [{ id: 'ตารางงวด-B901', n: 1, cur: 1 }] }),
+      prcCrRow({ id: 'cr3', member: 'สมาชิกตัวอย่าง ค', memberCode: 'M-90103', contract: 'ส-90103', period: '2569/10', cause: 'MULTI_LINE_IN_MONTH', mode: 'HOLD_FOR_REVIEW', detail: 'พบบรรทัดครบกำหนดในเดือนเดียวกัน 2 บรรทัด', fixable: true, cycleClosed: false, detectedIn: 'PREVIEW_MANUAL', refs: [{ id: 'ตารางงวด-C901', n: 2, cur: 1 }] }),
+      prcCrRow({ id: 'cr4', member: 'สมาชิกตัวอย่าง ง', memberCode: 'M-90104', contract: 'ส-90104', period: '2569/08', cause: 'SCHEDULE_UNREADABLE', detail: 'อ่านตารางงวดของสัญญาไม่ได้', status: 'WAIVE_PENDING', waiveBy: 'A', waiveAt: '2026-11-12T10:15', waiveReason: 'สมาชิกตัวอย่างแจ้งว่าชำระด้วยวิธีอื่นแล้ว (ข้อมูลสาธิต)', fixable: true, detectCount: 3 }),
+      prcCrRow({ id: 'cr5', member: 'สมาชิกตัวอย่าง จ', memberCode: 'M-90105', contract: 'ส-90105', period: '2569/09', cause: 'MULTI_LINE_IN_MONTH', mode: 'SUM_LINES', detail: 'รวมยอดบรรทัดในเดือนเดียวกันตามค่าตั้ง', withheld: 0, outOfScope: true, refs: [{ id: 'ตารางงวด-E901', n: 2, cur: 1 }] }),
+      prcCrRow({ id: 'cr6', member: 'สมาชิกตัวอย่าง ฉ', memberCode: 'M-90106', contract: 'ส-90106', period: '2569/09', cause: 'MULTI_CURRENT_SCHEDULE', detail: 'พบตารางงวดที่เป็นแผนปัจจุบัน 2 ชุด', issueMode: 'CARRY', carryLocked: true, issueChosenBy: 'B', refs: [{ id: 'ตารางงวด-F901', n: 1, cur: 1 }, { id: 'ตารางงวด-F902', n: 1, cur: 1 }] }),
+      prcCrRow({ id: 'cr7', member: 'สมาชิกตัวอย่าง ช', memberCode: 'M-90107', contract: 'ส-90107', period: '2569/07', cause: 'SCHEDULE_UNREADABLE', detail: 'อ่านตารางงวดของสัญญาไม่ได้', status: 'RESOLVED', closedBy: 'ระบบ', closedAt: '2026-11-05T07:00', issuedBill: 'ใบเรียกเก็บเดือนกรกฎาคม 2569 (ออกในรอบปกติ)', stillFound: 0 }),
+      prcCrRow({ id: 'cr8', member: 'สมาชิกตัวอย่าง ซ', memberCode: 'M-90108', contract: 'ส-90108', period: '2569/06', cause: 'MULTI_CURRENT_SCHEDULE', detail: 'พบตารางงวดที่เป็นแผนปัจจุบัน 2 ชุด', status: 'WAIVED', closedBy: 'ผู้ตรวจ ข', closedAt: '2026-11-03T14:20', closeReason: 'สัญญาปิดแล้วในเดือนถัดมา ไม่ต้องเรียกเก็บ (ข้อมูลสาธิต)' }),
+      prcCrRow({ id: 'cr9', member: 'สมาชิกตัวอย่าง ฌ', memberCode: 'M-90109', contract: 'ส-90109', period: '2569/10', cause: 'SCHEDULE_UNREADABLE', detail: 'อ่านตารางงวดของสัญญาไม่ได้', fixable: true })
+    ];
+  }
+  var PRC_CR_MOVED = [
+    { contract: 'ส-90201', member: 'สมาชิกตัวอย่าง ญ', kind: 'พักชำระ (ตัวอย่าง)', range: 'งวดเดือน กันยายน 2569 – ธันวาคม 2569', st: 'ร่าง' },
+    { contract: 'ส-90202', member: 'สมาชิกตัวอย่าง ฎ', kind: 'พักชำระ (ตัวอย่าง)', range: 'งวดเดือน ตุลาคม 2569 – พฤศจิกายน 2569', st: 'รออนุมัติ' }
+  ];
+  function prcCrStatus(r) {
+    if (r.status === 'OPEN') return ['ค้าง', 'pill warn'];
+    if (r.status === 'WAIVE_PENDING') return ['รออนุมัติยกเว้น', 'pill warn'];
+    if (r.status === 'RESOLVED') return [r.withheld ? 'ออกใบแล้ว' : 'แก้แล้ว', 'pill ok'];
+    return ['ยกเว้น (ไม่ใช่การยกหนี้)', 'pill'];
+  }
+  function prcCrOpen(r) { return r.status === 'OPEN' || r.status === 'WAIVE_PENDING'; }
+  function prcCrWho(r, code) { return PRC_CR_USERS[code] || code || '—'; }
+
+  window.PrcCollectReviewQueuePage = function PrcCollectReviewQueuePage(props) {
+    var onToast = props && props.onToast;
+    var _r = React.useState(prcCrSeed), rows = _r[0], setRows = _r[1];
+    var _s = React.useState('loading'), view = _s[0], setView = _s[1];
+    var _t = React.useState('queue'), tab = _t[0], setTab = _t[1];
+    var FLT0 = { status: 'OPENALL', cause: '', period: '', withheld: '', q: '', minAge: '', outOfScope: false };
+    var _fl = React.useState(FLT0), flt = _fl[0], setFlt = _fl[1];
+    var _fd = React.useState(FLT0), fd = _fd[0], setFd = _fd[1];
+    var _x = React.useState({}), open = _x[0], setOpen = _x[1];
+    var _d = React.useState(null), dlg = _d[0], setDlg = _d[1];
+    var _dr = React.useState(''), reason = _dr[0], setReason = _dr[1];
+    var _dm = React.useState(''), method = _dm[0], setMethod = _dm[1];
+    var _de = React.useState(''), derr = _de[0], setDerr = _de[1];
+    var _u = React.useState('B'), user = _u[0], setUser = _u[1];
+    var _s33 = React.useState('TWO_STEP'), s33 = _s33[0], setS33 = _s33[1];
+    var _s34 = React.useState('PENDING_DECISION'), s34 = _s34[0], setS34 = _s34[1];
+    var _pv = React.useState(false), previewing = _pv[0], setPreviewing = _pv[1];
+    React.useEffect(function () { var t = setTimeout(function () { setView('normal'); }, 400); return function () { clearTimeout(t); }; }, []);
+    var canAct = user !== 'V', meName = PRC_CR_USERS[user];
+
+    function patch(id, p) { setRows(function (rs) { return rs.map(function (r) { return r.id === id ? Object.assign({}, r, p) : r; }); }); }
+    function begin(kind, row) { setDlg({ kind: kind, row: row }); setReason(''); setMethod(''); setDerr(''); }
+    // ปิดกล่อง + ล้างข้อความแดงของกล่อง (ปุ่มยกเลิก · Esc · คลิกพื้นหลัง ใช้ฟังก์ชันเดียวกัน)
+    function closeDlg() { setDlg(null); setDerr(''); setReason(''); setMethod(''); }
+    React.useEffect(function () {
+      if (!dlg) return undefined;
+      function onKey(e) { if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); closeDlg(); } }
+      document.addEventListener('keydown', onKey);
+      return function () { document.removeEventListener('keydown', onKey); };
+    }, [dlg]);
+    function recheck(r) {
+      patch(r.id, { lastChecked: prcCxNow(), stillFound: r.fixable ? 0 : 1, detectCount: r.detectCount + (r.fixable ? 0 : 1) });
+      onToast && onToast(r.fixable ? 'ตรวจซ้ำแล้ว — ไม่พบเหตุแล้ว (รายการยังค้าง รอออกใบหรือปิด)' : 'ตรวจซ้ำแล้ว — ยังพบเหตุเดิม');
+    }
+    function preview() {
+      setPreviewing(true);
+      setTimeout(function () {
+        var still = 0;
+        setRows(function (rs) { return rs.map(function (r) { if (!prcCrOpen(r)) return r; if (!r.fixable) still++; return Object.assign({}, r, { lastChecked: prcCxNow(), stillFound: r.fixable ? 0 : 1, detectCount: r.detectCount + (r.fixable ? 0 : 1) }); }); });
+        setPreviewing(false);
+        onToast && onToast('ตรวจล่วงหน้าเสร็จแล้ว — ยังพบเหตุ ' + still + ' รายการ · ไม่ได้ออกใบและไม่ได้ขยับยอดใด ๆ');
+      }, 700);
+    }
+    function confirm() {
+      var r = dlg.row, k = dlg.kind, now = prcCxNow();
+      var needReason = { close: 'กรุณาระบุเหตุผลที่ปิดรายการ', waive1: 'กรุณาระบุเหตุผลที่ปิดรายการ', waive2: 'กรุณาระบุเหตุผลที่ขอยกเว้น', reject: 'กรุณาระบุสาเหตุที่ไม่อนุมัติการยกเว้น' }[k];
+      if (needReason && !reason.trim()) { setDerr(needReason); return; }
+      if (k === 'close') patch(r.id, { status: 'RESOLVED', closedBy: meName, closedAt: now, closeReason: reason.trim() });
+      if (k === 'waive1') patch(r.id, { status: 'WAIVED', closedBy: meName, closedAt: now, closeReason: reason.trim() });
+      if (k === 'waive2') patch(r.id, { status: 'WAIVE_PENDING', waiveBy: user, waiveAt: now, waiveReason: reason.trim(), waiveReject: '', withdrawnBy: '' });
+      if (k === 'approve') patch(r.id, { status: 'WAIVED', closedBy: meName, closedAt: now, closeReason: r.waiveReason });
+      if (k === 'reject') patch(r.id, { status: 'OPEN', waiveReject: reason.trim() });
+      if (k === 'withdraw') patch(r.id, { status: 'OPEN', withdrawnBy: user });
+      if (k === 'issue') {
+        if (!r.fixable) {  // ระบบตรวจซ้ำก่อน — ยังพบเหตุ → ปฏิเสธ
+          patch(r.id, { lastChecked: now, detectCount: r.detectCount + 1 });
+          setDerr('ตารางงวดของสัญญา ' + r.contract + ' ยังพบ "' + PRC_CR_CAUSE[r.cause] + '" สำหรับเดือน ' + prcCxPeriod(r.period) + ' — ยังออกใบไม่ได้ กรุณาแจ้งสินเชื่อแก้ก่อนแล้วตรวจซ้ำ');
+          return;
+        }
+        var how = !r.cycleClosed ? 'REGULAR' : (s34 === 'PENDING_DECISION' ? method : s34);
+        if (!how) { setDerr('กรุณาเลือกวิธีออกใบก่อนยืนยัน'); return; }
+        var chosen = (r.cycleClosed && s34 === 'PENDING_DECISION') ? user : '';
+        if (how === 'CARRY') patch(r.id, { lastChecked: now, stillFound: 0, issueMode: 'CARRY', carryLocked: true, issueChosenBy: chosen, status: 'OPEN' });
+        else patch(r.id, { lastChecked: now, stillFound: 0, status: 'RESOLVED', closedBy: 'ระบบ', closedAt: now, issueMode: how, issueChosenBy: chosen, issuedBill: how === 'REGULAR' ? 'ใบเรียกเก็บเดือน ' + prcCxPeriod(r.period) + ' (ออกในรอบปกติ)' : 'ใบเพิ่ม ลำดับที่ 1 ของเดือน ' + prcCxPeriod(r.period) });
+      }
+      setDlg(null);
+      onToast && onToast({ close: 'ปิดรายการเป็นแก้แล้ว', waive1: 'ยกเว้นรายการแล้ว (ไม่ใช่การยกหนี้)', waive2: 'ส่งคำขอยกเว้นให้ผู้อนุมัติอีกคนแล้ว', approve: 'อนุมัติการยกเว้นแล้ว', reject: 'ไม่อนุมัติการยกเว้น รายการกลับเป็นค้าง', withdraw: 'ถอนคำขอยกเว้นแล้ว รายการกลับเป็นค้าง', issue: 'ออกใบเฉพาะสัญญาเรียบร้อยแล้ว' }[k]);
+    }
+
+    var openRows = rows.filter(prcCrOpen);
+    var oldest = openRows.slice().sort(function (a, b) { return a.period < b.period ? -1 : 1; })[0];
+    var list = rows.filter(function (r) {
+      var sOk = flt.status === 'ALL' || (flt.status === 'OPENALL' ? prcCrOpen(r) : r.status === flt.status);
+      return sOk && (!flt.cause || r.cause === flt.cause) && (!flt.period || r.period === flt.period.trim()) && (!flt.withheld || String(r.withheld) === flt.withheld) &&
+        (!flt.q || (r.memberCode + r.member + r.contract).indexOf(flt.q.trim()) >= 0) && (!flt.minAge || prcCxAge(r.period) >= Number(flt.minAge)) && (!flt.outOfScope || (r.outOfScope && prcCrOpen(r)));
+    });
+    var setF = function (k) { return function (e) { var v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; setFd(function (o) { var n = Object.assign({}, o); n[k] = v; return n; }); }; };
+    var state = view !== 'normal' ? view : (rows.length ? 'ok' : 'empty');
+
+    function actions(r) {
+      if (!canAct) return h('span', { className: 'muted' }, 'ดูอย่างเดียว');
+      if (!prcCrOpen(r)) return h('span', { className: 'muted', style: { fontSize: 12 } }, 'รายการนี้ปิดแล้ว (แก้กลับไม่ได้)');
+      var b = [], pend = r.status === 'WAIVE_PENDING', hold = s33 === 'PENDING_DECISION';
+      b.push(prcCxBtn('ตรวจซ้ำ', function () { recheck(r); }, { key: 'rc' }));
+      if (r.withheld) {
+        b.push(prcCxBtn('ออกใบเฉพาะสัญญา', function () { begin('issue', r); }, { key: 'is', primary: true, disabled: r.carryLocked, title: r.carryLocked ? 'รายการนี้เลือกยกไปรวมใบรอบถัดไปแล้ว' : undefined }));
+        if (!pend) b.push(prcCxBtn(s33 === 'TWO_STEP' ? 'ขอยกเว้น' : 'ยกเว้น', function () { begin(s33 === 'TWO_STEP' ? 'waive2' : 'waive1', r); }, { key: 'wv', disabled: hold, title: hold ? 'ค่าตั้งขั้นตอนยกเว้นยังไม่ได้ตัดสินใจ' : undefined }));
+      } else b.push(prcCxBtn('ปิดเป็นแก้แล้ว', function () { begin('close', r); }, { key: 'cl' }));
+      if (pend && user !== r.waiveBy) { b.push(prcCxBtn('อนุมัติยกเว้น', function () { begin('approve', r); }, { key: 'ap' })); b.push(prcCxBtn('ไม่อนุมัติ', function () { begin('reject', r); }, { key: 'rj' })); }
+      if (pend && user === r.waiveBy) b.push(prcCxBtn('ถอนคำขอยกเว้น', function () { begin('withdraw', r); }, { key: 'wd' }));
+      return h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 4 } }, b,
+        r.carryLocked ? h('div', { key: 'n1', className: 'muted', style: { fontSize: 11.5, width: '100%' } }, 'รายการนี้เลือกยกไปรวมใบรอบถัดไปแล้ว — ระบบจะออกบรรทัดให้ในรอบออกใบถัดไป ไม่ต้องสั่งออกใบอีก' + (pend ? ' (รออนุมัติยกเว้นอยู่ รอบถัดไปจะยังไม่ออกบรรทัดจนกว่ารายการกลับเป็นค้าง)' : '') + ' · ' + 'ยกเว้นได้ตามปกติ') : null,
+        pend && user === r.waiveBy ? h('div', { key: 'n2', className: 'muted', style: { fontSize: 11.5, width: '100%' } }, 'รออนุมัติจากผู้ตรวจอีกคน (ผู้ขออนุมัติรายการของตนเองไม่ได้)') : null,
+        r.withheld === 0 ? h('div', { key: 'n3', className: 'muted', style: { fontSize: 11.5, width: '100%' } }, 'ใบเดือนนี้ออกตามตารางสินเชื่อแล้ว — ไม่มีบรรทัดให้ออกใบเพิ่ม ถ้าตรวจแล้วถูกต้องให้ปิดเป็นแก้แล้วพร้อมเหตุผล') : null);
+    }
+    function detailRow(r) {
+      var kv = function (k, v) { return h('div', { style: { minWidth: 220, marginBottom: 6 } }, h('div', { className: 'muted', style: { fontSize: 11.5 } }, k), h('div', null, v || '—')); };
+      return h('tr', { key: r.id + 'x' }, h('td', { colSpan: 8, style: { background: 'var(--surface-muted, #FAFAFA)' } },
+        h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 18 } },
+          kv('ข้อมูลที่พบ', r.detail), kv('ตรวจพบครั้งที่', r.detectCount), kv('พบเมื่อ', prcCxDT(r.detectedAt)), kv('ตรวจล่าสุด', prcCxDT(r.lastChecked)),
+          kv('ตรวจพบใน', r.detectedIn === 'PREVIEW_MANUAL' ? 'สั่งตรวจล่วงหน้า' : 'รอบออกใบ'),
+          r.cause === 'MULTI_LINE_IN_MONTH' ? kv('วิธีจัดการหลายบรรทัดที่ใช้', r.mode === 'SUM_LINES' ? 'รวมยอดบรรทัด' : 'พักไว้ให้ตรวจ') : null,
+          kv('ผู้ปิด · เวลา', r.closedBy ? r.closedBy + ' · ' + prcCxDT(r.closedAt) : ''), kv('เหตุผลที่ปิด', r.closeReason), kv('ใบที่ออก', r.issuedBill),
+          r.waiveBy ? kv('คำขอยกเว้นล่าสุด', prcCrWho(r, r.waiveBy) + ' · ' + prcCxDT(r.waiveAt) + ' · เหตุผล: ' + r.waiveReason) : null,
+          r.waiveReject ? kv('สาเหตุที่ไม่อนุมัติการยกเว้นครั้งล่าสุด', r.waiveReject) : null,
+          r.withdrawnBy ? kv('ถอนคำขอโดย', prcCrWho(r, r.withdrawnBy)) : null,
+          r.issueMode === 'CARRY' ? kv('วิธีออกใบ', 'เลือกยกไปรวมใบรอบถัดไปแล้ว' + (r.issueChosenBy ? ' · ผู้เลือก ' + prcCrWho(r, r.issueChosenBy) : '')) : (r.issueMode === 'SUPPLEMENT' ? kv('วิธีออกใบ', 'ใบเพิ่มของเดือนเดิม' + (r.issueChosenBy ? ' · ผู้เลือก ' + prcCrWho(r, r.issueChosenBy) : '')) : null)),
+        r.refs.length ? h('table', { className: 'tbl', style: { fontSize: 12, marginTop: 8, maxWidth: 640 } },
+          h('thead', null, h('tr', null, h('th', null, 'รหัสตารางงวด'), h('th', null, 'จำนวนบรรทัดครบกำหนดในเดือน'), h('th', null, 'เป็นแผนปัจจุบันตอนตรวจ'))),
+          h('tbody', null, r.refs.map(function (x, i) { return h('tr', { key: i }, h('td', null, x.id), h('td', null, x.n), h('td', null, x.cur ? 'ใช่' : 'ไม่')); }))) : null,
+        r.refs.length ? h('div', { className: 'muted', style: { fontSize: 11.5, marginTop: 4 } }, 'รหัสตารางงวดคือรหัสแถวหัวตารางที่ระบบสินเชื่อสร้าง — ไม่ใช่เลขเวอร์ชัน ไม่บอกว่าชุดไหนใหม่กว่า') : null));
+    }
+    function queueTable() {
+      if (state !== 'ok') return prcCxStateBox(state, 'ยังไม่มีรายการตรวจใบเรียกเก็บ', function () { setView('normal'); });
+      if (!list.length) return h('div', { className: 'muted', style: { padding: 24, textAlign: 'center' } }, 'ไม่พบรายการตามตัวกรองที่เลือก');
+      return h('div', { className: 'table-wrap', style: { overflowX: 'auto' } }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
+        h('thead', null, h('tr', null, prcCxTh('', 30), prcCxTh('สมาชิก · สัญญา'), prcCxTh('เดือนของใบ', 110), prcCxTh('เหตุ'), prcCxTh('ไม่ออกบรรทัดของสัญญานี้ในใบ?', 150), prcCxTh('ยังพบเหตุ?', 110), prcCxTh('อายุค้าง', 70), prcCxTh('สถานะ', 130), prcCxTh('การกระทำ', 300))),
+        h('tbody', null, list.map(function (r) {
+          var st = prcCrStatus(r), isOpen = !!open[r.id];
+          return [h('tr', { key: r.id },
+            h('td', null, h('button', { className: 'btn sm', onClick: function () { var o = Object.assign({}, open); o[r.id] = !isOpen; setOpen(o); }, title: 'ดูรายละเอียด' }, isOpen ? '▾' : '▸')),
+            h('td', null, r.member, h('div', { className: 'muted mono', style: { fontSize: 11.5 } }, r.memberCode + ' · ' + r.contract), r.outOfScope && prcCrOpen(r) ? h('div', { className: 'muted', style: { fontSize: 11 } }, 'สัญญาพ้นขอบเขตตรวจแล้ว') : null),
+            h('td', null, prcCxPeriod(r.period)), h('td', null, PRC_CR_CAUSE[r.cause]),
+            h('td', null, r.withheld ? 'ใช่ (ไม่ออกบรรทัดสัญญานี้)' : 'ไม่ (ออกใบตามตารางสินเชื่อ — ให้ตรวจยอด)'),
+            h('td', null, r.stillFound ? 'ยังพบเหตุ' : 'ไม่พบเหตุแล้ว — รอออกใบ/ปิด'),
+            h('td', null, prcCrOpen(r) ? prcCxAge(r.period) + ' เดือน' : '—'), h('td', null, h('span', { className: st[1] }, st[0])), h('td', null, actions(r))),
+          isOpen ? detailRow(r) : null];
+        }))));
+    }
+    function reportTab() {
+      var sorted = openRows.slice().sort(function (a, b) { return prcCxAge(b.period) - prcCxAge(a.period); });
+      var moved = PRC_CR_MOVED, mcount = moved.length;
+      return h('div', null,
+        h(window.PrcDsStats, { items: [
+          { label: 'รายการค้างทั้งหมด', unit: 'รายการ', value: openRows.length, tone: openRows.length ? 'warn' : '' },
+          { label: 'รออนุมัติยกเว้น', unit: 'รายการ', value: openRows.filter(function (r) { return r.status === 'WAIVE_PENDING'; }).length },
+          { label: 'ไม่ออกบรรทัดในใบ', unit: 'รายการ', value: openRows.filter(function (r) { return r.withheld; }).length, tone: 'bad' },
+          { label: 'ออกใบตามตารางสินเชื่อ', unit: 'รายการ', value: openRows.filter(function (r) { return !r.withheld; }).length },
+          { label: 'สัญญาพ้นขอบเขตตรวจแล้ว', unit: 'รายการ', value: openRows.filter(function (r) { return r.outOfScope; }).length, tone: 'ok' }
+        ] }),
+        prcCxAlert('ไฟล์หักเงินต้นสังกัดสร้างจากใบที่ออกแล้วเท่านั้น — ตรวจรายการค้างข้างล่างก่อนส่งไฟล์ทุกครั้ง (รายการที่ไม่ออกบรรทัดจะไม่ถูกหักเงินในรอบนี้)'),
+        h('div', { className: 'table-wrap' }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
+          h('thead', null, h('tr', null, prcCxTh('สมาชิก · สัญญา'), prcCxTh('เดือนของใบ'), prcCxTh('เหตุ'), prcCxTh('ไม่ออกบรรทัด?'), prcCxTh('อายุค้าง', 80), prcCxTh('สถานะ', 140))),
+          h('tbody', null, sorted.length ? sorted.map(function (r) { var st = prcCrStatus(r); return h('tr', { key: r.id }, h('td', null, r.member + ' · ' + r.contract), h('td', null, prcCxPeriod(r.period)), h('td', null, PRC_CR_CAUSE[r.cause]), h('td', null, r.withheld ? 'ใช่' : 'ไม่'), h('td', null, prcCxAge(r.period) + ' เดือน'), h('td', null, h('span', { className: st[1] }, st[0]))); })
+            : h('tr', null, h('td', { colSpan: 6, className: 'muted', style: { textAlign: 'center', padding: 18 } }, 'ไม่มีรายการค้าง'))))),
+        prcCxSec('รายการพักที่ย้ายมาจากระบบเดิมและยังไม่มีผล', [
+          prcCxAlert('มีรายการพักที่ย้ายมาจากระบบเดิม ' + mcount + ' รายการของ ' + mcount + ' สัญญา ที่ยังไม่มีผล (ยังไม่อนุมัติ/ยังไม่บันทึกมีผล) — สัญญาเหล่านี้ยังถูกเรียกเก็บตามปกติในใบ กรุณาตรวจก่อนส่งไฟล์หักเงิน (เตือนเฉยๆ ไม่เปลี่ยนยอดใบ)'),
+          h('div', { key: 'tb', className: 'table-wrap' }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
+            h('thead', null, h('tr', null, prcCxTh('สัญญา'), prcCxTh('สมาชิก'), prcCxTh('ชนิดการพัก'), prcCxTh('งวดเริ่ม – สิ้นสุด'), prcCxTh('สถานะ', 100), prcCxTh('', 110))),
+            h('tbody', null, moved.map(function (m, i) { return h('tr', { key: i }, h('td', null, m.contract), h('td', null, m.member), h('td', null, m.kind), h('td', null, m.range), h('td', null, m.st), h('td', null, prcCxBtn('ดูรายการพัก', function () { onToast && onToast('ไปที่หน้ารายการพักของสัญญา ' + m.contract); }))); }))))
+        ], { marginTop: 12 }));
+    }
+    function dialog() {
+      if (!dlg) return null;
+      var r = dlg.row, k = dlg.kind, body = [], title = '', okLabel = 'ยืนยัน';
+      var txt = function (t, key) { return h('p', { key: key, style: { margin: '6px 0', lineHeight: 1.6 } }, t); };
+      var reasonBox = function (label) { return h('div', { key: 'rs' }, h('div', { className: 'muted', style: { fontSize: 12 } }, label + ' *'), h('textarea', { className: 'cfg-input', rows: 3, maxLength: 765, value: reason, onChange: function (e) { setReason(e.target.value); }, style: { width: '100%' } })); };
+      var head = txt(r.member + ' · สัญญา ' + r.contract + ' · ใบเดือน ' + prcCxPeriod(r.period) + ' · ' + PRC_CR_CAUSE[r.cause], 'h');
+      if (k === 'close') { title = 'ปิดเป็นแก้แล้ว'; body = [head, reasonBox('เหตุผลที่ปิดรายการ')]; }
+      if (k === 'waive1' || k === 'waive2') {
+        title = k === 'waive2' ? 'ขอยกเว้นการออกใบ' : 'ยกเว้นการออกใบ';
+        body = [head, txt('ยกเว้นการออกใบงวดนี้ — ไม่ใช่การยกหนี้ สมาชิกจะไม่ถูกเรียกเก็บงวดนี้ผ่านระบบนี้' + (k === 'waive2' ? ' · ส่งให้ผู้อนุมัติอีกคนตัดสิน' : ''), 't'), reasonBox(k === 'waive2' ? 'เหตุผลที่ขอยกเว้น' : 'เหตุผลที่ปิดรายการ')];
+      }
+      if (k === 'approve') { title = 'อนุมัติการยกเว้น'; body = [head, txt('ผู้ขอ ' + prcCrWho(r, r.waiveBy) + ' เมื่อ ' + prcCxDT(r.waiveAt) + ' · เหตุผล: ' + r.waiveReason, 'q'), txt('อนุมัติแล้วรายการนี้จะปิดเป็น "ยกเว้น" (ไม่ใช่การยกหนี้) และแก้กลับไม่ได้', 'w')]; }
+      if (k === 'reject') { title = 'ไม่อนุมัติการยกเว้น'; body = [head, reasonBox('สาเหตุที่ไม่อนุมัติการยกเว้น')]; }
+      if (k === 'withdraw') { title = 'ถอนคำขอยกเว้น'; body = [head, txt('ถอนคำขอยกเว้นรายการนี้ใช่หรือไม่ รายการจะกลับเป็น "ค้าง" และขอยกเว้นใหม่ได้ภายหลัง', 'w')]; }
+      if (k === 'issue') {
+        title = 'ออกใบเฉพาะสัญญา'; okLabel = 'ยืนยันออกใบ';
+        var fixed = r.cycleClosed && s34 !== 'PENDING_DECISION' ? s34 : method;
+        body = [head];
+        if (r.status === 'WAIVE_PENDING') body.push(txt('รายการนี้มีคำขอยกเว้นรออนุมัติ ผู้ขอ ' + prcCrWho(r, r.waiveBy) + ' เมื่อ ' + prcCxDT(r.waiveAt) + ' เหตุผล: ' + r.waiveReason, 'pw'));
+        if (!r.cycleClosed) body.push(txt('รอบออกใบของเดือนนี้ยังไม่ปิด — ระบบจะออกบรรทัดของสัญญานี้ในใบรอบปกติ' + (r.status === 'WAIVE_PENDING' ? ' และคำขอยกเว้นจะสิ้นผล' : ''), 'n0'));
+        else {
+          body.push(txt('รอบออกใบของเดือนนี้ปิดแล้ว — เลือกวิธีออกใบ' + (s34 === 'PENDING_DECISION' ? ' (ค่าตั้งยังไม่ตัดสินใจ ผู้ตรวจเลือกเองและระบบบันทึกชื่อผู้เลือก)' : ' ตามค่าตั้ง'), 'n1'));
+          body.push(h('div', { key: 'rd', style: { display: 'flex', flexDirection: 'column', gap: 6, margin: '6px 0' } },
+            [['SUPPLEMENT', 'ออกเป็นใบเพิ่มของเดือนเดิม'], ['CARRY', 'ยกไปรวมในใบเดือนถัดไป (เป็นบรรทัดแยก)']].map(function (o) {
+              return h('label', { key: o[0], style: { display: 'flex', gap: 8, fontSize: 13 } }, h('input', { type: 'radio', name: 'prc-cr-how', checked: fixed === o[0], disabled: s34 !== 'PENDING_DECISION', onChange: function () { setMethod(o[0]); } }), o[1]);
+            })));
+          if (r.status === 'WAIVE_PENDING' && fixed === 'SUPPLEMENT') body.push(txt('หากออกใบ คำขอจะสิ้นผล และสมาชิกจะถูกเรียกเก็บงวด ' + prcCxPeriod(r.period) + ' ในใบเพิ่มของเดือนเดิมทันที ยืนยันออกใบหรือไม่', 'g1'));
+          if (r.status === 'WAIVE_PENDING' && fixed === 'CARRY') body.push(txt('หากเลือกยกไป คำขอจะสิ้นผล และงวด ' + prcCxPeriod(r.period) + ' จะไม่ถูกเรียกเก็บในรอบนี้ แต่จะถูกเรียกเก็บรวมในใบรอบออกใบถัดไป ยืนยันเลือกยกไปหรือไม่', 'g2'));
+          if (fixed === 'CARRY') body.push(txt('เมื่อเลือกยกไปแล้วเปลี่ยนไม่ได้ และปุ่มออกใบของรายการนี้จะปิด (กันเรียกเก็บซ้ำ)', 'g3'));
+        }
+        body.push(txt('ระบบจะตรวจซ้ำก่อนออกใบ — ถ้ายังพบเหตุจะออกใบไม่ได้ · ยอดต้น/ดอกอ่านจากตารางสินเชื่อตอนออกใบ ไม่เพิ่มดอกเพราะออกช้า', 'rc'));
+      }
+      if (derr) body.push(h('div', { key: 'er', className: 'sr-error', style: { marginTop: 8 } }, prcCxIcon('info'), ' ', derr));
+      return prcCxModal(title, body, [prcCxBtn('ยกเลิก', function (e) { if (e && e.stopPropagation) e.stopPropagation(); closeDlg(); }, { key: 'c' }), prcCxBtn(okLabel, confirm, { key: 'ok', primary: true })], closeDlg);
+    }
+    var sel = function (k, opts) { return h('select', { className: 'l2-select', value: fd[k], onChange: setF(k) }, opts.map(function (o) { return h('option', { key: o[0], value: o[0] }, o[1]); })); };
+    return h('div', { className: 'prc-ds15', 'data-screen-label': 'คิวตรวจใบเรียกเก็บ' },
+      prcCxHead({
+        icon: 'receipt', title: 'คิวตรวจใบเรียกเก็บ',
+        subtitle: 'ประมวลผลและจัดเก็บ · รายเดือน — สัญญาที่ระบบไม่ออกบรรทัดในใบเรียกเก็บเพราะตารางงวดสินเชื่อมีปัญหา',
+        actions: [canAct ? prcCxBtn(previewing ? 'กำลังตรวจ…' : 'สั่งตรวจล่วงหน้า', preview, { key: 'pv', primary: true, disabled: previewing, icon: 'refresh' }) : null,
+          prcCxBtn('ส่งออก Excel', function () { onToast && onToast('ส่งออกรายการเป็น Excel (สาธิต — ยังไม่สร้างไฟล์จริง)'); }, { key: 'ex' })]
+      }),
+      openRows.length ? prcCxAlert('มีรายการตรวจใบเรียกเก็บค้าง ' + openRows.length + ' รายการ (เก่าสุด ' + prcCxPeriod(oldest.period) + ') — สมาชิกยังไม่ถูกเรียกเก็บงวดที่เกี่ยวข้อง กรุณาตรวจก่อนจ่ายเงินเฉลี่ยคืนและก่อนส่งไฟล์หักเงิน') : null,
+      s33 === 'PENDING_DECISION' ? prcCxAlert('ค่าตั้งขั้นตอนการยกเว้นยังไม่ได้ตัดสินใจ — ยังยกเว้นรายการไม่ได้ (ตรวจซ้ำ/ออกใบเฉพาะสัญญาได้) กรุณาให้ผู้ดูแลตั้งค่า', 'bad') : null,
+      h(window.PrcDsTabs, { value: tab, onChange: setTab, tabs: [['queue', 'คิวตรวจ', openRows.length], ['report', 'รายงานตรวจล่วงหน้า']] }),
+      tab === 'queue' ? h('div', null,
+        prcCxSec('ค้นหา', h('div', { className: 'icr-strip', style: { flexWrap: 'wrap' } },
+          prcCxFld('สถานะ', 230, sel('status', [['OPENALL', 'ค้าง (รวมที่รออนุมัติยกเว้น)'], ['OPEN', 'ค้างเฉพาะที่ยังไม่ขอยกเว้น'], ['WAIVE_PENDING', 'รออนุมัติยกเว้น'], ['RESOLVED', 'ออกใบแล้ว/แก้แล้ว'], ['WAIVED', 'ยกเว้น'], ['ALL', 'ทั้งหมด']])),
+          prcCxFld('เหตุ', 250, sel('cause', [['', 'ทั้งหมด']].concat(Object.keys(PRC_CR_CAUSE).map(function (c) { return [c, PRC_CR_CAUSE[c]]; })))),
+          prcCxFld('เดือนของใบ (พ.ศ./เดือน)', 150, h('input', { className: 'l2-input', value: fd.period, onChange: setF('period'), placeholder: 'เช่น 2569/09' })),
+          prcCxFld('ไม่ออกบรรทัด', 150, sel('withheld', [['', 'ทั้งหมด'], ['1', 'ใช่'], ['0', 'ไม่ใช่']])),
+          prcCxFld('สมาชิก/สัญญา', 190, h('input', { className: 'l2-input', value: fd.q, onChange: setF('q'), placeholder: 'รหัสสมาชิก ชื่อ หรือเลขสัญญา' })),
+          prcCxFld('อายุค้างตั้งแต่ (เดือน)', 150, h('input', { className: 'l2-input', type: 'number', min: 0, value: fd.minAge, onChange: setF('minAge') })),
+          h('label', { style: { alignSelf: 'flex-end', fontSize: 13, display: 'flex', gap: 6 } }, h('input', { type: 'checkbox', checked: fd.outOfScope, onChange: setF('outOfScope') }), 'เฉพาะสัญญาพ้นขอบเขตตรวจแล้ว'),
+          h(window.PrcDsSearchBtns, { onSearch: function () { setFlt(fd); setOpen({}); }, onReset: function () { setFd(FLT0); setFlt(FLT0); setOpen({}); } })), { marginBottom: 12 }),
+        prcCxSec('รายการตรวจ', queueTable())) : prcCxSec('รายงานตรวจล่วงหน้า', reportTab()),
+      dialog());
+  };
+})();
+
+// ───── setting-registry-113.js ─────
+// ════════════════════════════════════════════════════════════════════
+//  ระบบประมวลผลและจัดเก็บ › ค่าคงที่ › ทะเบียนค่าตั้ง   (SCR-113 · REQ-284 · GN-PRC-50)  [ข้อเสนอทีม — หน้าใหม่ที่ต้นแบบ SRC-034 ไม่มี]
+//  แหล่ง: SCR ส่วนที่ 1 §6 · §6.1 · §6.3 · §6.4 (v0.19.17) · SA รอบ 8 §6.3.0 (ทะเบียน 41 แถว / 46 รายการ) · BR-PRC-087/104/131/132/138
+//  จำนวน 46 รายการ = [ข้อสมมติ ทีมตัดสินตามคำสั่งผู้ใช้ 2026-11-16] · ชื่อไทยบนจอ/ชื่อค่า = [ข้อเสนอ ux] · ค่าเริ่มต้นตามป้ายแถว (ผู้ใช้ชี้ขาด/ผู้ใช้ตอบ/ทีมเสนอ) ไม่ใช่ยืนยันจากสหกรณ์
+//  2026-12-21 ปรับให้เหลือ 15 แถว / 5 กลุ่ม (21 ธ.ค. ผู้ใช้สั่งถอด: ตัวคูณรายเดือน · ลำดับชำระหนี้เมื่อลาออก · ผู้อนุมัติหักเงินฝาก = ทำเป็น logic · โครงการที่ไม่นำดอกเบี้ย = ย้ายไประบบสินเชื่อ) ตามเอกสารแจ้งทีมออกแบบ ทะเบียนค่าตั้ง (แถวที่ติด off = เอาออกจากหน้า)
+//  ต้นแบบ: ค่าที่แก้อยู่ในหน่วยความจำของหน้าเว็บ หายเมื่อรีเฟรช (ไม่ persist)
+//  ตัวแปรที่หน้านี้เขียน (ให้หน้าอื่นอ่าน):
+//    window.PRC_DAY_BASIS            'FIXED_365' | 'ACTUAL'
+//    window.PRC_WITHDRAW_SETTINGS    { capPct, maxPerYear }   (รูปแบบที่ 391-PMB_USER.jsx อ่าน · ล้างค่า = '' → หน้าถอนหุ้นบล็อก)
+//    window.PRC_SETTINGS             { รหัสค่าตั้ง: ค่าที่มีผล ณ วันนี้ } (ค่าอื่นทั้งหมด)
+//  ไม่แตะไฟล์อื่น · Lead ต่อท้ายไฟล์ระบบและลงทะเบียนเส้นทาง/เมนูเอง
+// ════════════════════════════════════════════════════════════════════
+(function () {
+  function h() { return React.createElement.apply(React, arguments); } //
+  var G = '#237450', SOFT = '#eafef2', LINE = '#f0f0f0', SEED = '2000-01-01';
+  var MON = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  var DIM = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  var S_USER = 'ผู้ใช้ชี้ขาด — ยังไม่ใช่ยืนยันจากสหกรณ์', S_ANS = 'ผู้ใช้ตอบ — ยังไม่ใช่ยืนยันจากสหกรณ์', S_TEAM = 'ทีมเสนอ — รอสหกรณ์ยืนยัน';
+  var GRP = ['(ย้ายไประบบผู้ดูแล — ไม่แสดง)', 'ปันผลและเฉลี่ยคืน', 'หุ้นและการสมัครสมาชิก', 'ชำระพิเศษและการหักชำระหนี้', 'การพักเรียกเก็บและผ่อนผัน', 'ใบเรียกเก็บ'];
+  var NOCHG = 'ต้องมีค่าเสมอ — ล้างไม่ได้ แก้เป็นค่าใหม่ได้', PEND = 'ยังไม่ตัดสิน — ระบบใช้วิธีชั่วคราว ไม่บล็อกงานหลัก';
+  var YN = [['Y', 'นับเป็นโควตา'], ['N', 'ไม่นับเป็นโควตา']];
+  var FM = [['NONE', 'ไม่จ่าย'], ['NORMAL', 'จ่ายตามปกติ'], ['IF_SHARES_REMAIN', 'จ่ายเมื่อยังมีหุ้นเหลือ']];
+  // ทางเลือกการปัดเศษ (17.12 ทะเบียนค่าตั้ง · 2026-12-18)
+  var RND = [['CEIL_QUARTER', 'ปัดขึ้นเต็มสลึง'], ['FLOOR_QUARTER', 'ปัดลงเต็มสลึง'], ['HALF_RULE', 'ปัดตามเกณฑ์ 5/4 (เศษ 0–4 ปัดลง · 5–9 ปัดขึ้น ที่ทศนิยม 2 ตำแหน่ง)'], ['NONE', 'ไม่ปัด']];
+  var MTYPES = [['N', 'สมาชิกสามัญ'], ['E', 'สมาชิกสมทบ สมทบพนักงาน'], ['R', 'สมาชิกสมทบ สมทบเครือญาติ']];  // สำรอง เมื่อไม่มีรายการจากค่าคงที่ระบบสมาชิก
+  // ประเภทสมาชิกดึงจาก ค่าคงที่ระบบสมาชิก › ประเภทสมาชิก (window.pcMemberTypes ใน 452) → [รหัส, ชื่อ, เปิดใช้งาน] (ผู้ใช้ 22 ธ.ค. 2569)
+  var mtypes = function () { var l = window.pcMemberTypes ? window.pcMemberTypes() : null; return l && l.length ? l.map(function (t) { return [t.code, t.name, t.enabled]; }) : MTYPES.map(function (t) { return [t[0], t[1], true]; }); };
+  var S_DOC = 'ตามเอกสาร 17.12 ทะเบียนค่าตั้ง — ยังไม่ใช่ยืนยันจากสหกรณ์';
+
+  // ── นิยามค่าตั้ง (เรียงตามกลุ่ม แล้วตามเลขแถวของ SA) · kind: list|int|pct|money|daymonth|set|bytype|scopecount · off = เอาออกจากหน้า (ยังเก็บนิยามไว้ให้โค้ดเดิมอ่าน) ──
+  function D(id, code, grp, name, kind, o) { return Object.assign({ id: id, code: code, grp: grp, name: name, kind: kind, type: 'ก', blank: NOCHG }, o); }
+  var DEFS = [
+    D('3', 'DAY_BASIS', 0, 'ฐานวันที่ใช้คิดดอกเบี้ยต่อปี', 'list', { opts: [['FIXED_365', '365 วันทุกปี'], ['ACTUAL', 'ตามปฏิทินจริง (365 หรือ 366 วัน)']], def: 'FIXED_365', src: S_ANS, help: 'ใช้กับดอกเบี้ยรายวันของใบเรียกเก็บและการชำระพิเศษ · แบบตามปฏิทินจริงต้องให้ระบบสินเชื่อรองรับด้วย' , off: 'ย้ายไประบบผู้ดูแล' }),
+    D('18.3', 'FISCAL_YEAR_START', 0, 'วันเริ่มปีบัญชี', 'daymonth', { def: { m: 1, d: 1 }, src: S_ANS, help: 'ตั้งคู่กับวันสิ้นปีบัญชี (บันทึกพร้อมกัน วันที่มีผลวันเดียว)' , off: 'ย้ายไประบบผู้ดูแล' }),
+    D('18.4', 'FISCAL_YEAR_END', 0, 'วันสิ้นปีบัญชี', 'daymonth', { def: { m: 12, d: 31 }, src: S_ANS, help: 'ต้องเป็นวันก่อนวันเริ่มปีบัญชีถัดไป' , off: 'ย้ายไประบบผู้ดูแล' }),
+    D('27', 'EXCESS_INTEREST_RATE_MODE', 0, 'อัตราดอกเบี้ยของส่วนเกินเมื่ออัตราเปลี่ยนกลางช่วง', 'list', { opts: [['RATE_AT_PAY_DATE', 'อัตราเดียว ณ วันจ่าย'], ['RATE_AT_THROUGH_DATE', 'อัตราเดียว ณ วันคิดดอกถึง'], ['SPLIT_BY_EFFECTIVE_DATE', 'แยกช่วงตามวันที่อัตรามีผล']], pend: true, src: S_TEAM, blank: PEND , off: 'ย้ายไประบบผู้ดูแล' }),
+    D('4', 'DIVIDEND_BASE_MODE', 1, 'ฐานหุ้นที่ใช้คิดปันผล', 'list', { opts: [['H2', 'หุ้นยกมา + ที่ได้รับในปี']], def: 'H2', src: S_DOC, help: 'ใช้แบบเดียว: หุ้นยกมา + ที่ได้รับในปี' }),
+    D('5', 'DIVIDEND_PERIOD_ATTRIBUTION', 1, 'การนับหุ้นเข้าปีปันผล', 'list', { opts: [['BY_PERIOD', 'นับตามงวดที่หัก'], ['BY_RECEIPT_DATE', 'นับตามวันที่รับเงิน']], def: 'BY_PERIOD', src: S_USER }),
+    D('6', 'FORMER_MEMBER_DIVIDEND_MODE', 1, 'ปันผลของอดีตสมาชิก', 'list', { opts: FM, def: 'NONE', src: S_USER }),
+    D('7', 'FORMER_MEMBER_REBATE_MODE', 1, 'เฉลี่ยคืนของอดีตสมาชิก', 'list', { opts: FM, def: 'NONE', src: S_USER }),
+    D('8', 'DIVIDEND_SUSPEND_DEFAULT_COUNT', 1, 'จำนวนครั้งที่ผิดนัดส่งหุ้นแล้วงดปันผล', 'int', { type: 'ข', clear: true, unit: ' ครั้ง', blank: 'ไม่ใช้เกณฑ์งดปันผลจากการผิดนัดส่งหุ้น (ไม่เตือน)', src: S_TEAM , off: 'เอาออกตาม 17.12' }),
+    D('9', 'DIVIDEND_MONTH_MULTIPLIER', 1, 'ตัวคูณรายเดือนของการคำนวณปันผล', 'set', { off: 'ทำเป็น logic ตามผู้ใช้ 21 ธ.ค.', setText: 'ยอดยกมา 12/12 · เดือนที่ n = (12 − n)/12 (ม.ค. 11/12 ถึง ธ.ค. 0/12) — 13 ช่อง', src: S_USER, help: 'ต้องแก้เป็นชุดครบ 13 ช่อง' }),
+    D('11', 'DIVIDEND_ROUND_CARRY_IN', 1, 'การปัดเศษปันผลของหุ้นยกมา', 'list', { opts: RND, def: 'FLOOR_QUARTER', src: S_USER }),
+    D('12', 'DIVIDEND_ROUND_MONTHLY', 1, 'การปัดเศษปันผลรายเดือน', 'list', { opts: RND, def: 'HALF_RULE', src: S_USER }),
+    D('13', 'DIVIDEND_ROUND_TOTAL', 1, 'การปัดเศษปันผลของยอดรวม', 'list', { opts: RND, def: 'FLOOR_QUARTER', src: S_USER }),
+    D('14', 'DIVIDEND_PAYOUT_SOURCE', 1, 'การปัดเศษยอดปันผลที่โอนจริง', 'list', { type: 'ข', clear: true, opts: RND, src: 'ยังไม่มีค่า', blank: 'ยังไม่ตั้ง' }),
+    D('19', 'REBATE_EXCLUDED_PROJECT_LIST', 1, 'โครงการที่ไม่นำดอกเบี้ยเงินกู้มาคิดเฉลี่ยคืน', 'set', { off: 'ย้ายไประบบสินเชื่อ (ผู้ใช้สั่ง 21 ธ.ค.)', type: 'ข', setText: '', blank: 'ไม่ตัดโครงการใดออก (ผู้ดูแลตั้งตอนติดตั้ง)', help: 'เป็นรายการหลายแถว ต้องแก้เป็นชุด' }),
+    D('25', 'HOLD_SHARE_MONTH_REBATE_TREATMENT', 1, 'เดือนที่หยุดเก็บค่าหุ้นโดยได้รับอนุมัติ — ผลต่อฐานเฉลี่ยคืน', 'list', { opts: [['NOT_COUNTED_AS_MISSED', 'ไม่ถือเป็นเดือนขาดส่ง'], ['TREAT_AS_MISSED', 'ถือเป็นเดือนที่ไม่ส่งหุ้น']], pend: true, src: S_TEAM, blank: 'ยืนยันผลเฉลี่ยคืนไม่ได้ ถ้าปีนั้นมีรายที่เข้าเงื่อนไข' , off: 'เอาออกตาม 17.12' }),
+    D('26', 'ARREARS_INTEREST_REBATE_YEAR_BASIS', 1, 'ดอกเบี้ยค้างที่เก็บข้ามปี — นับเข้าฐานเฉลี่ยคืนของปีใด', 'list', { opts: [['PAID_YEAR', 'ปีที่ชำระ'], ['ACCRUED_PERIOD_YEAR', 'ปีของงวดที่ดอกเบี้ยเกิด']], def: 'PAID_YEAR', src: S_DOC, off: 'เอาออกตามเอกสารแจ้งทีมออกแบบ ทะเบียนค่าตั้ง 19 แถว' }),
+    D('30', 'RESTRUCTURE_DEFAULT_SCOPE', 1, 'ขอบเขตงวดที่นับเป็นผิดนัด (เหตุงดเฉลี่ยคืนหลังปรับโครงสร้างหนี้)', 'list', { opts: [['WHOLE_YEAR', 'ทุกงวดของสัญญาในปีนั้น'], ['FROM_RESTRUCTURE_DATE', 'เฉพาะงวดตั้งแต่วันปรับโครงสร้าง']], def: 'FROM_RESTRUCTURE_DATE', src: S_ANS , off: 'เอาออกตาม 17.12' }),
+    D('35', 'RESTRUCTURE_CANCELLED_3A_MODE', 1, 'ผลของการยกเลิกการปรับโครงสร้างหนี้ต่อเหตุงดเฉลี่ยคืน', 'list', { opts: [['MANUAL_REVIEW', 'ตรวจด้วยมือ ไม่ตัดอัตโนมัติ'], ['COUNTS_AS_3A', 'ผิดนัดช่วงที่ยังเป็นสัญญาปรับโครงสร้างยังเป็นเหตุงด'], ['NOT_3A', 'สัญญากลับเป็นปกติ ไม่เป็นเหตุงด']], pend: true, src: S_TEAM, blank: PEND , off: 'เอาออกตาม 17.12' }),
+    D('36', 'PROJECT_DEPOSIT_DEFAULT_COUNTER_MODE', 1, 'ตัวนับผิดนัดของเงินฝากโครงการ', 'list', { opts: [['SEPARATE', 'นับแยกเป็นประเภทเงินฝากโครงการ'], ['MERGE_WITH_SHARE', 'รวมกับตัวนับผิดนัดหุ้น'], ['MERGE_WITH_LOAN', 'รวมกับตัวนับผิดนัดเงินกู้']], pend: true, src: S_TEAM, blank: PEND , off: 'ย้ายไประบบเงินฝาก' }),
+    D('18.1', 'INITIAL_DEPOSIT', 2, 'เงินฝากแรกเข้า (แยกตามประเภทสมาชิก)', 'bytype', { colLabel: 'เงินฝากแรกเข้า', type: 'ข', clear: true, num: 'money', unit: ' บาท', src: 'ยังไม่มีค่า', blank: 'ยังไม่ตั้ง', help: 'ตั้งค่าแยกรายประเภทสมาชิก · ประเภทที่ยังว่าง = ยังไม่ได้ตั้ง' }),
+    D('18.2', 'MIN_INSTALLMENTS_BEFORE_STOP', 2, 'จำนวนงวดก่อนหยุดส่งค่าหุ้น (แยกตามประเภทสมาชิก)', 'bytype', { num: 'int', def: { N: 180 }, unit: ' งวด', src: 'สมาชิกปกติ = ค่าเดิม · ประเภทอื่นรอสหกรณ์ให้ค่า', help: 'ตั้งค่าแยกรายประเภทสมาชิก · ประเภทที่ยังว่าง = ยังไม่ได้ตั้ง', off: 'เอาออกตามเอกสารแจ้งทีมออกแบบ ทะเบียนค่าตั้ง 19 แถว' }),
+    D('37', 'SHARE_WITHDRAW_CAP_PCT', 2, 'เพดานถอนหุ้นกึ่งหนึ่ง (เปอร์เซ็นต์ของหุ้นที่ถอนได้)', 'pct', { type: 'ค', clear: true, unit: '%', src: S_ANS + ' · ยังไม่มีค่าที่ยืนยัน', blank: 'ยังไม่ตั้ง — บันทึกการถอนหุ้นกึ่งหนึ่งไม่ได้', help: 'ใช้ที่หน้าถอนหุ้นบางส่วน · ระบบอ่านค่าที่มีผล ณ วันที่ถอน (ไม่ใช่วันที่กดบันทึก)' , off: 'เอาออกชั่วคราว — ต้องคุยพี่ตาลก่อนตัดจาก TOR' }),
+    D('38', 'SHARE_WITHDRAW_MAX_PER_YEAR', 2, 'จำนวนครั้งที่ถอนหุ้นได้ต่อปี', 'int', { type: 'ค', clear: true, unit: ' ครั้ง', src: 'รอสหกรณ์ให้ค่า', blank: 'ยังไม่ได้ตั้งจำนวนครั้งที่ถอนหุ้นได้ต่อปี — ตอนนี้บันทึกการถอนหุ้นกึ่งหนึ่งไม่ได้เลยจนกว่าจะตั้งค่า', help: 'ใช้ที่หน้าถอนหุ้นบางส่วน · ว่างจนกว่าสหกรณ์จะให้ค่า' , off: 'เอาออกชั่วคราว — ต้องคุยพี่ตาลก่อนตัดจาก TOR' }),
+    D('40', 'REAPPLY_AFTER_RESIGN_YEARS', 2, 'สมัครใหม่หลังลาออก — จำนวนปี', 'int', { type: 'ข', clear: true, unit: ' ปี', src: 'ยังไม่มีค่า', blank: 'ยังไม่ตั้ง — ระบบจะไม่ตรวจระยะเวลาสมัครใหม่หลังลาออก เจ้าหน้าที่ต้องตรวจเอง' }),
+    // 41 รวมเข้ากับ 40 แล้ว (17.12)
+    D('42', 'MEMBER_CARD_FEE', 2, 'ค่าบัตรสมาชิกใหม่', 'money', { type: 'ข', clear: true, unit: ' บาท', src: 'รอสหกรณ์ให้ค่า', blank: 'ยังไม่ตั้ง — ระบบจะไม่สร้างรายการค่าบัตรให้ เจ้าหน้าที่ต้องเพิ่มเอง (ตั้ง 0.00 = ไม่เก็บค่าบัตร ไม่เตือน)', off: 'เอาออกตามเอกสารแจ้งทีมออกแบบ ทะเบียนค่าตั้ง 19 แถว' }),
+    D('1', 'SPECIAL_PAY_ALLOC_MODE', 3, 'การนำยอดชำระพิเศษไปตัดหนี้', 'list', { opts: [['PRINCIPAL_ONLY', 'ตัดเงินต้นอย่างเดียว'], ['G01_ORDER', 'ตัดตามลำดับมาตรฐานของระบบ']], def: 'PRINCIPAL_ONLY', src: S_USER , off: 'เอาออกตาม 17.12 — ใช้ logic เดิม คิดตามวันที่ชำระ' }),
+    D('2', 'ADJUST_BILLED_INTEREST', 3, 'การปรับดอกเบี้ยของใบเรียกเก็บที่ออกไปแล้ว', 'list', { opts: [['ADJUST_PENDING_APPROVAL', 'ปรับได้ แต่ต้องรออนุมัติ'], ['NO_ADJUST', 'ไม่ปรับ']], def: 'ADJUST_PENDING_APPROVAL', src: S_USER , off: 'เอาออกตาม 17.12' }),
+    D('15', 'DEBT_SETTLEMENT_ORDER', 3, 'ลำดับการชำระหนี้เมื่อลาออก', 'set', { off: 'ทำเป็น logic ตามผู้ใช้ 21 ธ.ค.', setText: 'โอนหุ้น → หักเงินฝาก → โอนผู้ค้ำ', src: 'โน้ตผู้ใช้ 17 ธ.ค. 2569 — ยังไม่ใช่ยืนยันจากสหกรณ์', help: 'ต้องแก้เป็นชุดเรียงลำดับ' }),
+    D('43', 'DEBT_PAYMENT_ROUNDING', 3, 'การปัดเศษชำระหนี้', 'list', { opts: RND, pend: true, src: 'แถวใหม่ตาม 17.12 — รอสหกรณ์เลือกค่า', blank: PEND, off: 'เอาออกตามเอกสารแจ้งทีมออกแบบ ทะเบียนค่าตั้ง 19 แถว' }),
+    D('16', 'AUTO_FORM_ROUTE', 2, 'ใบคำขอเปลี่ยนแปลงงวดชำระค่าหุ้นที่ระบบสร้างให้เอง — บันทึกเองหรือรออนุมัติ', 'list', { type: 'ค', clear: true, opts: [['AUTO_POST', 'บันทึกอัตโนมัติ'], ['MANUAL_APPROVE', 'รอเจ้าหน้าที่อนุมัติ']], src: 'ยังไม่มีค่า · ย้ายจากกลุ่มชำระพิเศษ (17.12)', blank: 'ยังไม่ตั้ง — ระบบไม่สร้างใบอัตโนมัติ และแจ้งผู้ดูแล' }),
+    D('17', 'AUTO_FORM_COUNTS_QUOTA', 2, 'เหมือนกัน — นับเป็นโควตาหรือไม่', 'list', { type: 'ค', clear: true, opts: YN, src: 'ยังไม่มีค่า · ย้ายตามข้อ 16 (17.12)', blank: 'ยังไม่ตั้ง — ระบบไม่สร้างใบอัตโนมัติ และแจ้งผู้ดูแล' }),
+    D('21', 'DEPOSIT_DEDUCTION_APPROVER_BINDING', 3, 'ผู้อนุมัติการหักเงินฝากชำระหนี้', 'set', { off: 'ทำเป็น logic ตามผู้ใช้ 21 ธ.ค.', type: 'ค', setText: 'แผนกเงินฝาก', src: 'โน้ตผู้ใช้ 17 ธ.ค. 2569 · ผู้ใช้ 20 ธ.ค. 2569 — ยังไม่ใช่ยืนยันจากสหกรณ์', blank: 'รายการหักเงินฝากจะค้างรออนุมัติจนกว่าจะตั้งผู้อนุมัติ · ห้ามปิดผู้อนุมัติรายสุดท้าย', help: 'ผู้ทำรายการกับผู้อนุมัติต้องเป็นคนละคน · ต้องแก้เป็นชุด' }),
+    D('44', 'DEPOSIT_CONSENT_FLAG', 3, 'ความยินยอมให้หักเงินฝาก', 'set', { setText: '', blank: 'ยังไม่ตั้ง — ไม่ทราบความยินยอม', link: 'deposit-consent-flag', src: 'ยังไม่มีค่า', help: 'ไม่มีแถว = ไม่ทราบความยินยอม · กด “ตั้งค่า” เพื่อจัดการรายประเภทสัญญา' }),
+    D('20', 'HOLD_INTEREST_RULE_BY_PAUSE_KIND', 4, 'ดอกเบี้ยระหว่างการพักเรียกเก็บ', 'rowopt', { type: 'ข', clear: true, rows: [['PRINCIPAL', 'พักต้น'], ['BOTH', 'พักทั้งต้นและดอก']], opts: [['NORMAL', 'เก็บตามปกติ'], ['ACCRUE', 'ตั้งเป็นดอกเบี้ยค้าง']], src: 'ยังไม่มีค่า', blank: 'ยังไม่ตั้ง', help: 'เลือกวิธีคิดดอกเบี้ยของแต่ละชนิดการพัก (มี 2 ชนิด)' }),
+    D('22.1', 'FORBEARANCE_MAX_MONTHS', 4, 'ผ่อนผัน — จำนวนเดือนสะสมสูงสุด (ตามประกาศ/โครงการ)', 'set', { setText: 'กำหนดรายโครงการ: ชื่อโครงการ + จำนวนเดือนสะสมสูงสุด', src: S_DOC, help: 'เพิ่มฟิลด์ “ชื่อโครงการ” ให้เมนูผ่อนผันเลือกใช้ · ต้องแก้เป็นชุดรายโครงการ', off: 'เอาออกตามเอกสารแจ้งทีมออกแบบ ทะเบียนค่าตั้ง 19 แถว' }),
+    D('22.2', 'FORBEARANCE_MAX_TIMES', 4, 'ผ่อนผัน — จำนวนครั้งสูงสุด', 'scopecount', { unit: ' ครั้ง', scopes: [['YEAR', 'ภายในปี'], ['CONTRACT', 'ตลอดอายุสัญญา']], pend: true, src: S_DOC + ' · รอสหกรณ์ให้จำนวน', blank: PEND, help: 'เลือกขอบเขตการนับ (ภายในปี / ตลอดอายุสัญญา) และจำนวนครั้ง', off: 'เอาออกตามเอกสารแจ้งทีมออกแบบ ทะเบียนค่าตั้ง 19 แถว' }),
+    D('22.3', 'FORBEARANCE_ENFORCE_LEVEL', 4, 'ผ่อนผัน — เมื่อเกินเพดาน', 'list', { opts: [['WARN_ON_FORM', 'เตือนที่หน้าใบคำขอผ่อนผัน']], def: 'WARN_ON_FORM', src: S_DOC, help: 'ระบบนี้เตือนเท่านั้น บันทึกต่อได้', off: 'เอาออกตามเอกสารแจ้งทีมออกแบบ ทะเบียนค่าตั้ง 19 แถว' }),
+    D('23', 'STRETCH_TERM_PRINCIPAL_DESTINATION', 4, 'ยืดงวดควบคู่การพัก — ต้นที่พักไปชำระอย่างไร', 'list', { opts: [['SHIFT_MATURITY', 'เลื่อนวันครบกำหนดตามจำนวนเดือนที่พัก'], ['REDISTRIBUTE_INSTALLMENT', 'คงวันครบกำหนดเดิม เกลี่ยเพิ่มในยอดงวด'], ['BALLOON_AT_ORIGINAL_MATURITY', 'คงวันครบกำหนดเดิม เก็บเป็นก้อนท้าย'], ['OTHER_MANUAL', 'ผู้บันทึกกำหนดเอง']], pend: true, src: S_TEAM, blank: PEND , off: 'เอาออกตาม 17.12' }),
+    D('24', 'STRETCH_TERM_ITEM_TYPE_MODE', 4, 'ประเภทรายการของการยืดงวดตอนผ่อนผัน', 'list', { opts: [['BY_PROJECT', 'ตามโครงการ'], ['RECORDER_CHOOSES', 'ผู้บันทึกเลือกเอง'], ['FORCE_FORBEARANCE', 'ถือเป็นผ่อนผันเสมอ'], ['FORCE_RESTRUCTURE', 'ถือเป็นปรับโครงสร้างหนี้เสมอ']], def: 'BY_PROJECT', src: S_DOC, off: 'เอาออกตามเอกสารแจ้งทีมออกแบบ ทะเบียนค่าตั้ง 19 แถว' }),
+    D('28', 'ARREARS_PLAN_ENFORCE_LEVEL', 4, 'การบังคับกรอกแผนเก็บดอกค้างเดิม', 'list', { opts: [['BLOCK_APPROVAL', 'อนุมัติไม่ได้จนกว่าจะกรอกแผน'], ['WARN', 'เตือนแต่อนุมัติได้']], pend: true, src: S_TEAM, blank: PEND , off: 'เอาออกตาม 17.12' }),
+    D('29', 'NEW_ARREARS_NO_PLAN_RULE', 4, 'ดอกค้างใหม่เมื่อไม่กรอกแผนเก็บ', 'list', { opts: [['LUMP_FIRST_BILL_AFTER_PAUSE', 'เก็บทั้งก้อนในใบแรกหลังพ้นช่วงพัก'], ['REQUIRE_PLAN', 'ต้องกรอกแผนก่อนอนุมัติ']], pend: true, src: S_TEAM, blank: PEND, off: 'เอาออกตามเอกสารแจ้งทีมออกแบบ ทะเบียนค่าตั้ง 19 แถว' }),
+    D('32', 'PAUSE_APPROVAL_SCOPE', 4, 'รายการพักที่ต้องผ่านขั้นอนุมัติ', 'list', { opts: [['ARREARS_GROUP_ONLY', 'เฉพาะกลุ่มที่เกี่ยวกับดอกค้าง'], ['ALL_PAUSE_ITEMS', 'ทุกรายการพัก']], pend: true, src: S_TEAM, blank: PEND , off: 'เอาออกตาม 17.12' }),
+    D('31', 'MULTI_LINE_IN_MONTH_MODE', 5, 'สัญญามีหลายบรรทัดครบกำหนดในเดือนเดียว', 'list', { opts: [['HOLD_FOR_REVIEW', 'ไม่เดา — ไม่ออกบรรทัดนั้น เข้าคิวให้ตรวจ'], ['SUM_LINES', 'รวมยอดทุกบรรทัด แล้วให้ตรวจก่อนออกใบ']], pend: true, src: S_TEAM, blank: PEND , off: 'เอาออกตาม 17.12 — ไม่เกิดขึ้นจริง' }),
+    D('33', 'BILLING_CHECK_WAIVE_APPROVAL_MODE', 5, 'การยกเว้นรายการในคิวตรวจใบเรียกเก็บ', 'list', { opts: [['ONE_STEP', 'ผู้ตรวจปิดรายการเองได้ (ขั้นเดียว)'], ['TWO_STEP', 'ต้องมีผู้อนุมัติอีกคน (สองขั้น)']], pend: true, src: S_TEAM, blank: PEND, off: 'เอาออกตามเอกสารแจ้งทีมออกแบบ ทะเบียนค่าตั้ง 19 แถว' }),
+    D('34', 'LATE_ISSUED_BILL_MODE', 5, 'ใบเรียกเก็บที่ออกซ้ำหลังปิดรอบของเดือนนั้นแล้ว', 'list', { opts: [['SUPPLEMENT_SAME_MONTH', 'ออกเป็นใบเพิ่มของเดือนเดิม'], ['CARRY_TO_NEXT_BILL', 'ยกไปรวมใบเดือนถัดไปเป็นบรรทัดแยก']], pend: true, src: S_TEAM, blank: PEND , flow: true, help: 'กด “ดู flow” เพื่อดูลำดับงานของแต่ละทางเลือก', off: 'เอาออกตามเอกสารแจ้งทีมออกแบบ ทะเบียนค่าตั้ง 19 แถว' }),
+    D('39', 'BILLING_PROCESS_MODE', 5, 'รูปแบบประมวลผลเรียกเก็บ', 'list', { type: 'ค', clear: true, opts: [['ADVANCE_CUTOFF', 'ตัดยอดล่วงหน้า'], ['NO_ADVANCE_CUTOFF', 'ไม่ตัดยอดล่วงหน้า']], def: 'ADVANCE_CUTOFF', src: S_ANS, blank: 'ยังไม่ตั้ง — สั่งประมวลผลเรียกเก็บไม่ได้', help: 'ระบบอ่านค่าที่มีผล ณ วันประมวลผลของงวดตามปฏิทิน (ไม่ใช่วันที่กดสั่ง)' })
+  ];
+  var BYID = {};
+  DEFS.forEach(function (d) { BYID[d.id] = d; });
+  var VIS = DEFS.filter(function (d) { return !d.off; });   // แถวที่แสดงบนหน้า (off = เอาออก/ย้ายระบบ)
+
+  // ── ตัวช่วย ──
+  function p2(n) { return String(n).padStart(2, '0'); }
+  function todayIso() { var t = new Date(); return t.getFullYear() + '-' + p2(t.getMonth() + 1) + '-' + p2(t.getDate()); }
+  function be(iso) { if (!iso || iso <= SEED) return 'ตั้งต้นระบบ'; return iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + (Number(iso.slice(0, 4)) + 543); }
+  function money(n) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function seedRows() {
+    return DEFS.map(function (d) {
+      var v = d.def, note = '';
+      if (d.id === '3' && (window.PRC_DAY_BASIS === 'ACTUAL' || window.PRC_DAY_BASIS === 'FIXED_365')) v = window.PRC_DAY_BASIS;
+      // 37: ไม่ดึงค่าสาธิตจากหน้าถอนหุ้นมาเป็นค่าตั้ง (ยังไม่มีค่าที่ผู้ใช้ตอบ)
+      // 38: ไม่ดึงค่าสาธิตจากหน้าถอนหุ้นมาเป็นค่าตั้ง (ยังไม่มีค่าที่ผู้ใช้ตอบ)
+      var r = { id: d.id, hist: [] };
+      if (v !== undefined && !d.pend) r.hist.push({ v: v, eff: SEED, note: note, by: '', at: '' });
+      return r;
+    });
+  }
+  function curEntry(r) {
+    var t = todayIso(), c = null;
+    r.hist.forEach(function (e) { if (e.eff <= t) c = e; });
+    return c;
+  }
+  function nextEntry(r) { var t = todayIso(), n = null; r.hist.forEach(function (e) { if (e.eff > t && !n) n = e; }); return n; }
+  function valText(d, v) {
+    if (v === null || v === undefined) return '';
+    if (d.kind === 'list') { var o = d.opts.filter(function (x) { return x[0] === v; })[0]; return o ? o[1] : String(v); }
+    if (d.kind === 'daymonth') return v.d + ' ' + MON[v.m - 1];
+    if (d.kind === 'money') return money(v) + (d.unit || '');
+    if (d.kind === 'rowopt') return d.rows.map(function (t) { var o = d.opts.filter(function (x) { return x[0] === (v || {})[t[0]]; })[0]; return t[1] + ': ' + (o ? o[1] : '—'); }).join(' · ');
+    if (d.kind === 'bytype') {  // แสดงเฉพาะประเภทที่ตั้งค่าแล้ว · เกิน 3 ประเภทสรุปเป็นจำนวน
+      var bt = mtypes(), has = function (x) { return !(x === undefined || x === '' || x === null); };
+      var setT = bt.filter(function (t) { return has(v[t[0]]); }), onN = bt.filter(function (t) { return t[2]; }).length;
+      var one = function (t) { var x = v[t[0]]; return t[1] + ' ' + (d.num === 'money' ? money(x) : x) + (d.unit || ''); };
+      return setT.length <= 3 ? setT.map(one).join(' · ') : 'ตั้งแล้ว ' + setT.length + ' จาก ' + onN + ' ประเภท · ' + setT.slice(0, 2).map(one).join(' · ') + ' …';
+    }
+    if (d.kind === 'scopecount') { var sc = d.scopes.filter(function (x) { return x[0] === v.scope; })[0]; return (sc ? sc[1] : v.scope) + ' · ' + v.n + (d.unit || ''); }
+    return v + (d.unit || '');
+  }
+  // สถานะ: set = ตั้งค่าแล้ว · pending = รอตัดสินใจ (แสดงค่าที่ทีมเสนอ) · blank = ยังไม่ได้ตั้งค่า
+  function statusOf(d, r) {
+    if (d.kind === 'set') return d.pend ? 'pending' : d.setText ? 'set' : 'blank';
+    var e = curEntry(r);
+    if (e) return e.v === null || e.v === undefined ? 'blank' : 'set';
+    return d.pend && !r.hist.length ? 'pending' : 'blank';
+  }
+  function curVal(d, rows) { var r = rows.filter(function (x) { return x.id === d.id; })[0]; var e = r && curEntry(r); return e ? e.v : null; }
+  function syncWin(rows) {
+    var m = {};
+    DEFS.forEach(function (d) { if (d.kind !== 'set') { var v = curVal(d, rows); if (v !== null && v !== undefined) m[d.code] = v; } });
+    window.PRC_SETTINGS = m;
+    window.PRC_DAY_BASIS = m.DAY_BASIS || 'FIXED_365';
+    // ไม่ส่งเพดาน/จำนวนครั้งถอนหุ้นไปหน้าถอนหุ้นแล้ว — หน้าถอนหุ้นใช้เพดาน 50% คงที่ ไม่ตรวจจำนวนครั้ง (สรุปรายการปรับ design 21 ธ.ค. 2569 ส่วน ค ข้อ 3)
+  }
+  function parseVal(d, raw) {
+    var s = String(raw === null || raw === undefined ? '' : raw).trim(), n = Number(s);
+    if (d.kind === 'list') return d.opts.some(function (o) { return o[0] === s; }) ? { v: s } : { err: 'กรุณาเลือกค่าของ “' + d.name + '”' };
+    if (d.kind === 'int') return /^\d+$/.test(s) && n >= 1 ? { v: n } : { err: d.name + ' ต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป' };
+    if (d.kind === 'pct') return /^\d+(\.\d{1,2})?$/.test(s) && n > 0 && n <= 100 ? { v: n } : { err: d.name + ' ต้องมากกว่า 0 และไม่เกิน 100 (ทศนิยมไม่เกิน 2 ตำแหน่ง)' };
+    if (d.kind === 'money') return /^\d+(\.\d{1,2})?$/.test(s) && n >= (d.minPos ? 0.01 : 0) ? { v: n } : { err: d.name + (d.minPos ? ' ต้องมากกว่า 0.00' : ' ต้องเป็นจำนวนเงินตั้งแต่ 0.00 ขึ้นไป') };
+    if (d.kind === 'bytype') {
+      var out = {}, any = false, bad = '';
+      mtypes().forEach(function (t) { var x = String((raw || {})[t[0]] === undefined ? '' : raw[t[0]]).trim(); if (!x) return; var q = parseVal({ kind: d.num, name: d.name + ' (' + t[1] + ')', minPos: d.minPos }, x); if (q.err) bad = bad || q.err; else { out[t[0]] = q.v; any = true; } });
+      return bad ? { err: bad } : any ? { v: out } : { err: 'กรุณาระบุค่าอย่างน้อย 1 ประเภทสมาชิก' };
+    }
+    if (d.kind === 'rowopt') {
+      var ro = {}, rbad = '';
+      d.rows.forEach(function (t) { var x = String((raw || {})[t[0]] === undefined ? '' : raw[t[0]]); if (!d.opts.some(function (o) { return o[0] === x; })) rbad = rbad || 'กรุณาเลือกวิธีคิดดอกเบี้ยของ “' + t[1] + '”'; else ro[t[0]] = x; });
+      return rbad ? { err: rbad } : { v: ro };
+    }
+    if (d.kind === 'scopecount') {
+      var sc = (raw || {}).scope, nn = String((raw || {}).n === undefined ? '' : raw.n).trim();
+      if (!sc) return { err: 'กรุณาเลือกขอบเขตการนับ' };
+      return /^\d+$/.test(nn) && Number(nn) >= 1 ? { v: { scope: sc, n: Number(nn) } } : { err: 'จำนวนครั้งต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป' };
+    }
+    return { err: 'ค่าไม่ถูกต้อง' };
+  }
+  function prevDay(m, d) { var t = new Date(Date.UTC(2023, m - 1, d)); t.setUTCDate(t.getUTCDate() - 1); return { m: t.getUTCMonth() + 1, d: t.getUTCDate() }; }
+  function addEntry(r, e) {
+    var hist = r.hist.slice(), last = hist[hist.length - 1];
+    if (last && last.eff === e.eff) hist[hist.length - 1] = Object.assign({}, e, { before: last.before !== undefined ? last.before : last.v, inplace: true });
+    else hist.push(e);
+    return { id: r.id, hist: hist };
+  }
+  function lastEff(r) { var l = r.hist[r.hist.length - 1]; return l && l.eff > SEED ? l.eff : ''; }
+
+  // ── ส่วนประกอบย่อย ──
+  // ตาราง/หน้าต่างแบบเดียวกับเมนูค่าคงที่อื่น (ปรับตาม DS ระบบประมวลผล 2026-12-14)
+  var TH = { textAlign: 'left', fontWeight: 600, fontSize: 12, padding: '9px 10px', borderBottom: '1px solid ' + LINE, color: 'rgba(0,0,0,.88)', whiteSpace: 'nowrap' };
+  var TD = { padding: '10px', borderBottom: '1px solid ' + LINE, verticalAlign: 'middle', fontSize: 13 };
+  var INP = { width: '100%', height: 32, padding: '0 10px', border: '1px solid #d9d9d9', borderRadius: 4, fontFamily: 'inherit', fontSize: 13, boxSizing: 'border-box' };
+  var MUT = { fontSize: 11.5, color: 'rgba(0,0,0,.55)', lineHeight: 1.5, marginTop: 3 };
+  function Fld(label, req, child) { return h('div', null, h('label', { style: { display: 'block', fontSize: 12, fontWeight: 400, color: 'rgba(0,0,0,.65)', marginBottom: 5 } }, label, req ? h('span', { style: { color: '#cf1322' } }, ' *') : null), child); }
+  var mdBackdropDown = false;   // จำว่ากดเมาส์ลงที่พื้นหลังหรือไม่ (ลากเลือกข้อความจากช่องกรอกไปปล่อยนอกกล่อง ต้องไม่ปิดกล่อง)
+  // DS popup ฟอร์ม M 560 · สูงไม่เกิน 85% ของจอ เนื้อหาเลื่อน หัว/ปุ่มอยู่กับที่ (2026-12-22)
+  function Modal(title, sub, body, foot, onClose) {
+    return h('div', { style: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }, onMouseDown: function (e) { mdBackdropDown = (e.target === e.currentTarget); }, onClick: function (e) { var ok = mdBackdropDown && e.target === e.currentTarget; mdBackdropDown = false; if (ok && onClose) onClose(e); } },
+      h('div', { role: 'dialog', 'aria-modal': 'true', onClick: function (e) { e.stopPropagation(); }, style: { width: 560, maxWidth: '100%', maxHeight: '85vh', display: 'flex', flexDirection: 'column', background: '#fff', borderRadius: 8, boxShadow: '0 6px 24px rgba(0,0,0,.18)', overflow: 'hidden' } },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, padding: '16px 24px', borderBottom: '1px solid ' + LINE, flexShrink: 0 } },
+          h('span', { style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 9999, background: SOFT, color: G, flexShrink: 0 } }, window.Icon ? h(window.Icon, { name: 'edit', size: 15 }) : null),
+          h('div', { style: { flex: 1, minWidth: 0 } }, h('h2', { style: { margin: 0, fontSize: 16, fontWeight: 600, color: 'rgba(0,0,0,.88)' } }, title), sub ? h('div', { style: { fontSize: 12, color: 'rgba(0,0,0,.55)', marginTop: 2 } }, sub) : null),
+          h('button', { type: 'button', 'aria-label': 'ปิด', title: 'ปิด', onClick: onClose, style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, border: 'none', background: 'transparent', borderRadius: 4, color: 'rgba(0,0,0,.45)', cursor: 'pointer', flexShrink: 0 } }, window.Icon ? h(window.Icon, { name: 'close', size: 16 }) : '×')),
+        h('div', { style: { padding: 24, display: 'grid', gap: 14, overflowY: 'auto', flex: '1 1 auto', minHeight: 0 } }, body),
+        foot ? h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '12px 24px', borderTop: '1px solid ' + LINE, background: '#fafafa', flexShrink: 0 } }, foot) : null));
+  }
+  function Alert(kind, text) {
+    var c = kind === 'bad' ? ['#fff2f0', '#ffccc7', '#cf1322'] : kind === 'warn' ? ['#fffbe6', '#ffe58f', '#ad6800'] : ['#e6f4ff', '#91caff', 'rgba(0,0,0,.75)'];
+    return h('div', { role: kind === 'bad' ? 'alert' : 'note', style: { background: c[0], border: '1px solid ' + c[1], color: c[2], borderRadius: 4, padding: '8px 12px', fontSize: 12.5, lineHeight: 1.55 } }, text);
+  }
+
+  // ── ป๊อปอัปแก้ไข ──
+  function EditDlg(p) {
+    var d = p.def, fiscal = d.kind === 'daymonth', rowOf = function (id) { return p.rows.filter(function (x) { return x.id === id; })[0]; };
+    var r = rowOf(d.id), cv = curVal(d, p.rows);
+    var st = fiscal ? curVal(BYID['18.3'], p.rows) : null, en = fiscal ? curVal(BYID['18.4'], p.rows) : null;
+    var obj = d.kind === 'bytype' || d.kind === 'scopecount' || d.kind === 'rowopt';
+    var _v = React.useState(obj ? Object.assign(d.kind === 'scopecount' ? { scope: '', n: '' } : {}, cv || {}) : !fiscal && d.kind !== 'list' ? (cv === null || cv === undefined ? '' : String(cv)) : (cv === null || cv === undefined ? '' : cv)), v = _v[0], setV = _v[1];
+    var setK = function (k, x) { var n = Object.assign({}, v); n[k] = x; setV(n); setErr(''); };
+    var _f = React.useState({ sm: st ? st.m : 1, sd: st ? st.d : 1, em: en ? en.m : 12, ed: en ? en.d : 31 }), f = _f[0], setF = _f[1];
+    var _e = React.useState(todayIso()), eff = _e[0], setEff = _e[1];
+    var _n = React.useState(''), note = _n[0], setNote = _n[1];
+    var _r = React.useState(''), err = _r[0], setErr = _r[1];
+    var floor = fiscal ? [lastEff(rowOf('18.3')), lastEff(rowOf('18.4'))].sort().pop() : lastEff(r);
+    function setFs(k, x) { var n = Object.assign({}, f); n[k] = Number(x); setF(n); setErr(''); }
+    function save() {
+      if (!eff) return setErr('กรุณาเลือกวันที่มีผล');
+      if (floor && eff < floor) return setErr('วันที่มีผลต้องไม่ก่อนวันที่มีผลของค่าล่าสุด (' + be(floor) + ')');
+      var meta = { eff: eff, note: note.trim(), by: (window.LOGIN_USER && window.LOGIN_USER.name) || 'ผู้ดูแลระบบ', at: todayIso() };
+      if (fiscal) {
+        if (!(f.sd >= 1 && f.sd <= DIM[f.sm - 1] && f.ed >= 1 && f.ed <= DIM[f.em - 1])) return setErr('วัน/เดือนที่ระบุไม่มีในปฏิทิน (เช่น 31 เมษายน · 31 มิถุนายน · 30 กุมภาพันธ์)');
+        var pd = prevDay(f.sm, f.sd), okEnd = (f.em === pd.m && f.ed === pd.d) || (f.sm === 3 && f.sd === 1 && f.em === 2 && f.ed === 29);
+        if (!okEnd) return setErr('วันสิ้นปีบัญชีต้องเป็นวันก่อนวันเริ่มปีบัญชีถัดไป (เริ่ม ' + f.sd + ' ' + MON[f.sm - 1] + ' → สิ้นสุดต้องเป็น ' + pd.d + ' ' + MON[pd.m - 1] + ')');
+        if (Number(eff.slice(5, 7)) !== f.sm || Number(eff.slice(8, 10)) !== f.sd) return setErr('วันที่มีผลต้องตรงกับวันเริ่มปีบัญชีตามที่ตั้งใหม่ (' + f.sd + ' ' + MON[f.sm - 1] + ')');
+        return p.onSave([{ id: '18.3', v: { m: f.sm, d: f.sd } }, { id: '18.4', v: { m: f.em, d: f.ed } }], meta, 'ปีบัญชี');
+      }
+      var q = parseVal(d, v);
+      if (q.err) return setErr(q.err);
+      p.onSave([{ id: d.id, v: q.v }], meta, d.name);
+    }
+    var ctl;
+    if (fiscal) {
+      var mSel = function (k, val) { return h('select', { className: 'cfg-input', style: INP, value: val, onChange: function (e) { setFs(k, e.target.value); } }, MON.map(function (m, i) { return h('option', { key: i, value: i + 1 }, m); })); };
+      var dSel = function (k, val, mo) { return h('select', { className: 'cfg-input', style: INP, value: val, onChange: function (e) { setFs(k, e.target.value); } }, Array.from({ length: 31 }, function (_, i) { return h('option', { key: i, value: i + 1 }, i + 1); })); };
+      ctl = h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 90px 1fr 90px', gap: 10 } }, Fld('เดือนที่เริ่มปีบัญชี', true, mSel('sm', f.sm)), Fld('วันที่', true, dSel('sd', f.sd)), Fld('เดือนที่สิ้นปีบัญชี', true, mSel('em', f.em)), Fld('วันที่', true, dSel('ed', f.ed)));
+    } else if (d.kind === 'bytype') {
+      // ตาราง 2 คอลัมน์: ประเภทสมาชิก | ค่า · ดึงรายการจากค่าคงที่ระบบสมาชิก · หลายประเภท = ตารางเลื่อนในกรอบ (หัวตารางค้าง)
+      var allT = mtypes().filter(function (t) { return t[2] || (v[t[0]] !== undefined && v[t[0]] !== ''); });
+      var nSet = allT.filter(function (t) { return v[t[0]] !== undefined && String(v[t[0]]).trim() !== ''; }).length;
+      var listT = allT;  // ไม่มีช่องค้นหา (ผู้ใช้ 22 ธ.ค. 2569)
+      var TH2 = { position: 'sticky', top: 0, zIndex: 1, background: '#fafafa', textAlign: 'left', padding: '8px 12px', fontWeight: 600, fontSize: 13, color: 'rgba(0,0,0,.65)', borderBottom: '1px solid #f0f0f0' };
+      var TD2 = { padding: '6px 12px', borderBottom: '1px solid #f0f0f0', fontSize: 13, verticalAlign: 'middle' };
+      ctl = h('div', null,
+        h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8, flexWrap: 'wrap' } },
+          h('span', { style: { fontSize: 12, color: 'rgba(0,0,0,.45)' } }, 'ประเภทสมาชิกดึงจาก ค่าคงที่ระบบสมาชิก › ประเภทสมาชิก'),
+          h('span', { style: { fontSize: 12, color: 'rgba(0,0,0,.65)' } }, 'ตั้งแล้ว ' + nSet + ' จาก ' + allT.length + ' ประเภท')),
+        h('div', { style: { border: '1px solid #f0f0f0', borderRadius: 8, maxHeight: 288, overflowY: 'auto' } },
+          h('table', { style: { width: '100%', borderCollapse: 'collapse' } },
+            h('thead', null, h('tr', null, h('th', { style: TH2 }, 'ประเภทสมาชิก'), h('th', { style: Object.assign({}, TH2, { width: 190, textAlign: 'right' }) }, (d.colLabel || 'ค่า') + (d.unit ? ' (' + d.unit.trim() + ')' : '')))),
+            h('tbody', null, listT.length ? listT.map(function (t) {
+              return h('tr', { key: t[0] },
+                h('td', { style: TD2 }, h('span', { style: { fontFamily: '"IBM Plex Mono", ui-monospace, monospace', fontSize: 12, color: 'rgba(0,0,0,.45)', marginRight: 8 } }, t[0]), t[1],
+                  t[2] ? null : h('span', { className: 'pill neutral', style: { marginLeft: 8 } }, 'ปิดใช้งาน')),
+                h('td', { style: TD2 }, h('input', { className: 'cfg-input', 'aria-label': (d.colLabel || 'ค่า') + ' ' + t[1], style: Object.assign({}, INP, { textAlign: 'right' }), inputMode: 'decimal', value: v[t[0]] === undefined ? '' : String(v[t[0]]), placeholder: 'ยังไม่ตั้ง', onChange: function (e) { setK(t[0], e.target.value); } })));
+            }) : h('tr', null, h('td', { colSpan: 2, style: Object.assign({}, TD2, { textAlign: 'center', color: 'rgba(0,0,0,.45)', padding: 20 }) }, 'ไม่พบข้อมูล'))))));
+    } else if (d.kind === 'scopecount') {
+      ctl = h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)', gap: 14 } },
+        Fld('ขอบเขตการนับ', true, h('select', { className: 'cfg-input', style: INP, value: v.scope, onChange: function (e) { setK('scope', e.target.value); } }, h('option', { value: '' }, '— เลือกค่า —'), d.scopes.map(function (o) { return h('option', { key: o[0], value: o[0] }, o[1]); }))),
+        Fld('จำนวนครั้ง', true, h('input', { className: 'cfg-input', style: INP, inputMode: 'numeric', value: v.n === undefined ? '' : String(v.n), onChange: function (e) { setK('n', e.target.value); } })));
+    } else if (d.kind === 'rowopt') {
+      ctl = h('div', { style: { display: 'grid', gap: 14 } }, d.rows.map(function (t) { return h('div', { key: t[0] }, Fld('ชนิดการพัก: ' + t[1] + ' — วิธีคิดดอกเบี้ย', true, h('select', { className: 'cfg-input', style: INP, value: v[t[0]] || '', onChange: function (e) { setK(t[0], e.target.value); } }, h('option', { value: '' }, '— เลือกค่า —'), d.opts.map(function (o) { return h('option', { key: o[0], value: o[0] }, o[1]); })))); }));
+    } else if (d.kind === 'list') {
+      ctl = Fld('ค่า', true, h('select', { className: 'cfg-input', style: INP, value: v, onChange: function (e) { setV(e.target.value); setErr(''); } }, h('option', { value: '' }, '— เลือกค่า —'), d.opts.map(function (o) { return h('option', { key: o[0], value: o[0] }, o[1]); })));
+    } else {
+      ctl = Fld('ค่า' + (d.unit ? ' (' + d.unit.trim() + ')' : ''), true, h('input', { className: 'cfg-input', style: INP, inputMode: 'decimal', value: v, autoFocus: true, onChange: function (e) { setV(e.target.value); setErr(''); } }));
+    }
+    var lastE = r.hist[r.hist.length - 1];
+    var body = [
+      h('div', { key: 'last', style: { display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: '1px solid #1677ff', borderRadius: 4, background: '#e6f4ff', fontSize: 12.5, color: 'rgba(0,0,0,.65)', lineHeight: 1.5 } },
+        window.Icon ? h(window.Icon, { name: 'info', size: 13 }) : null,
+        lastE && lastE.by ? h('span', null, 'แก้ไขล่าสุดโดย ', h('b', null, lastE.by), ' เมื่อ ', h('b', null, be(lastE.at))) : h('span', null, 'ยังไม่เคยแก้ไข — ใช้', h('b', null, lastE ? 'ค่าตั้งต้นของระบบ' : 'ค่าว่าง (รอตัดสินใจ)'))),
+      d.pend && !r.hist.length ? Alert('warn', 'ค่านี้ยังรอตัดสินใจ — ยังไม่มีค่าที่ผู้ใช้ตอบ (เลือกค่าแล้วบันทึกเพื่อตั้งค่าจริง)') : null,
+      d.help ? h('div', { style: MUT }, d.help) : null, ctl,
+      Fld('วันที่มีผล', true, h('input', { type: 'date', className: 'cfg-input', style: INP, value: eff, min: floor || undefined, onChange: function (e) { setEff(e.target.value); setErr(''); } })),
+      h('div', { style: MUT }, 'ระบบใช้ค่าที่มีผล ณ วันที่ของรายการที่นำค่าไปใช้ — ไม่ใช่วันที่กดบันทึก · ถ้าวันที่มีผลเท่ากับค่าล่าสุด จะแก้ในที่พร้อมเก็บประวัติก่อน-หลัง'),
+      Fld('หมายเหตุ', false, h('textarea', { className: 'cfg-input', rows: 3, style: Object.assign({}, INP, { height: 'auto', minHeight: 80, padding: '7px 10px', lineHeight: 1.5, resize: 'vertical' }), value: note, maxLength: 255, placeholder: 'ระบุหมายเหตุ (ถ้ามี)', onChange: function (e) { setNote(e.target.value); } })),
+      err ? Alert('bad', err) : null];
+    return Modal('แก้ไขค่าตั้ง', fiscal ? '18.3 / 18.4 · ปีบัญชี (วันเริ่ม + วันสิ้นสุด)' : d.id + ' · ' + d.name, body, [h('button', { key: 'c', type: 'button', className: 'btn', onClick: p.onClose }, 'ยกเลิก'), h('button', { key: 's', type: 'button', className: 'btn primary', onClick: save }, 'บันทึกการแก้ไข')], p.onClose);
+  }
+  function ClearDlg(p) {
+    var d = p.def, r = p.rows.filter(function (x) { return x.id === d.id; })[0], floor = lastEff(r);
+    var _e = React.useState(todayIso()), eff = _e[0], setEff = _e[1], _r = React.useState(''), err = _r[0], setErr = _r[1];
+    function ok() { if (!eff) return setErr('กรุณาเลือกวันที่มีผล'); if (floor && eff < floor) return setErr('วันที่มีผลต้องไม่ก่อนวันที่มีผลของค่าล่าสุด (' + be(floor) + ')'); p.onSave([{ id: d.id, v: null }], { eff: eff, note: 'ล้างค่า', by: (window.LOGIN_USER && window.LOGIN_USER.name) || 'ผู้ดูแลระบบ', at: todayIso() }, d.name + ' (ล้างค่า)'); }
+    return Modal('ล้างค่า (ตั้งเป็นว่างตั้งแต่วันที่เลือก)', d.name, [
+      Fld('วันที่มีผล', true, h('input', { type: 'date', className: 'cfg-input', style: INP, value: eff, min: floor || undefined, onChange: function (e) { setEff(e.target.value); setErr(''); } })),
+      Alert('warn', 'หลังวันที่ ' + be(eff) + ': ' + d.blank + ' · ระบบจะไม่ถอยไปใช้ค่าเก่า (ประวัติเดิมยังอยู่ · ตั้งค่าใหม่ได้ทุกเมื่อ)'), err ? Alert('bad', err) : null],
+      [h('button', { key: 'c', type: 'button', className: 'btn', onClick: p.onClose }, 'ยกเลิก'), h('button', { key: 's', type: 'button', className: 'btn primary', onClick: ok }, 'ยืนยันล้างค่า')], p.onClose);
+  }
+  function HistDlg(p) {
+    var d = p.def, r = p.rows.filter(function (x) { return x.id === d.id; })[0], t = todayIso();
+    var rows = r.hist.slice().reverse().map(function (e, i) {
+      return h('tr', { key: i }, h('td', { style: TD }, be(e.eff), e.eff > t ? h('span', { className: 'pill warn', style: { marginLeft: 6 } }, 'ยังไม่ถึงวันมีผล') : null),
+        h('td', { style: TD }, e.v === null ? h('i', null, 'ว่าง (ล้างค่า)') : valText(d, e.v), e.inplace ? h('div', { style: MUT }, 'แก้ในที่: จาก ' + (e.before === null || e.before === undefined ? 'ว่าง' : valText(d, e.before)) + ' เป็น ' + (e.v === null ? 'ว่าง' : valText(d, e.v))) : null),
+        h('td', { style: TD }, e.by ? e.by + ' · ' + be(e.at) : 'ค่าตั้งต้นของต้นแบบ', e.note ? h('div', { style: MUT }, e.note) : null));
+    });
+    return Modal('ประวัติค่าตั้ง', d.name, r.hist.length ? h('table', { style: { width: '100%', borderCollapse: 'collapse' } }, h('thead', null, h('tr', null, ['มีผลตั้งแต่', 'ค่า', 'ผู้แก้ / หมายเหตุ'].map(function (x) { return h('th', { key: x, style: TH }, x); }))), h('tbody', null, rows)) : h('div', { style: MUT }, d.kind === 'set' || d.pend ? 'ยังไม่มีประวัติการตั้งค่า (ค่าที่ทีมเสนอยังไม่ได้ตั้งเป็นค่าจริง)' : 'ยังไม่มีค่า'), [h('button', { key: 'c', type: 'button', className: 'btn', onClick: p.onClose }, 'ปิด')], p.onClose);
+  }
+  function ReadyDlg(p) {
+    var rows = p.rows, has = function (id) { var v = curVal(BYID[id], rows); return v !== null && v !== undefined; };
+    var pend = VIS.filter(function (d) { return statusOf(d, rows.filter(function (x) { return x.id === d.id; })[0]) === 'pending'; }).length;
+    var items = [
+      ['รูปแบบประมวลผลเรียกเก็บ', has('39'), 'สั่งประมวลผลเรียกเก็บไม่ได้'],
+      ['สมัครใหม่หลังลาออก — จำนวนปี', has('40'), 'ไม่ตรวจระยะเวลาสมัครใหม่หลังลาออก (เตือน)'],
+      ['ค่าตั้งที่ยังรอตัดสินใจ', pend === 0, 'ยังรออยู่ ' + pend + ' รายการ — ทำงานตามวิธีชั่วคราวของแต่ละรายการ']];
+    return Modal('ตรวจความพร้อมก่อนเปิดใช้', 'รายงานเตือนอย่างเดียว ไม่ใช่ตัวล็อกการเปิดระบบ — คำนวณสดจากค่าที่ตั้งอยู่ตอนนี้', [
+      h('table', { style: { width: '100%', borderCollapse: 'collapse' } }, h('thead', null, h('tr', null, ['รายการ', 'สถานะ', 'ถ้าไม่พร้อม'].map(function (x) { return h('th', { key: x, style: TH }, x); }))),
+        h('tbody', null, items.map(function (it, i) { return h('tr', { key: i }, h('td', { style: TD }, it[0], it[3] ? h('div', { style: MUT }, it[3]) : null), h('td', { style: TD }, h('span', { className: it[1] ? 'pill ok' : 'pill warn' }, it[1] ? 'พร้อม' : 'ยังไม่พร้อม')), h('td', { style: TD }, it[1] ? '—' : it[2])); }))),
+      h('div', { style: MUT }, 'ยังไม่ได้ทำในต้นแบบนี้ (ต้องอ่านข้อมูลจากหน้าอื่น): เกณฑ์เกษียณต่อสังกัด · รหัสรายการเรียกเก็บครบหรือไม่ · รายการความพร้อมเดิมของรายงาน')],
+      [h('button', { key: 'c', type: 'button', className: 'btn', onClick: p.onClose }, 'ปิด')], p.onClose);
+  }
+
+  // ── flow ของค่าตั้ง 34 (ใบเรียกเก็บที่ออกหลังปิดรอบ) — ร่างทีมเสนอ ตามคำขอใน 17.12 ──
+  function FlowDlg(p) {
+    var box = function (t, tone, k) { return h('div', { key: k, style: { padding: '8px 12px', border: '1px solid ' + (tone === 'g' ? '#b7eb8f' : tone === 'b' ? '#91caff' : '#d9d9d9'), background: tone === 'g' ? '#f6ffed' : tone === 'b' ? '#e6f4ff' : '#fafafa', borderRadius: 6, fontSize: 12.5, lineHeight: 1.5 } }, t); };
+    var arrow = function (k) { return h('div', { key: k, style: { textAlign: 'center', color: 'rgba(0,0,0,.35)', fontSize: 14, lineHeight: '18px' } }, '↓'); };
+    var lane = function (title, tone, steps) { var out = [h('div', { key: 't', style: { fontWeight: 600, fontSize: 12.5, marginBottom: 6 } }, title)]; steps.forEach(function (st, i) { if (i) out.push(arrow('a' + i)); out.push(box(st, tone, 's' + i)); }); return h('div', { style: { flex: '1 1 220px', minWidth: 0 } }, out); };
+    var common = ['1. ปิดรอบเรียกเก็บเดือน ก แล้ว (ออกใบ/ส่งแผ่นไปแล้ว)', '2. มีรายการของเดือน ก ต้องเรียกเก็บเพิ่ม (เช่น อนุมัติย้อนหลัง · แก้ยอด)', '3. ระบบอ่านค่าตั้ง 34 ที่มีผล ณ วันที่ออกใบ'];
+    return h(window.PrcDsModal, { title: 'flow: ใบเรียกเก็บที่ออกซ้ำหลังปิดรอบ', sub: p.def.id + ' · ' + p.def.name + ' — ร่างทีมเสนอ รอสหกรณ์ยืนยัน', icon: 'info', tone: 'info', width: 680, onCancel: p.onClose, footer: [h('button', { key: 'c', type: 'button', className: 'btn', onClick: p.onClose }, 'ปิด')] },
+      h('div', null, common.map(function (c, i) { return [i ? arrow('ca' + i) : null, box(c, '', 'c' + i)]; }), arrow('split'),
+        h('div', { style: { display: 'flex', gap: 14, flexWrap: 'wrap' } },
+          lane('ทางเลือก A · ออกเป็นใบเพิ่มของเดือนเดิม', 'g', ['ออกใบเรียกเก็บเพิ่ม (ใบที่ 2) งวดเดือน ก', 'เรียกเก็บแยกจากรอบปกติ / สมาชิกชำระที่เคาน์เตอร์', 'ตัดยอดเข้างวดเดือน ก (รายงานเดือน ก เปลี่ยน)']),
+          lane('ทางเลือก B · ยกไปรวมใบเดือนถัดไป', 'b', ['พักรายการไว้เป็นยอดค้างของเดือน ก', 'ประมวลผลเรียกเก็บเดือน ข ตามรอบปกติ', 'ใบเดือน ข มีบรรทัดแยก “ยอดของเดือน ก”', 'ตัดยอดพร้อมใบเดือน ข โดยอ้างอิงงวด ก'])),
+        h('div', { style: MUT }, 'A: สมาชิกเห็นยอดเร็ว แต่มีใบมากกว่า 1 ใบต่อเดือน · B: ใบเดียวต่อเดือน แต่ยอดเดือน ก ไปเก็บจริงในเดือน ข')));
+  }
+
+  // ── หน้าหลัก ──
+  var store = null;
+  window.PrcSettingRegistryPage = function PrcSettingRegistryPage(props) {
+    var onToast = props && props.onToast;
+    var _s = React.useState(function () { if (!store) { store = seedRows(); if (window.PRC_DAY_BASIS === undefined) window.PRC_DAY_BASIS = 'FIXED_365'; if (!window.PRC_SETTINGS) window.PRC_SETTINGS = {}; } return store; }), rows = _s[0], setRows = _s[1];
+    var _q = React.useState(''), q = _q[0], setQ = _q[1];
+    var _a = React.useState(''), applied = _a[0], setApplied = _a[1];
+    var _p = React.useState(1), page = _p[0], setPage = _p[1];
+    var _z = React.useState(20), per = _z[0], setPer = _z[1];
+    var _d = React.useState(null), dlg = _d[0], setDlg = _d[1];
+    var _cl = React.useState({}), cl = _cl[0], setCl = _cl[1];  // กลุ่มที่หุบอยู่ {grp:true} (ผู้ใช้ 22 ธ.ค. 2569)
+    var rowOf = function (id) { return rows.filter(function (x) { return x.id === id; })[0]; };
+    function commit(list, meta, label) {
+      var next = rows.map(function (r) { var u = list.filter(function (x) { return x.id === r.id; })[0]; return u ? addEntry(r, Object.assign({ v: u.v }, meta)) : r; });
+      store = next; setRows(next); syncWin(next); setDlg(null);
+      if (window.pcShowSaved) window.pcShowSaved('บันทึกค่าตั้ง “' + label + '” เรียบร้อยแล้ว');
+      else onToast && onToast('บันทึกค่าตั้ง “' + label + '” เรียบร้อยแล้ว');
+    }
+    var needle = applied.trim().toLowerCase();
+    var shown = VIS.filter(function (d) { return !needle || (d.name + ' ' + d.id + ' ' + GRP[d.grp]).toLowerCase().indexOf(needle) >= 0; })
+    shown = shown.map(function (d, i) { return [d, i]; }).sort(function (x, y) { return (x[0].grp - y[0].grp) || (x[1] - y[1]); }).map(function (x) { return x[0]; });
+    // ขยาย/หุบรายกลุ่ม: แบ่งหน้าเฉพาะรายการของกลุ่มที่ขยายอยู่ · หัวกลุ่มที่หุบยังแสดงตามตำแหน่งเดิม
+    var grpOrder = []; shown.forEach(function (d) { if (grpOrder.indexOf(d.grp) < 0) grpOrder.push(d.grp); });
+    var openDefs = shown.filter(function (d) { return !cl[d.grp]; });
+    var total = openDefs.length, pages = Math.max(1, Math.ceil(total / per)), pg = Math.min(page, pages), start = (pg - 1) * per;
+    var basis = curVal(BYID['3'], rows) || 'FIXED_365';
+    var ico = function (n, sz) { return window.Icon ? h(window.Icon, { name: n, size: sz || 14 }) : null; };
+    var pill = function (s, d) { return s === 'set' ? h('span', { className: 'pill ok' }, 'ตั้งค่าแล้ว') : s === 'pending' ? h('span', { className: 'pill warn' }, 'รอตัดสินใจ') : h('span', { className: d.type === 'ข' ? 'pill neutral' : 'pill bad' }, d.type === 'ข' ? 'ยังไม่ได้ตั้ง' : 'ยังไม่ได้ตั้ง (จำเป็น)'); };
+    var dt = function (iso) { return iso && iso > SEED ? be(iso) : '—'; };
+    var COLS = 5, body = [], lastGrp = -1;
+    // หัวกลุ่ม (DS: หัวข้อใช้น้ำหนัก + สีเขียว · พื้น surface-sunken #F5F5F5 ให้ต่างจากหัวตาราง #FAFAFA · ไอคอน down/right) — คลิกทั้งแถวเพื่อขยาย/หุบ
+    var grpRow = function (g) {
+      var n = shown.filter(function (x) { return x.grp === g; }).length, closed = !!cl[g];
+      var toggle = function () { setCl(function (o) { var c = Object.assign({}, o); if (c[g]) delete c[g]; else c[g] = true; return c; }); };
+      return h('tr', { key: 'g' + g, className: 'pc-grp-row', onClick: toggle, style: { cursor: 'pointer' } },
+        h('td', { colSpan: COLS, style: Object.assign({}, TD, { background: '#f5f5f5', padding: '8px 10px' }) },
+          h('button', { type: 'button', 'aria-expanded': !closed, 'aria-label': (closed ? 'ขยาย ' : 'หุบ ') + GRP[g], onClick: function (e) { e.stopPropagation(); toggle(); },
+            style: { display: 'inline-flex', alignItems: 'center', gap: 8, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, color: '#155b3c' } },
+            h('span', { style: { display: 'inline-flex', width: 16, justifyContent: 'center', color: 'rgba(0,0,0,.45)' } }, ico(closed ? 'chevRight' : 'chevDown', 14)),
+            GRP[g],
+            h('span', { style: { display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 8px', borderRadius: 4, border: '1px solid #d9d9d9', background: '#fff', color: 'rgba(0,0,0,.65)', fontSize: 12, fontWeight: 400, lineHeight: '18px' } }, n + ' รายการ'))));
+    };
+    var pos = 0, endPos = start + per, isLast = pg === pages;
+    grpOrder.forEach(function (g) {
+      if (cl[g]) { if (pos >= start && (pos < endPos || isLast)) body.push(grpRow(g)); return; }
+      var gd = openDefs.filter(function (x) { return x.grp === g; });
+      var onPage = gd.filter(function (x, i) { return pos + i >= start && pos + i < endPos; });
+      pos += gd.length;
+      if (!onPage.length) return;
+      body.push(grpRow(g));
+      onPage.forEach(defRow);
+    });
+    function defRow(d) {
+      var r = rowOf(d.id), s = statusOf(d, r), e = d.kind === 'set' ? null : curEntry(r), nx = d.kind === 'set' ? null : nextEntry(r), edit = d.kind !== 'set';
+      var shownV = d.kind === 'set' ? (d.setText || 'ยังไม่มีรายการ') : s === 'set' ? valText(d, e.v) : '';
+      body.push(h('tr', { key: d.id },
+        h('td', { style: TD }, h('b', null, d.name), d.help ? h('div', { style: MUT }, d.help) : null),
+        h('td', { style: TD }, s === 'pending' ? h('span', { style: { color: 'rgba(0,0,0,.55)' } }, 'ยังไม่มีค่า — รอตัดสินใจ') : s === 'set' ? h('b', null, shownV) : h('span', { style: { color: '#cf1322' } }, d.blank),
+          nx ? h('div', { style: MUT }, 'จะมีผล ' + be(nx.eff) + ': ' + (nx.v === null ? 'ว่าง' : valText(d, nx.v))) : null),
+        h('td', { style: Object.assign({}, TD, { whiteSpace: 'nowrap' }) }, e ? dt(e.eff) : '—'),
+        h('td', { style: Object.assign({}, TD, { textAlign: 'center' }) },
+          h('button', { type: 'button', className: 'pc-hist-btn', title: 'ประวัติ', 'aria-label': 'ประวัติ ' + d.name, onClick: function () { setDlg({ k: 'hist', d: d }); } }, ico('history', 15))),
+        h('td', { style: Object.assign({}, TD, { whiteSpace: 'nowrap', textAlign: 'center' }) },
+          edit ? h('button', { type: 'button', className: 'btn sm', onClick: function () { setDlg({ k: 'edit', d: d }); }, 'aria-label': 'แก้ไข ' + d.name }, ico('edit', 13), ' แก้ไข')
+            : d.link ? h('button', { type: 'button', className: 'btn sm', onClick: function () { if (props && props.onOpenTab) props.onOpenTab('consent'); else if (props && props.onNavigate) props.onNavigate(d.link); }, 'aria-label': 'ตั้งค่า ' + d.name }, ico('cog', 13), ' ตั้งค่า')
+            : h('span', { style: { fontSize: 11.5, color: 'rgba(0,0,0,.45)' } }, 'แก้เป็นชุด'),
+          d.flow ? h('button', { type: 'button', className: 'btn sm', style: { marginLeft: 6 }, onClick: function () { setDlg({ k: 'flow', d: d }); } }, 'ดู flow') : null,
+          null)));  // ปุ่ม "ล้างค่า" เอาออกตามผู้ใช้ 22 ธ.ค. 2569
+    }
+    var head = typeof ClHead === 'function' ? h(ClHead, { icon: 'receipt', title: 'ตั้งค่าเงื่อนไขการใช้งานระบบ', subtitle: 'ค่าตั้งของระบบประมวลผลและจัดเก็บ — ปรับได้โดยไม่แก้โปรแกรม โดยระบุวันที่มีผล', actions: null })
+      : h('div', null, h('h1', { style: { margin: 0, fontSize: 18 } }, 'ตั้งค่าเงื่อนไขการใช้งานระบบ'));
+    var doSearch = function () { setApplied(q); setPage(1); };
+    var searchBar = h('div', { style: { padding: '14px 16px 16px', borderBottom: '1px solid ' + LINE } },
+      h('div', { style: { fontSize: 12, color: 'rgba(0,0,0,.65)', marginBottom: 6 } }, 'ค้นหา'),
+      h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 } },
+        h('label', { style: { display: 'flex', alignItems: 'center', gap: 8, height: 32, padding: '0 10px', background: '#fff', border: '1px solid #d9d9d9', borderRadius: 4, width: 340, maxWidth: '100%', boxSizing: 'border-box', marginRight: 6 } },
+          h('span', { style: { display: 'inline-flex', color: 'rgba(0,0,0,.45)' } }, ico('search', 14)),
+          h('input', { 'aria-label': 'ค้นหา', maxLength: 100, placeholder: 'ค้นหาชื่อค่าตั้ง, เลขที่, กลุ่ม...', value: q, onChange: function (e) { setQ(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter') doSearch(); },
+            style: { flex: 1, minWidth: 0, border: 'none', outline: 'none', fontFamily: 'inherit', fontSize: 13, color: 'rgba(0,0,0,.88)', background: 'transparent', height: 30 } })),
+        h('button', { type: 'button', className: 'btn primary', onClick: doSearch }, 'ค้นหา'),
+        h('button', { type: 'button', className: 'btn', onClick: function () { setQ(''); setApplied(''); setPage(1); } }, 'รีเซ็ต')));
+    var pgBtn = function (n, lab, disabled, active, aria) {
+      return h('button', { key: lab, type: 'button', disabled: disabled, 'aria-label': aria, 'aria-current': active ? 'page' : undefined, onClick: function () { if (!disabled) setPage(n); },
+        style: { minWidth: 28, height: 28, padding: '0 8px', borderRadius: 4, fontFamily: 'inherit', fontSize: 13, cursor: disabled ? 'not-allowed' : 'pointer', border: '1px solid ' + (active ? G : disabled ? LINE : '#d9d9d9'), background: active ? G : '#fff', color: active ? '#fff' : disabled ? 'rgba(0,0,0,.25)' : 'rgba(0,0,0,.88)' } }, lab);
+    };
+    var pager = h('div', { style: { padding: '12px 0', borderTop: '1px solid ' + LINE, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 } },
+      h('span', { style: { fontSize: 13, color: 'rgba(0,0,0,.45)' } }, total === 0 ? (shown.length ? 'หุบทุกกลุ่ม · ' + shown.length + ' รายการ' : '0 รายการ') : (start + 1) + '-' + Math.min(start + per, total) + ' จาก ' + total + ' รายการ'),
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
+        pgBtn(pg - 1, '‹', pg <= 1, false, 'หน้าก่อนหน้า'),
+        Array.from({ length: pages }, function (_, i) { return pgBtn(i + 1, String(i + 1), false, pg === i + 1); }),
+        pgBtn(pg + 1, '›', pg >= pages, false, 'หน้าถัดไป'),
+        h('select', { className: 'pgn-size', value: per, 'aria-label': 'จำนวนต่อหน้า', onChange: function (e) { setPer(Number(e.target.value)); setPage(1); }, style: { height: 28, marginLeft: 6, border: '1px solid #d9d9d9', borderRadius: 4, fontFamily: 'inherit', fontSize: 13, background: '#fff', padding: '0 6px' } },
+          h('option', { value: 20 }, '20 / หน้า'), h('option', { value: 50 }, '50 / หน้า'), h('option', { value: 100 }, '100 / หน้า'))));
+    var table = h('table', { style: { width: '100%', minWidth: 900, borderCollapse: 'collapse' } },
+      h('thead', null, h('tr', { style: { background: '#fafafa' } },
+        h('th', { style: Object.assign({}, TH, { minWidth: 280 }) }, 'ชื่อค่าตั้ง'),
+        h('th', { style: Object.assign({}, TH, { minWidth: 260 }) }, 'ค่าปัจจุบัน'),
+        h('th', { style: Object.assign({}, TH, { width: 110 }) }, 'วันที่มีผล'),
+        h('th', { style: Object.assign({}, TH, { width: 64, textAlign: 'center' }) }, 'ประวัติ'),
+        h('th', { style: Object.assign({}, TH, { width: 170, textAlign: 'center' }) }, h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' } }, 'จัดการ')))),
+      h('tbody', null, body.length ? body : h('tr', null, h('td', { colSpan: COLS, style: Object.assign({}, TD, { textAlign: 'center', color: 'rgba(0,0,0,.55)', padding: 28 }) }, 'ไม่พบข้อมูล'))));
+    var histModal = null;
+    if (dlg && dlg.k === 'hist' && window.PcHistoryModal) {
+      var hd = dlg.d, hr = rowOf(hd.id);
+      histModal = ReactDOM.createPortal(h(window.PcHistoryModal, {
+        title: 'ค่าตั้ง', sub: hd.id + ' · ' + hd.name,
+        rows: (hr.hist || []).map(function (e, i) {
+          var prev = i ? hr.hist[i - 1] : null, txt = function (v) { return v === null || v === undefined ? 'ว่าง' : valText(hd, v); };
+          return { at: e.at || '2026-01-01 09:00', by: e.by || 'ค่าตั้งต้นของระบบ', kind: i ? 'edit' : 'create', eff: e.eff > SEED ? e.eff : (e.at || '2026-01-01'),
+            action: i ? (e.v === null ? 'ล้างค่า' : 'แก้ไขค่า') : 'ค่าตั้งต้น', summary: (e.note || '') || ('ค่า: ' + txt(e.v)),
+            changes: [{ field: 'ค่า', before: prev ? txt(e.inplace ? e.before : prev.v) : '—', after: txt(e.v) }, { field: 'วันที่มีผล', before: '—', after: e.eff > SEED ? be(e.eff) : 'ตั้งต้นระบบ' }] };
+        }),
+        onClose: function () { setDlg(null); } }), document.body);
+    }
+    return h('div', { 'data-screen-label': 'ตั้งค่าเงื่อนไขการใช้งานระบบ' }, head,
+      window.PcConstBanner ? h(window.PcConstBanner, { label: 'ค่าตั้งทั้งหมด', total: VIS.length, unit: 'ค่าตั้ง', icon: 'database' }) : null,
+      h('div', { className: 'ds-card', style: { background: '#fff', border: '1px solid #f0f0f0', borderRadius: 8, boxShadow: '0 1px 2px rgba(0,0,0,.05)', overflow: 'hidden', marginTop: 12 } },
+        searchBar, h('div', { style: { padding: '16px 16px 0' } }, h('div', { style: { overflowX: 'auto' } }, table), pager)),
+      dlg && dlg.k === 'edit' ? h(EditDlg, { def: dlg.d, rows: rows, onClose: function () { setDlg(null); }, onSave: commit }) : null,
+      dlg && dlg.k === 'flow' ? h(FlowDlg, { def: dlg.d, onClose: function () { setDlg(null); } }) : null,
+      dlg && dlg.k === 'clear' ? h(ClearDlg, { def: dlg.d, rows: rows, onClose: function () { setDlg(null); }, onSave: commit }) : null,
+      dlg && dlg.k === 'hist' && !window.PcHistoryModal ? h(HistDlg, { def: dlg.d, rows: rows, onClose: function () { setDlg(null); } }) : null,
+      histModal);
+  };
+})();
+
+// ───── prc-ds-kit (2026-12-16) ─────
+// ชิ้นส่วนกลางตาม DS ระบบประมวลผล ใช้กับ 15 หน้าที่ดึงจากรวมระบบ: แถบแบ่งหน้า · ปุ่มค้นหา/รีเซ็ต · StatCard · แท็บ
+(function () {
+  var h = function () { return React.createElement.apply(React, arguments); };
+  var ico = function (n, s) { return window.Icon ? h(window.Icon, { name: n, size: s || 14 }) : null; };
+  // แถบแบ่งหน้า: "1-20 จาก 45 รายการ  ‹ 1 2 3 ›  [20 / หน้า]"
+  window.PrcDsPager = function PrcDsPager(p) {
+    var total = p.total || 0, size = p.size || 20;
+    var pages = Math.max(1, Math.ceil(total / size)), cur = Math.min(Math.max(1, p.page || 1), pages);
+    var from = (cur - 1) * size, to = Math.min(from + size, total);
+    var nums = [];
+    if (pages <= 7) { for (var i = 1; i <= pages; i++) nums.push(i); }
+    else {
+      nums.push(1); if (cur > 3) nums.push('…');
+      for (var j = Math.max(2, cur - 1); j <= Math.min(pages - 1, cur + 1); j++) nums.push(j);
+      if (cur < pages - 2) nums.push('…'); nums.push(pages);
+    }
+    var btn = function (key, label, disabled, on, go, aria) {
+      return h('button', { key: key, type: 'button', className: 'prc-pgn-btn' + (on ? ' on' : ''), disabled: disabled, 'aria-label': aria, 'aria-current': on ? 'page' : undefined, onClick: function () { if (!disabled) p.onPage(go); } }, label);
+    };
+    return h('div', { className: 'pagination prc-pgn', style: p.style },
+      h('span', { className: 'prc-pgn-info' }, total === 0 ? '0 รายการ' : (from + 1) + '-' + to + ' จาก ' + total + ' รายการ'),
+      h('div', { className: 'prc-pgn-nav' },
+        btn('prev', '‹', cur <= 1, false, cur - 1, 'หน้าก่อนหน้า'),
+        nums.map(function (n, k) { return n === '…' ? h('span', { key: 'g' + k, className: 'prc-pgn-gap' }, '…') : btn('n' + n, String(n), false, n === cur, n); }),
+        btn('next', '›', cur >= pages, false, cur + 1, 'หน้าถัดไป'),
+        p.onSize ? h('select', { className: 'prc-pgn-size', value: size, 'aria-label': 'จำนวนต่อหน้า', onChange: function (e) { p.onSize(Number(e.target.value)); } },
+          [20, 50, 100].map(function (n) { return h('option', { key: n, value: n }, n + ' / หน้า'); })) : null));
+  };
+  // ปุ่มค้นหา/รีเซ็ต — วางต่อท้ายช่องค้นหา (ชิดซ้าย)
+  window.PrcDsSearchBtns = function PrcDsSearchBtns(p) {
+    return h('div', { className: 'prc-search-btns' },
+      h('button', { type: 'button', className: 'btn primary', onClick: p.onSearch }, 'ค้นหา'),
+      h('button', { type: 'button', className: 'btn', onClick: p.onReset }, 'รีเซ็ต'));
+  };
+  // StatCard ตาม DS: label (หน่วย) / ตัวเลข
+  window.PrcDsStats = function PrcDsStats(p) {
+    return h('div', { className: 'coop-statrow', style: p.style },
+      (p.items || []).filter(Boolean).map(function (it, i) {
+        var tone = it.tone === 'ok' ? 'brand' : it.tone === 'bad' ? 'danger' : it.tone === 'warn' ? 'warning' : (it.tone || '');
+        return h('div', { key: i, className: 'coop-stat' },
+          h('div', { className: 'coop-stat__label' }, it.label + (it.unit ? ' (' + it.unit + ')' : '')),
+          h('div', { className: 'coop-stat__value' + (tone ? ' coop-stat__value--' + tone : '') }, it.value));
+      }));
+  };
+  // Modal ตาม DS: วงไอคอน · หัวข้อ 16px · ปุ่ม × · ส่วนท้ายพื้นเทา ปุ่มชิดขวา
+  window.PrcDsModal = function PrcDsModal(p) {
+    var tone = p.tone || 'brand';
+    var TC = { brand: ['#eafef2', '#237450'], warn: ['#fffbe6', '#d48806'], danger: ['#fff2f0', '#ff4d4f'], info: ['#e6f4ff', '#1677ff'] }[tone] || ['#eafef2', '#237450'];
+    React.useEffect(function () {
+      var k = function (e) { if (e.key === 'Escape' && p.onCancel) { e.stopPropagation(); p.onCancel(); } };
+      document.addEventListener('keydown', k, true); return function () { document.removeEventListener('keydown', k, true); };
+    }, []);
+    return h('div', { 'data-pc-own': '1', style: { position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 } },
+      h('div', { role: 'dialog', 'aria-modal': 'true', 'aria-label': p.title, style: { width: p.width || 520, maxWidth: '100%', maxHeight: '90vh', display: 'flex', flexDirection: 'column', background: '#fff', borderRadius: 8, boxShadow: '0 6px 24px rgba(0,0,0,.18)', overflow: 'hidden', fontFamily: 'inherit' } },
+        h('div', { style: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: '16px 20px', borderBottom: '1px solid #f0f0f0' } },
+          h('span', { style: { width: 36, height: 36, borderRadius: '50%', background: TC[0], color: TC[1], display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } }, ico(p.icon || (tone === 'danger' || tone === 'warn' ? 'warning' : tone === 'info' ? 'info' : 'check'), 18)),
+          h('div', { style: { flex: 1, minWidth: 0 } },
+            h('div', { style: { fontSize: 16, fontWeight: 600, color: 'rgba(0,0,0,.88)', lineHeight: 1.5 } }, p.title),
+            p.sub ? h('div', { style: { fontSize: 12, color: 'rgba(0,0,0,.45)', marginTop: 2 } }, p.sub) : null),
+          p.onCancel ? h('button', { type: 'button', 'aria-label': 'ปิด', title: 'ปิด', onClick: p.onCancel, style: { width: 28, height: 28, border: 'none', background: 'transparent', borderRadius: 4, color: 'rgba(0,0,0,.45)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' } }, ico('close', 16) || '×') : null),
+        h('div', { style: { padding: '16px 20px', fontSize: 13, lineHeight: 1.7, overflowY: 'auto' } }, p.children),
+        p.noFooter ? null : h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '12px 20px', background: '#fafafa', borderTop: '1px solid #f0f0f0' } },
+          p.footer || [
+            p.onCancel ? h('button', { key: 'c', type: 'button', className: 'btn', onClick: p.onCancel }, p.cancelLabel || 'ยกเลิก') : null,
+            p.onConfirm ? h('button', { key: 'o', type: 'button', className: 'btn ' + (tone === 'danger' ? 'danger' : 'primary'), disabled: !!p.confirmDisabled, onClick: p.onConfirm }, p.confirmLabel || 'ยืนยัน') : null
+          ])));
+  };
+  // แท็บตาม DS ระบบประมวลผล (tabs-bar)
+  window.PrcDsTabs = function PrcDsTabs(p) {
+    return h('div', { className: 'tabs-bar prc-ds-tabs', role: 'tablist', style: p.style },
+      p.tabs.map(function (t) {
+        var on = t[0] === p.value;
+        return h('button', { key: t[0], type: 'button', role: 'tab', 'aria-selected': on, className: 'tab' + (on ? ' active' : ''), onClick: function () { p.onChange(t[0]); } },
+          t[1], t[2] != null ? h('span', { className: 'count' }, t[2]) : null);
+      }));
+  };
+})();
 
 // ───── dividend-103-104.js ─────
 // ════════════════════════════════════════════════════════════════════
@@ -196,15 +1329,7 @@
     return h('tbody', { 'aria-busy': 'true' }, out);
   }
   function prcDxPager(p) {
-    var pages = Math.max(1, Math.ceil(p.total / p.size));
-    var cur = Math.min(p.page, pages);
-    return h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', marginTop: 10, fontSize: 12.5 } },
-      h('span', { className: 'muted' }, 'แสดงต่อหน้า'),
-      h('select', { className: 'l2-select', style: { width: 76 }, value: p.size, onChange: function (e) { p.onSize(Number(e.target.value)); } },
-        [10, 25, 50].map(function (n) { return h('option', { key: n, value: n }, n); })),
-      h('button', { className: 'btn sm', disabled: cur <= 1, onClick: function () { p.onPage(cur - 1); } }, '‹ ก่อนหน้า'),
-      h('span', null, 'หน้า ' + cur + ' / ' + pages),
-      h('button', { className: 'btn sm', disabled: cur >= pages, onClick: function () { p.onPage(cur + 1); } }, 'ถัดไป ›'));
+    return h(window.PrcDsPager, { total: p.total, size: p.size, page: p.page, onPage: p.onPage, onSize: p.onSize });
   }
   function prcDxSortTh(label, key, cur, dir, onSort, num, extra) {
     var on = cur === key;
@@ -218,10 +1343,7 @@
     onToast && onToast('กลับไปหน้าประมวลปันผล (ต้นแบบนี้ยังไม่ได้ผูกเส้นทาง)');
   }
   // แถบเลือกสถานะหน้าจอสำหรับสาธิตเท่านั้น (ไม่ใช่ส่วนของหน้าจริง)
-  function prcDxDemoBar(children) {
-    return h('div', { style: { marginTop: 12, padding: '8px 12px', border: '1px dashed var(--border, #d9d9d9)', borderRadius: 8, fontSize: 12.5, display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center' } },
-      h('span', { className: 'muted' }, 'ตัวเลือกสาธิตการแสดงผล (ไม่ใช่ส่วนของหน้าจริง)'), children);
-  }
+  function prcDxDemoBar() { return null; } // ตัดแถบสาธิตออกตาม DS
   function prcDxSel(label, value, opts, onChange) {
     return h('label', { style: { display: 'inline-flex', gap: 6, alignItems: 'center' } }, label,
       h('select', { className: 'l2-select', style: { width: 'auto', minWidth: 130 }, value: value, onChange: function (e) { onChange(e.target.value); } },
@@ -325,8 +1447,11 @@
     var yBE = prcDxYearBE();
     var s1 = useState(String(yBE - 1)), year = s1[0], setYear = s1[1];
     var s2 = useState('DIVIDEND'), kind = s2[0], setKind = s2[1];
-    var s3 = useState('PREVIEW'), round = s3[0], setRound = s3[1];
+    var round = year === String(yBE) ? 'PREVIEW' : 'COMPLETED';   // ปีปัจจุบัน = รอบทดลอง · ปีก่อน = ยืนยันผลแล้ว
     var s4 = useState('normal'), demo = s4[0], setDemo = s4[1];
+    var DR0 = { year: String(yBE - 1), kind: 'DIVIDEND', qId: '', qName: '', reasonF: '', onlyZero: false, onlyHeld: false };
+    var sDr = useState(DR0), dr = sDr[0], setDr = sDr[1];
+    function sd(k) { return function (v) { var o = Object.assign({}, dr); o[k] = v; setDr(o); }; }
     var s5 = useState(''), qId = s5[0], setQId = s5[1];
     var s6 = useState(''), qName = s6[0], setQName = s6[1];
     var s7 = useState(''), reasonF = s7[0], setReasonF = s7[1];
@@ -335,7 +1460,7 @@
     var s10 = useState('id'), sortKey = s10[0], setSortKey = s10[1];
     var s11 = useState('asc'), sortDir = s11[0], setSortDir = s11[1];
     var s12 = useState(1), page = s12[0], setPage = s12[1];
-    var s13 = useState(10), size = s13[0], setSize = s13[1];          // ขนาดหน้าตั้งต้น 10 = ค่าตั้งต้นของทีม
+    var s13 = useState(20), size = s13[0], setSize = s13[1];
     var s14 = useState({}), open = s14[0], setOpen = s14[1];
     var s15 = useState(true), loading = s15[0], setLoading = s15[1];
     var s16 = useState(0), tick = s16[0], setTick = s16[1];
@@ -344,9 +1469,11 @@
       setLoading(true);
       var t = setTimeout(function () { setLoading(false); }, 450);
       return function () { clearTimeout(t); };
-    }, [year, kind, round, demo, tick]);
+    }, [year, kind, demo, tick]);
 
-    var rows = useMemo(function () { return year === String(yBE - 1) ? prcDmBuild(kind) : []; }, [year, kind, yBE]);
+    var rows = useMemo(function () { return (year === String(yBE - 1) || year === String(yBE)) ? prcDmBuild(kind) : []; }, [year, kind, yBE]);
+    function doSearch(d) { d = d || dr; setYear(d.year); setKind(d.kind); setQId(d.qId); setQName(d.qName); setReasonF(d.reasonF); setOnlyZero(d.onlyZero); setOnlyHeld(d.year === String(yBE) ? false : d.onlyHeld); setPage(1); setOpen({}); }
+    function doReset() { setDr(DR0); doSearch(DR0); }
     var dividend = kind === 'DIVIDEND';
     var showHold = round !== 'PREVIEW';
     var kindName = dividend ? 'ปันผล' : 'เฉลี่ยคืน';
@@ -478,7 +1605,7 @@
         !isLoad ? prcDxPager({ total: view.length, size: size, page: cur, onPage: setPage, onSize: function (n) { setSize(n); setPage(1); } }) : null);
     }
 
-    return h('div', { 'data-screen-label': 'ผลปันผล/เงินเฉลี่ยคืนรายสมาชิก' },
+    return h('div', { className: 'prc-ds15', 'data-screen-label': 'ผลปันผล/เงินเฉลี่ยคืนรายสมาชิก' },
       prcDxHead({
         icon: 'shares', title: 'ผลปันผล/เงินเฉลี่ยคืนรายสมาชิก',
         subtitle: 'ประมวลผลและจัดเก็บ · ปันผล–เฉลี่ยคืน — ตรวจผลรายสมาชิกก่อนจ่าย พร้อมเหตุที่ได้ 0.00',
@@ -490,35 +1617,36 @@
       round === 'COMPLETED' ? prcDxBox('ok', 'check', h('span', null, h('b', null, 'ยืนยันผลแล้ว'), ' ผลของปีนี้ถูกตรึงไว้ แก้ค่าตั้งภายหลังก็ไม่เปลี่ยนผลที่ตรึง · สมาชิกที่ถูกกันยอดจะยังไม่ถูกส่งออกจ่ายจนกว่าจะปลดที่หน้าปลดการกันยอด'), 'r2') : null,
       round === 'CANCELLED' ? prcDxBox('bad', 'info', h('span', null, h('b', null, 'รอบนี้ถูกยกเลิกแล้ว — ผลที่แสดงเก็บเป็นประวัติเท่านั้น ไม่ใช้จ่าย')), 'r3') : null,
       prcDxSec({
-        title: 'ค้นหาผลรายสมาชิก',
+        title: 'ค้นหา',
         children: h('div', { className: 'icr-strip' },
-          prcDxFld({ label: 'ปี', w: 120, children: h('select', { className: 'l2-select', value: year, onChange: reset(setYear) },
-            [String(yBE - 1), String(yBE - 2)].map(function (y) { return h('option', { key: y, value: y }, y); })) }),
-          prcDxFld({ label: 'ชนิด', w: 150, children: h('select', { className: 'l2-select', value: kind, onChange: reset(setKind) },
+          prcDxFld({ label: 'ปี', w: 120, children: h('select', { className: 'l2-select', value: dr.year, onChange: function (e) { sd('year')(e.target.value); } },
+            [String(yBE), String(yBE - 1), String(yBE - 2)].map(function (y) { return h('option', { key: y, value: y }, y); })) }),
+          prcDxFld({ label: 'ชนิด', w: 150, children: h('select', { className: 'l2-select', value: dr.kind, onChange: function (e) { var o = Object.assign({}, dr, { kind: e.target.value, reasonF: '' }); setDr(o); } },
             h('option', { value: 'DIVIDEND' }, 'ปันผล'), h('option', { value: 'REBATE' }, 'เฉลี่ยคืน')) }),
-          prcDxFld({ label: 'เลขสมาชิก (ตรงตัว)', w: 160, children: h('input', { className: 'l2-input', value: qId, placeholder: 'เช่น M-900101', onChange: function (e) { reset(setQId)(e.target.value); } }) }),
-          prcDxFld({ label: 'ชื่อ-สกุล (บางส่วน)', w: 190, children: h('input', { className: 'l2-input', value: qName, onChange: function (e) { reset(setQName)(e.target.value); } }) }),
-          prcDxFld({ label: 'เหตุที่ได้ 0.00', w: 250, children: h('select', { className: 'l2-select', value: reasonF, onChange: reset(setReasonF) },
-            [h('option', { key: '', value: '' }, 'ทั้งหมด')].concat(Object.keys(PRC_DM_REASONS).filter(function (c) { return dividend ? c !== 'REBATE_BASE_ZERO_PROJECT_ONLY' : c !== 'BASE_ZERO_AFTER_WITHDRAW'; })
+          prcDxFld({ label: 'เลขสมาชิก', w: 160, children: h('input', { className: 'l2-input', value: dr.qId, placeholder: 'เช่น M-900101', onChange: function (e) { sd('qId')(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter') doSearch(); } }) }),
+          prcDxFld({ label: 'ชื่อ-สกุล', w: 190, children: h('input', { className: 'l2-input', value: dr.qName, placeholder: 'ชื่อหรือนามสกุล', onChange: function (e) { sd('qName')(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter') doSearch(); } }) }),
+          prcDxFld({ label: 'เหตุที่ได้ 0.00', w: 250, children: h('select', { className: 'l2-select', value: dr.reasonF, onChange: function (e) { sd('reasonF')(e.target.value); } },
+            [h('option', { key: '', value: '' }, 'ทั้งหมด')].concat(Object.keys(PRC_DM_REASONS).filter(function (c) { return dr.kind === 'DIVIDEND' ? c !== 'REBATE_BASE_ZERO_PROJECT_ONLY' : c !== 'BASE_ZERO_AFTER_WITHDRAW'; })
               .map(function (c) { return h('option', { key: c, value: c }, PRC_DM_REASONS[c]); }))) }),
-          h('label', { style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, alignSelf: 'flex-end', paddingBottom: 6 } },
-            h('input', { type: 'checkbox', checked: onlyZero, onChange: function (e) { reset(setOnlyZero)(e.target.checked); } }), 'เฉพาะผล 0.00'),
-          h('label', { style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, alignSelf: 'flex-end', paddingBottom: 6 }, title: showHold ? undefined : 'รอบทดลองยังไม่มีการกันยอด' },
-            h('input', { type: 'checkbox', checked: onlyHeld, disabled: !showHold, onChange: function (e) { reset(setOnlyHeld)(e.target.checked); } }), 'เฉพาะที่ถูกกันยอด'))
+          h('label', { style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, alignSelf: 'flex-end', height: 32 } },
+            h('input', { type: 'checkbox', checked: dr.onlyZero, onChange: function (e) { sd('onlyZero')(e.target.checked); } }), 'เฉพาะผล 0.00'),
+          h('label', { style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, alignSelf: 'flex-end', height: 32 }, title: dr.year === String(yBE) ? 'รอบทดลองยังไม่มีการกันยอด' : undefined },
+            h('input', { type: 'checkbox', checked: dr.onlyHeld && dr.year !== String(yBE), disabled: dr.year === String(yBE), onChange: function (e) { sd('onlyHeld')(e.target.checked); } }), 'เฉพาะที่ถูกกันยอด'),
+          h(window.PrcDsSearchBtns, { onSearch: function () { doSearch(); }, onReset: doReset }))
       }),
-      prcDxDemoBar(h(React.Fragment, null,
-        prcDxSel('สถานะรอบ', round, [['PREVIEW', 'รอบทดลอง'], ['COMPLETED', 'ยืนยันผลแล้ว'], ['CANCELLED', 'ยกเลิกแล้ว']], function (v) { setRound(v); if (v === 'PREVIEW') setOnlyHeld(false); setPage(1); }),
-        prcDxSel('สถานะหน้าจอ', demo, [['normal', 'ปกติ'], ['loading', 'กำลังโหลด'], ['error', 'ข้อผิดพลาด']], setDemo),
-        h('span', { className: 'muted' }, 'ปีที่ไม่มีรอบ (ปี ' + (yBE - 2) + ') = แสดงหน้าจอ "ยังไม่มีผลการประมวลผล"'))),
       prcDxSec({
         title: 'ผลรายสมาชิก ปี ' + year + ' ชนิด' + kindName + ' — ' + PRC_DM_ROUND_LABEL[round],
         style: { marginTop: 12 },
         children: h('div', null,
-          body,
-          (!isErr && !noData) ? h('div', { style: { marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-light, #f0f0f0)', fontSize: 13.5, lineHeight: 1.8 } },
-            h('div', null, h('b', null, 'รวมทั้งรอบ: '), 'ผู้ได้ ' + paid.length + ' ราย · ยอดรวม ' + prcDxFmt(sumAmt) + ' บาท · ได้ 0.00 จากกฎ ' + zeroRule + ' ราย · ทั้งหมด ' + rows.length + ' ราย (ตามเงื่อนไขที่เลือก ' + view.length + ' ราย)'),
-            showHold ? h('div', null, h('b', null, 'กันยอด: '), heldList.length + ' ราย · ยอดที่กัน ' + prcDxFmt(sumHeld) + ' บาท · ส่งออกได้ ' + prcDxFmt(round === 'CANCELLED' ? 0 : sumAmt - sumHeld) + ' บาท' + (round === 'CANCELLED' ? ' (รอบยกเลิก ไม่ส่งออกจ่าย)' : '')) : null,
-            h('div', { className: 'muted', style: { fontSize: 12 } }, 'ค่าตั้งต้นของทีม ยังไม่ได้รับการยืนยันจากสหกรณ์: ขนาดหน้า 10 รายการ · เรียงตามเลขสมาชิกน้อยไปมาก · ยอดแสดง 2 ตำแหน่ง · ปัดลงสลึง · หน้านี้ดูอย่างเดียว ไม่มีปุ่มแก้ยอดรายสมาชิก ไม่มีปุ่มปลดการกันยอด')) : null)
+          (!isErr && !noData && !isLoad) ? h(window.PrcDsStats, { items: [
+            { label: 'ผู้ได้รับ', unit: 'ราย', value: paid.length.toLocaleString('en-US') },
+            { label: 'ยอดรวม', unit: 'บาท', value: prcDxFmt(sumAmt), tone: 'ok' },
+            { label: 'ได้ 0.00 จากกฎ', unit: 'ราย', value: zeroRule, tone: zeroRule ? 'bad' : '' },
+            showHold ? { label: 'กันยอด', unit: 'ราย', value: heldList.length, tone: heldList.length ? 'warn' : '' } : null,
+            showHold ? { label: 'ยอดที่กัน', unit: 'บาท', value: prcDxFmt(sumHeld) } : null,
+            showHold ? { label: 'ส่งออกจ่ายได้', unit: 'บาท', value: prcDxFmt(round === 'CANCELLED' ? 0 : sumAmt - sumHeld), tone: 'ok' } : null
+          ] }) : null,
+          body)
       }));
   };
 
@@ -566,9 +1694,10 @@
     var s5 = useState('diff'), sortKey = s5[0], setSortKey = s5[1];
     var s6 = useState('desc'), sortDir = s6[0], setSortDir = s6[1];
     var s7 = useState(1), page = s7[0], setPage = s7[1];
-    var s8 = useState(10), size = s8[0], setSize = s8[1];
+    var s8 = useState(20), size = s8[0], setSize = s8[1];
     var s9 = useState(true), loading = s9[0], setLoading = s9[1];
     var s10 = useState(0), tick = s10[0], setTick = s10[1];
+    var s11 = useState(''), dq = s11[0], setDq = s11[1];
     useEffect(function () {
       setLoading(true);
       var t = setTimeout(function () { setLoading(false); }, 450);
@@ -646,21 +1775,14 @@
         !isLoad ? prcDxPager({ total: view.length, size: size, page: cur, onPage: setPage, onSize: function (n) { setSize(n); setPage(1); } }) : null);
     }
 
-    return h('div', { 'data-screen-label': 'รายงานผลต่าง R1/R2' },
+    return h('div', { className: 'prc-ds15', 'data-screen-label': 'รายงานผลต่าง R1/R2' },
       prcDxHead({
         icon: 'receipt', title: 'รายงานผลต่าง R1/R2',
-        subtitle: 'เฉลี่ยคืน ปี ' + year + ' · รายชื่อให้เจ้าหน้าที่ตรวจก่อนจ่าย · ' + (round === 'PREVIEW' ? 'รอบทดลอง (ยังไม่ยืนยันผล)' : 'ยืนยันผลแล้ว (อ่านอย่างเดียว)'),
+        subtitle: 'เฉลี่ยคืน ปี ' + year + ' · โหมดที่ใช้ตามค่าตั้ง: ' + usedName + ' · ' + (round === 'PREVIEW' ? 'รอบทดลอง (ยังไม่ยืนยันผล)' : 'ยืนยันผลแล้ว (อ่านอย่างเดียว)'),
         actions: h(React.Fragment, null,
           h('button', { className: 'btn primary sm', disabled: isErr || isEmpty || isLoad, onClick: function () { onToast && onToast('ส่งออก Excel รายงานผลต่าง R1/R2 ปี ' + year + ' จำนวน ' + view.length + ' แถว (ต้นแบบ — ยังไม่สร้างไฟล์จริง)'); } }, prcDxIcon('download', 13), ' ส่งออก Excel'),
           h('button', { className: 'btn sm', onClick: function () { prcDxGoBack(props, onToast); } }, 'กลับหน้าประมวลผล'))
       }),
-      prcDxBox('info', 'info', h('div', null,
-        h('div', null, h('b', null, 'ผู้ตรวจต้องรู้: '), 'สมาชิกที่ผิดนัดก่อนวันปรับโครงสร้างหนี้ในปีเดียวกัน อาจได้เงินเฉลี่ยคืนต่างกันตามวิธีนับ — R1 นับทุกงวดของปี · R2 นับเฉพาะงวดหลังวันปรับโครงสร้าง ระบบคำนวณไว้ทั้งสองแบบแล้วแสดงเฉพาะรายที่ผลต่างกัน'),
-        h('div', null, 'วันที่ปรับโครงสร้างในรายงานนี้ดูอย่างเดียว กรอก/แก้ที่ใบคำขอปรับโครงสร้างหนี้ · หน้านี้ไม่มีปุ่มลงนามหรือยืนยันการตรวจ — ยืนยันผลที่หน้าประมวลปันผล และรายการในรายงานนี้ไม่ทำให้ปุ่มยืนยันผลถูกปิด')), 'intro'),
-      prcDxBox(mode === 'EMPTY' ? 'warn' : 'ok', mode === 'EMPTY' ? 'info' : 'check', h('div', null,
-        h('b', null, 'โหมดที่ใช้ตามค่าตั้ง: ' + usedName),
-        h('div', null, 'ผลที่จ่ายคือผลของโหมดนี้ · ค่าตั้งต้นของทีม (นับเฉพาะงวดหลังวันปรับโครงสร้าง) ยังไม่ได้รับการยืนยันจากสหกรณ์ · เปลี่ยนเป็นนับทั้งปีได้ที่ค่าตั้ง'),
-        mode === 'EMPTY' ? h('div', null, 'ยังไม่ได้ตั้งโหมดในค่าตั้ง ระบบจึงใช้ค่าเริ่มต้นและบันทึกโหมดที่ใช้ไว้กับรอบนี้') : null), 'mode'),
       round === 'PREVIEW' ? prcDxBox('warn', 'info', h('div', null,
         h('div', null, h('b', null, 'คำเตือนก่อนจ่ายเฉลี่ยคืน: '), 'ระบบยังไม่ได้รับข้อมูลการยกเลิกการปรับโครงสร้างหนี้จากสินเชื่อ — 3 รายถูกงดเฉลี่ยคืนด้วยเหตุผิดนัดสัญญาปรับโครงสร้าง กรุณาตรวจกับสินเชื่อว่ามีการยกเลิกการปรับโครงสร้างหรือไม่ก่อนจ่าย หากพบว่ายกเลิกจริง ให้บันทึกการยกเลิกพร้อมวันที่มีผลของสัญญาในระบบนี้แล้วคำนวณซ้ำ'),
         h('div', { className: 'table-wrap', style: { marginTop: 8, overflowX: 'auto' } }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
@@ -672,24 +1794,23 @@
         h('div', { style: { marginTop: 8, paddingTop: 8, borderTop: '1px solid #ffe58f' } },
           h('b', null, 'ปี ' + year + ' มี 1 เหตุการณ์ผิดนัดที่ถูกยกเลิกว่าบันทึกผิด'), ' — กรุณาตรวจรายชื่อก่อนจ่ายว่าผลเงินถูกต้อง (เตือนเท่านั้น ไม่เปลี่ยนผลเงินอัตโนมัติ): สมาชิกตัวอย่าง ญ (M-900114) สัญญา ส-911401 เหตุการณ์ผิดนัดเดือน เม.ย. เหตุผลกลับ: บันทึกผิดงวด')), 'warn39') : null,
       round === 'COMPLETED' ? prcDxBox('ok', 'check', 'ยืนยันผลรอบแล้ว — ตัวเลขในรายงานนี้ถูกตรึงตามรอบที่ยืนยัน แสดงอย่างเดียว', 'frozen') : null,
-      prcDxDemoBar(h(React.Fragment, null,
-        prcDxSel('สถานะรอบ', round, [['PREVIEW', 'รอบทดลอง'], ['COMPLETED', 'ยืนยันผลแล้ว']], function (v) { setRound(v); setPage(1); }),
-        prcDxSel('โหมดที่ตั้งไว้', mode, [['R2', 'R2 (ค่าตั้งต้น)'], ['R1', 'R1'], ['EMPTY', 'ยังไม่ได้ตั้ง']], setMode),
-        prcDxSel('สถานะหน้าจอ', demo, [['normal', 'ปกติ'], ['empty', 'ไม่มีผลต่าง'], ['loading', 'กำลังโหลด'], ['error', 'ข้อผิดพลาด']], function (v) { setDemo(v); setPage(1); }))),
+      prcDxSec({
+        title: 'ค้นหา',
+        style: { marginTop: 12 },
+        children: h('div', { className: 'icr-strip' },
+          prcDxFld({ label: 'เลขสมาชิก / เลขสัญญา', w: 260, children: h('input', { className: 'l2-input', placeholder: 'เช่น M-900101 หรือ ส-910101', value: dq, onChange: function (e) { setDq(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter') { setQ(dq); setPage(1); } } }) }),
+          h(window.PrcDsSearchBtns, { onSearch: function () { setQ(dq); setPage(1); }, onReset: function () { setDq(''); setQ(''); setPage(1); } }))
+      }),
       prcDxSec({
         title: 'รายชื่อสมาชิกที่ผล R1 กับ R2 ต่างกัน',
         style: { marginTop: 12 },
         children: h('div', null,
-          (!isErr && !isEmpty) ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 8 } },
-            [['ผลต่างรวมของรอบ (นับสมาชิกไม่ซ้ำ)', prcDxFmt(sumDiff) + ' บาท'], ['สมาชิกที่ผลต่างกัน', memberCnt + ' ราย'], ['แถวที่ต้องตรวจด้วยมือ', errCnt + ' แถว']].map(function (c) {
-              return h('div', { key: c[0], style: { flex: '1 1 0', minWidth: 190, padding: '10px 14px', borderRadius: 8, background: 'var(--surface-muted, #FAFAFA)', border: '1px solid var(--border-light, #F0F0F0)' } },
-                h('div', { className: 'muted', style: { fontSize: 12 } }, c[0]), h('div', { style: { fontSize: 18, fontWeight: 700 } }, c[1]));
-            })) : null,
-          !isErr && !isEmpty ? h('div', { style: { display: 'flex', gap: 10, alignItems: 'center', marginTop: 12, flexWrap: 'wrap' } },
-            h('input', { className: 'l2-input', style: { width: 240 }, placeholder: 'ค้นเลขสมาชิก / เลขสัญญา', value: q, onChange: function (e) { setQ(e.target.value); setPage(1); } }),
-            h('span', { className: 'muted', style: { fontSize: 12.5 } }, 'พบ ' + view.length + ' แถว · สมาชิกที่มี 2 สัญญาแสดง 2 แถวด้วยตัวเลขชุดเดียวกัน แต่นับผลต่างครั้งเดียว')) : null,
-          body,
-          h('div', { className: 'muted', style: { fontSize: 12, marginTop: 10 } }, 'ตัวเลขเป็นข้อมูลสมมติ ไม่ใช่ผลคาดหวังของโหมดใด · ค่าตั้งต้นของทีม ยังไม่ได้รับการยืนยันจากสหกรณ์: ขนาดหน้า 10 แถว · เรียงผลต่างมากไปน้อย'))
+          (!isErr && !isEmpty && !isLoad) ? h(window.PrcDsStats, { items: [
+            { label: 'ผลต่างรวมของรอบ', unit: 'บาท', value: prcDxFmt(sumDiff), tone: 'ok' },
+            { label: 'สมาชิกที่ผลต่างกัน', unit: 'ราย', value: memberCnt },
+            { label: 'แถวที่ต้องตรวจด้วยมือ', unit: 'แถว', value: errCnt, tone: errCnt ? 'bad' : '' }
+          ] }) : null,
+          body)
       }),
       prcDxSec({
         title: 'รายการกันยอดของรอบนี้ (เฉลี่ยคืน)',
@@ -758,20 +1879,9 @@
       prcHqIcon('info'), ' ', m.text);
   }
   // ป้ายค่าตั้งต้นของทีม (ใช้กับกติกาที่ยัง [รอยืนยัน] ในเอกสาร)
-  function prcHqTeamNote(extra) {
-    return h('div', { className: 'muted', style: { fontSize: 12, marginTop: 6 } },
-      'ค่าตั้งต้นของทีม ยังไม่ได้รับการยืนยันจากสหกรณ์', extra ? ' · ' + extra : '');
-  }
+  function prcHqTeamNote() { return null; } // ตัดป้ายต้นแบบออกตาม DS
   // แถบเลือกผู้ใช้ตัวอย่าง / สถานะหน้า (เฉพาะดูตัวอย่าง ไม่ใช่ฟังก์ชันจริง)
-  function prcHqDemoBar(fields) {
-    return h('div', { className: 'icr-strip', style: { marginTop: 12, border: '1px dashed var(--border, #d9d9d9)', padding: '8px 12px' } },
-      h('div', { className: 'muted', style: { fontSize: 12, alignSelf: 'center', minWidth: 150 } }, 'ตัวเลือกดูตัวอย่างหน้า (ไม่ใช่ฟังก์ชันจริง)'),
-      fields.map(function (f, i) {
-        return h(PrcHqFldBox, { key: i, label: f.label, w: f.w },
-          h('select', { className: 'l2-select', value: f.value, onChange: function (e) { f.set(e.target.value); } },
-            f.opts.map(function (o) { return h('option', { key: o[0], value: o[0] }, o[1]); })));
-      }));
-  }
+  function prcHqDemoBar() { return null; } // ตัดแถบสาธิตออกตาม DS
   function PrcHqFldBox(p) { return prcHqFld({ label: p.label, w: p.w || 230 }, p.children); }
   function prcHqStateBox(kind, text, onRetry) {
     if (kind === 'loading') return h('div', { className: 'muted', role: 'status', style: { padding: 24, textAlign: 'center' } }, text);
@@ -782,14 +1892,9 @@
     return h('div', { className: 'muted', style: { padding: 24, textAlign: 'center' } }, text);
   }
   function PrcHqModal(p) {
-    return h('div', { role: 'alertdialog', 'aria-label': p.title, style: { position: 'fixed', inset: 0, zIndex: 920, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
-      h('div', { style: { background: '#fff', borderRadius: 8, padding: '20px 24px', width: 520, maxWidth: '92vw', maxHeight: '86vh', overflowY: 'auto', boxShadow: '0 6px 24px rgba(0,0,0,.18)' } },
-        h('div', { style: { fontSize: 16, fontWeight: 600 } }, p.title),
-        h('div', { style: { fontSize: 13.5, lineHeight: 1.7, marginTop: 12 } }, p.children),
-        h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 18 } },
-          h('button', { className: 'btn sm', onClick: p.onCancel }, p.cancelLabel || 'กลับไปแก้ไข'),
-          h('button', { className: 'btn primary sm', onClick: p.onConfirm }, p.confirmLabel || 'ยืนยัน'))));
+    return h(window.PrcDsModal, { title: p.title, tone: p.tone || 'brand', onCancel: p.onCancel, onConfirm: p.onConfirm, cancelLabel: p.cancelLabel === 'กลับไปแก้ไข' ? 'ยกเลิก' : (p.cancelLabel || 'ยกเลิก'), confirmLabel: p.confirmLabel }, p.children);
   }
+
   function prcHqCheck(checked, onChange, label, disabled) {
     return h('label', { style: { display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, lineHeight: 1.5, marginTop: 8, cursor: disabled ? 'default' : 'pointer' } },
       h('input', { type: 'checkbox', checked: !!checked, disabled: !!disabled, onChange: function (e) { onChange(e.target.checked); }, style: { marginTop: 3 } }),
@@ -841,6 +1946,12 @@
     var qS = useState(''), q = qS[0], setQ = qS[1];
     var kindS = useState(''), kind = kindS[0], setKind = kindS[1];
     var stS = useState('HELD'), stFilter = stS[0], setStFilter = stS[1];
+    var drS = useState({ q: '', kind: '', st: 'HELD' }), dr = drS[0], setDr = drS[1];
+    var pgS = useState(1), page = pgS[0], setPage = pgS[1];
+    var szS = useState(20), size = szS[0], setSize = szS[1];
+    function sd(k) { return function (v) { var o = Object.assign({}, dr); o[k] = v; setDr(o); }; }
+    function doSearch(d) { d = d || dr; setQ(d.q); setKind(d.kind); setStFilter(d.st); setPage(1); }
+    function doReset() { var d = { q: '', kind: '', st: 'HELD' }; setDr(d); doSearch(d); }
     var selS = useState({}), sel = selS[0], setSel = selS[1];
     var reasonS = useState(''), reason = reasonS[0], setReason = reasonS[1];
     var docS = useState(''), docNo = docS[0], setDocNo = docS[1];
@@ -900,7 +2011,8 @@
     if (scr === 'loading') tableArea = prcHqStateBox('loading', 'กำลังโหลดรายการกันยอด…');
     else if (scr === 'error') tableArea = prcHqStateBox('error', 'อ่านสถานะอายัดของสมาชิก M-900103 ไม่ได้ จึงยังไม่ส่งยอดปันผล/เฉลี่ยคืนของรายนี้ กรุณาลองใหม่', function () { setScr('normal'); });
     else if (scr === 'empty' || shown.length === 0) tableArea = prcHqStateBox('empty', 'ไม่มีรายการกันยอด');
-    else tableArea = prcHqTable(cols, shown, function (r) { return r.id; });
+    else tableArea = h('div', null, prcHqTable(cols, shown.slice((Math.min(page, Math.max(1, Math.ceil(shown.length / size))) - 1) * size, Math.min(page, Math.max(1, Math.ceil(shown.length / size))) * size), function (r) { return r.id; }),
+      h(window.PrcDsPager, { total: shown.length, page: page, size: size, onPage: setPage, onSize: function (n) { setSize(n); setPage(1); } }));
 
     var releasePanel = !me.holder ? h('div', { className: 'muted', style: { fontSize: 13 } }, 'ท่านดูรายการได้ แต่ไม่มีสิทธิ์ปลดการกันยอด จึงไม่แสดงช่องกรอกและปุ่มปลด')
       : h('div', { style: { maxWidth: 680 } },
@@ -914,30 +2026,29 @@
         prcHqCheck(ackEnd, setAckEnd, 'รับทราบว่าอายัดสิ้นสุดตามเอกสารที่ระบุ (ต้องติ๊กทุกครั้งที่กดปลด)'),
         anyFlagOn ? prcHqCheck(ackFlag, setAckFlag, 'รับทราบว่าสมาชิกยังติ๊กอายัดอยู่ (มีรายการที่เลือกซึ่งสมาชิกยังติ๊กอายัดไว้)') : null,
         mineSet.length > 0 ? prcHqMsg({ tone: 'warn', text: 'ท่านเป็นผู้ตั้งอายัดของ ' + mineSet.length + ' รายการที่เลือก — ระบบจะไม่ปลดรายการเหล่านี้ให้ ต้องให้ผู้ถือสิทธิ์ปลดอีกคนทำ' }, 'mine') : null,
-        h('div', { style: { display: 'flex', gap: 8, marginTop: 14 } },
-          h('button', { className: 'btn primary sm', disabled: !canRelease, onClick: function () { setConfirmOpen(true); } }, 'ปลดการกันยอด'),
-          h('button', { className: 'btn sm', onClick: function () { setSel({}); setReason(''); setDocNo(''); setAckEnd(false); setAckFlag(false); setMsgs([]); } }, 'ล้าง')),
+        h('div', { style: { display: 'flex', gap: 8, marginTop: 16, justifyContent: 'flex-end' } },
+          h('button', { className: 'btn', onClick: function () { setSel({}); setReason(''); setDocNo(''); setAckEnd(false); setAckFlag(false); setMsgs([]); } }, 'ยกเลิก'),
+          h('button', { className: 'btn primary', disabled: !canRelease, onClick: function () { setConfirmOpen(true); } }, 'ปลดการกันยอด')),
         prcHqTeamNote('ผู้ปลดต้องไม่ใช่ผู้ตั้งอายัดรายการนั้น · ไม่ระบุแผนกผู้ปลด'));
 
-    return h('div', null,
+    return h('div', { className: 'prc-ds15' },
       prcHqHead({ icon: 'receipt', title: 'ปลดการกันยอดจ่ายปันผล/เฉลี่ยคืน', subtitle: 'รายการยอดที่กันไว้ไม่จ่ายออก เพราะสมาชิกถูกอายัด · ผู้มีสิทธิ์ปลดเป็นรายรายการ พร้อมเหตุผลและเลขเอกสาร' }),
-      h('div', { className: 'dn-status-alert warn', role: 'status', style: { marginTop: 12 } }, prcHqIcon('info'),
-        h('span', null, 'สมาชิกที่ถูกติ๊กอายัดจะไม่ได้รับปันผล/เฉลี่ยคืนตอนจ่ายออก ระบบกันยอดไว้ก่อน (ผลคำนวณไม่เปลี่ยน) · การติ๊กอายัดออกที่หน้าสถานภาพสมาชิกไม่ได้ปลดการกันยอดให้เอง · ปลดแล้วยอดกลับเข้าการจ่ายปกติ แต่ระบบไม่จ่ายให้เอง')),
-      prcHqDemoBar([
-        { label: 'ผู้ใช้ตัวอย่าง', w: 380, value: user, set: function (v) { setUser(v); setSel({}); setMsgs([]); }, opts: Object.keys(PRC_HQ_USERS).map(function (k) { return [k, PRC_HQ_USERS[k].label]; }) },
-        { label: 'สถานะหน้าจอ', w: 190, value: scr, set: setScr, opts: [['normal', 'ปกติ'], ['loading', 'กำลังโหลด'], ['empty', 'ไม่มีรายการ'], ['error', 'อ่านข้อมูลไม่ได้']] }
-      ]),
-      prcHqSec({ title: 'รายการกันยอด (รายชื่อตรวจก่อนจ่าย)', style: { marginTop: 12 },
-        hint: 'แสดงเฉพาะรอบที่ยืนยันผลแล้ว (ไม่รวมรอบที่ถูกยกเลิกแล้วนำมาจ่าย) · ตัวอย่างคำนวณ: ปันผล 10,000.00 × 5% = 500.00 ถูกกันไว้ ยอดส่งออกจ่าย 0.00 จนกว่าจะปลด' },
+      prcHqSec({ title: 'ค้นหา', style: { marginTop: 12 } },
+        h('div', { className: 'icr-strip' },
+          prcHqFld({ label: 'เลขสมาชิก / ชื่อ', w: 230 }, h('input', { className: 'l2-input', value: dr.q, placeholder: 'เช่น M-900101', onChange: function (e) { sd('q')(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter') doSearch(); } })),
+          prcHqFld({ label: 'ชนิด', w: 140 }, h('select', { className: 'l2-select', value: dr.kind, onChange: function (e) { sd('kind')(e.target.value); } }, h('option', { value: '' }, 'ทั้งหมด'), h('option', { value: 'DIVIDEND' }, 'ปันผล'), h('option', { value: 'REBATE' }, 'เฉลี่ยคืน'))),
+          prcHqFld({ label: 'สถานะ', w: 160 }, h('select', { className: 'l2-select', value: dr.st, onChange: function (e) { sd('st')(e.target.value); } }, h('option', { value: '' }, 'ทั้งหมด'), h('option', { value: 'HELD' }, 'กันยอดแล้ว'), h('option', { value: 'RELEASED' }, 'ปลดแล้ว'), h('option', { value: 'RUN_CANCELLED' }, 'รอบถูกยกเลิก'))),
+          h(window.PrcDsSearchBtns, { onSearch: function () { doSearch(); }, onReset: doReset }))),
+      prcHqSec({ title: 'รายการกันยอด', style: { marginTop: 12 } },
         h('div', null,
-          h('div', { className: 'icr-strip' },
-            prcHqFld({ label: 'ค้นหา (เลขสมาชิก/ชื่อ)', w: 210 }, h('input', { className: 'l2-input', value: q, onChange: function (e) { setQ(e.target.value); } })),
-            prcHqFld({ label: 'ชนิด', w: 130 }, h('select', { className: 'l2-select', value: kind, onChange: function (e) { setKind(e.target.value); } }, h('option', { value: '' }, 'ทั้งหมด'), h('option', { value: 'DIVIDEND' }, 'ปันผล'), h('option', { value: 'REBATE' }, 'เฉลี่ยคืน'))),
-            prcHqFld({ label: 'สถานะ', w: 150 }, h('select', { className: 'l2-select', value: stFilter, onChange: function (e) { setStFilter(e.target.value); } }, h('option', { value: 'HELD' }, 'กันยอดอยู่'), h('option', { value: 'RELEASED' }, 'ปลดแล้ว'), h('option', { value: 'RUN_CANCELLED' }, 'รอบถูกยกเลิก'), h('option', { value: '' }, 'ทั้งหมด')))),
-          h('div', { style: { marginTop: 10, fontSize: 13.5 } }, 'กันยอดอยู่ ', h('b', null, held.length), ' ราย · ยอดรวม ', h('b', null, prcHqMoney(prcHqSum(held, function (r) { return r.amt; }))), ' บาท — ยังไม่ส่งออกจ่ายจนกว่าจะปลด'),
+          h(window.PrcDsStats, { items: [
+            { label: 'กันยอดอยู่', unit: 'ราย', value: held.length, tone: held.length ? 'warn' : '' },
+            { label: 'ยอดที่กันไว้', unit: 'บาท', value: prcHqMoney(prcHqSum(held, function (r) { return r.amt; })) },
+            { label: 'ปลดแล้ว', unit: 'ราย', value: relRows.length, tone: 'ok' }
+          ] }),
           tableArea)),
       prcHqSec({ title: 'ปลดการกันยอด', style: { marginTop: 12 } }, h('div', null, releasePanel, msgs.map(prcHqMsg))),
-      prcHqSec({ title: 'รายงานการปลด', style: { marginTop: 12 }, hint: 'อ่านอย่างเดียว · เก็บผู้ปลด เวลา เหตุผล เลขเอกสารปลด และสถานะติ๊กอายัด ณ ตอนปลด' },
+      prcHqSec({ title: 'รายงานการปลด', style: { marginTop: 12 }, hintX: 'อ่านอย่างเดียว · เก็บผู้ปลด เวลา เหตุผล เลขเอกสารปลด และสถานะติ๊กอายัด ณ ตอนปลด' },
         relRows.length === 0 ? prcHqStateBox('empty', 'ยังไม่มีรายการที่ปลดแล้ว') :
           prcHqTable([
             { t: 'สมาชิก', w: 150, f: function (r) { return r.mbr + ' · ' + r.name; } },
@@ -1002,10 +2113,11 @@
     var onToast = props && props.onToast;
     var itS = useState(prcHqSeedQueue), items = itS[0], setItems = itS[1];
     var swS = useState({ on: false, by: '', at: '', why: '' }), sw = swS[0], setSw = swS[1];
-    var uS = useState('op'), user = uS[0], setUser = uS[1];
+    var uS = useState('both'), user = uS[0], setUser = uS[1];
     var scS = useState('normal'), scr = scS[0], setScr = scS[1];
     var tabS = useState(1), tab = tabS[0], setTab = tabS[1];
     var fS = useState({ contract: '', mbr: '', ev: '', st: 'OPEN' }), f = fS[0], setF = fS[1];
+    var fdS = useState({ contract: '', mbr: '', ev: '', st: 'OPEN' }), fd = fdS[0], setFd = fdS[1];
     var selS = useState({}), selC = selS[0], setSelC = selS[1];
     var viewS = useState(''), view = viewS[0], setView = viewS[1];
     var relS = useState(false), relOpen = relS[0], setRelOpen = relS[1];
@@ -1127,10 +2239,11 @@
     ];
     var tab1 = listArea(h('div', null,
       h('div', { className: 'icr-strip' },
-        prcHqFld({ label: 'เลขที่สัญญา', w: 120 }, h('input', { className: 'l2-input', value: f.contract, onChange: function (e) { setF(Object.assign({}, f, { contract: e.target.value })); } })),
-        prcHqFld({ label: 'เลขสมาชิก', w: 120 }, h('input', { className: 'l2-input', value: f.mbr, onChange: function (e) { setF(Object.assign({}, f, { mbr: e.target.value })); } })),
-        prcHqFld({ label: 'ชนิดรายการ', w: 190 }, h('select', { className: 'l2-select', value: f.ev, onChange: function (e) { setF(Object.assign({}, f, { ev: e.target.value })); } }, [h('option', { key: '', value: '' }, 'ทั้งหมด')].concat(Object.keys(PRC_HQ_EVENT).map(function (k) { return h('option', { key: k, value: k }, PRC_HQ_EVENT[k]); })))),
-        prcHqFld({ label: 'สถานะ', w: 190 }, h('select', { className: 'l2-select', value: f.st, onChange: function (e) { setF(Object.assign({}, f, { st: e.target.value })); } }, [h('option', { key: 'OPEN', value: 'OPEN' }, 'ที่ยังเปิดอยู่'), h('option', { key: 'ALL', value: 'ALL' }, 'ทั้งหมด')].concat(Object.keys(PRC_HQ_QSTATUS).map(function (k) { return h('option', { key: k, value: k }, PRC_HQ_QSTATUS[k][1]); }))))),
+        prcHqFld({ label: 'เลขที่สัญญา', w: 120 }, h('input', { className: 'l2-input', value: fd.contract, onChange: function (e) { setFd(Object.assign({}, fd, { contract: e.target.value })); } })),
+        prcHqFld({ label: 'เลขสมาชิก', w: 120 }, h('input', { className: 'l2-input', value: fd.mbr, onChange: function (e) { setFd(Object.assign({}, fd, { mbr: e.target.value })); } })),
+        prcHqFld({ label: 'ชนิดรายการ', w: 190 }, h('select', { className: 'l2-select', value: fd.ev, onChange: function (e) { setFd(Object.assign({}, fd, { ev: e.target.value })); } }, [h('option', { key: '', value: '' }, 'ทั้งหมด')].concat(Object.keys(PRC_HQ_EVENT).map(function (k) { return h('option', { key: k, value: k }, PRC_HQ_EVENT[k]); })))),
+        prcHqFld({ label: 'สถานะ', w: 190 }, h('select', { className: 'l2-select', value: fd.st, onChange: function (e) { setFd(Object.assign({}, fd, { st: e.target.value })); } }, [h('option', { key: 'OPEN', value: 'OPEN' }, 'ที่ยังเปิดอยู่'), h('option', { key: 'ALL', value: 'ALL' }, 'ทั้งหมด')].concat(Object.keys(PRC_HQ_QSTATUS).map(function (k) { return h('option', { key: k, value: k }, PRC_HQ_QSTATUS[k][1]); })))),
+        h(window.PrcDsSearchBtns, { onSearch: function () { setF(fd); setSelC({}); }, onReset: function () { var z = { contract: '', mbr: '', ev: '', st: 'OPEN' }; setFd(z); setF(z); setSelC({}); } })),
       contracts.length === 0 ? prcHqStateBox('empty', 'ไม่มีรายการค้างส่งสินเชื่อ') :
         prcHqTable([
           { t: '', w: 34, f: function (c) { return canQ && agg(c).held > 0 ? h('input', { type: 'checkbox', 'aria-label': 'เลือกสัญญา ' + c.no, checked: !!selC[c.no], onChange: function (e) { var s = Object.assign({}, selC); s[c.no] = e.target.checked; setSelC(s); setMsgs1([]); } }) : null; } },
@@ -1145,7 +2258,7 @@
           { t: '', w: 90, f: function (c) { return h('button', { className: 'btn sm', onClick: function () { setView(view === c.no ? '' : c.no); } }, 'ดูรายการ'); } }
         ], contracts, function (c) { return c.no; }),
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 } },
-        canQ ? h('button', { className: 'btn primary sm', disabled: !canRelease, onClick: function () { setRelOpen(true); } }, 'ปล่อยคิวที่เลือก') : null,
+        canQ ? h('button', { className: 'btn primary', disabled: !canRelease, onClick: function () { setRelOpen(true); } }, 'ปล่อยคิวที่เลือก') : null,
         canQ && !sw.on ? h('span', { className: 'muted', style: { fontSize: 12.5 } }, 'ยังเปิดช่องส่งไปสินเชื่อไม่ได้ จึงปล่อยรายการค้างไม่ได้') : null),
       msgs1.map(prcHqMsg),
       view ? prcHqSec({ title: 'รายการของสัญญา ' + view, style: { marginTop: 12 }, hint: 'เรียงตามวันที่รับเงินจริง เก่า → ใหม่ (สลับลำดับไม่ได้)' }, prcHqTable(itemCols, shown.filter(function (r) { return r.contract === view; }).sort(prcHqByDate), function (r) { return r.id; })) : null));
@@ -1221,23 +2334,21 @@
           h('div', { style: { marginTop: 12 } }, h('button', { className: 'btn primary sm', disabled: !(op.a && op.b && op.why.trim()), onClick: function () { setOpConfirm(true); } }, 'เปิดช่อง')),
           h('div', { className: 'muted', style: { fontSize: 12, marginTop: 6 } }, 'เปิดแล้วปิดกลับไม่ได้')));
 
-    var tabs = [[1, 'รายการค้างส่ง (ต่อสัญญา)'], [2, 'รอตัดสิน (ไม่ทราบผล · ถูกปฏิเสธ รอตรวจ)']].concat(canOpen ? [[3, 'เปิดช่อง']] : []);
+    var tabs = [[1, 'รายการค้างส่ง (ต่อสัญญา)'], [2, 'รอตัดสิน']].concat(canOpen ? [[3, 'เปิดช่อง']] : []);
     var curTab = (tab === 3 && !canOpen) ? 1 : tab;
-    return h('div', null,
+    return h('div', { className: 'prc-ds15' },
       prcHqHead({ icon: 'receipt', title: 'คิวส่งสินเชื่อ', subtitle: 'รายการผลเก็บ/คืนใบเสร็จที่รอส่งไปลงหนี้ที่ระบบสินเชื่อ · ปล่อยคิวเมื่อเปิดช่องแล้ว · ตัดสินรายการที่ส่งแล้วไม่ทราบผล · หน้านี้ไม่แก้ยอดหนี้เอง' }),
       h('div', { className: 'icr-strip', style: { marginTop: 12 } },
         h('div', { style: { fontSize: 13 } }, 'ช่องส่งไปสินเชื่อ (ผลเก็บ · คืนใบเสร็จ · โอนหุ้นชำระหนี้): ', sw.on ? prcHqPill('ok', 'เปิดแล้ว') : prcHqPill('warn', 'ยังไม่เปิด')),
         h('div', { style: { fontSize: 13 } }, 'ช่องส่งไปสินเชื่อ (หักเงินฝากชำระหนี้): ', prcHqPill('warn', 'ยังไม่เปิด'))),
-      h('div', { className: 'muted', style: { fontSize: 12.5, marginTop: 6 } }, 'ระหว่างที่ช่องยังไม่เปิด งานเรียกเก็บรายเดือนและคืนใบเสร็จยังทำได้ตามปกติ รายการที่ต้องส่งสินเชื่อจะค้างรอไว้ในคิว ไม่หายและไม่ถือว่าส่งแล้ว · ขณะมีรายการค้าง ยอดหนี้ฝั่งสินเชื่อยังไม่ลด'),
-      prcHqTeamNote('ผู้ปล่อยคิวกับผู้เปิดช่องเป็นคนเดียวกันได้ · ผู้ปิดรอบไม่จำเป็นต้องเป็นคนละคนกับผู้ทำรายการต้นทาง (ระบบบันทึกผู้ปิดรอบทุกรายการ)'),
       prcHqDemoBar([
         { label: 'ผู้ใช้ตัวอย่าง', w: 360, value: user, set: function (v) { setUser(v); setSelC({}); setPickId(null); setMsgs1([]); }, opts: Object.keys(PRC_HQ_QUSERS).map(function (k) { return [k, PRC_HQ_QUSERS[k]]; }) },
         { label: 'สถานะหน้าจอ', w: 190, value: scr, set: setScr, opts: [['normal', 'ปกติ'], ['loading', 'กำลังโหลด'], ['error', 'อ่านข้อมูลไม่ได้']] }
       ]),
-      h('div', { role: 'tablist', style: { display: 'flex', gap: 6, marginTop: 14 } }, tabs.map(function (t) {
-        return h('button', { key: t[0], role: 'tab', 'aria-selected': curTab === t[0], className: curTab === t[0] ? 'btn primary sm' : 'btn sm', onClick: function () { setTab(t[0]); } }, t[1]);
-      })),
-      prcHqSec({ title: tabs.filter(function (t) { return t[0] === curTab; })[0][1], style: { marginTop: 8 } }, curTab === 1 ? tab1 : curTab === 2 ? tab2 : tab3),
+      prcHqSec({ title: 'คิวส่งสินเชื่อ', style: { marginTop: 12 } },
+        h('div', null,
+          h(window.PrcDsTabs, { tabs: tabs.map(function (t) { return [t[0], t[1], t[0] === 1 ? contracts.length : t[0] === 2 ? pending.length : null]; }), value: curTab, onChange: function (v) { setTab(v); } }),
+          curTab === 1 ? tab1 : curTab === 2 ? tab2 : tab3)),
       curTab === 2 ? decide : null,
       relOpen ? h(PrcHqModal, { title: 'ยืนยันปล่อยคิว', confirmLabel: 'ยืนยันปล่อยคิว', onCancel: function () { setRelOpen(false); }, onConfirm: doRelease },
         h('div', null, pickedC.map(function (c) { var a = agg(c); return h('div', { key: c.no, style: { marginBottom: 6 } }, 'สัญญา ' + c.no + ': ' + a.held + ' รายการที่ค้าง · ยอดผลเก็บ ' + prcHqMoney(a.coll) + ' บาท · ยอดคืนใบ ' + prcHqMoney(a.ret) + ' บาท · วันที่รับเงิน ' + prcHqDate(a.from) + ' – ' + prcHqDate(a.to)); }),
@@ -1292,6 +2403,23 @@
       accounts: [{ ref: 'A-0006', label: 'ออมทรัพย์ ···0006', balance: 9000 }] }
   ];
   window.PRC_DEPOSIT_DEDUCT_LIST = window.PRC_DEPOSIT_DEDUCT_LIST || [];
+  // ข้อมูลตัวอย่างตั้งต้น (2026-12-16) — ให้หน้าอนุมัติมีรายการให้ดู
+  if (!window.PRC_DEPOSIT_DEDUCT_LIST.length && !window.PRC_DEPOSIT_DEDUCT_SEEDED) {
+    window.PRC_DEPOSIT_DEDUCT_SEEDED = true;
+    window.PRC_DEPOSIT_DEDUCT_SEQ = 4;
+    var mk = function (no, mi, acc, amt, status, at, extra) {
+      var mm = window.PRC_DEPOSIT_DEDUCT_MEMBERS[mi], a = mm.accounts[acc];
+      return Object.assign({ no: no, memberId: mm.id, memberName: mm.name, exitDate: mm.exitDate, exitReason: 'ลาออก', debtBefore: mm.debt, loanType: mm.loanType, loanForm: mm.loanForm,
+        flagSnapshot: prcDdFlagOf(mm.loanType, mm.loanForm), flagChangedBySnapshot: '', lines: [{ ref: a.ref, label: a.label, amount: amt }], total: amt, preparerNote: '', attachment: '',
+        preparedBy: 'ST-01', preparedByName: 'เจ้าหน้าที่ ก', preparedAt: at, status: status, approver: '', approverName: '', approverNote: '', decidedAt: '', debitMsg: '' }, extra || {});
+    };
+    window.PRC_DEPOSIT_DEDUCT_LIST.push(
+      mk('HDD-000001', 4, 0, 9000, 'DEBITED', '2026-11-12', { approver: 'ST-03', approverName: 'เจ้าหน้าที่ ค', decidedAt: '2026-11-13', debitMsg: 'ตัดบัญชีสำเร็จ — หนี้ลดลง 9,000.00 บาท' }),
+      mk('HDD-000002', 2, 0, 12000, 'REJECTED', '2026-11-14', { approver: 'ST-03', approverName: 'เจ้าหน้าที่ ค', approverNote: 'สมาชิกขอชำระเงินสดเอง', decidedAt: '2026-11-15' }),
+      mk('HDD-000003', 1, 0, 8000, 'PENDING_APPROVAL', '2026-12-10'),
+      mk('HDD-000004', 0, 0, 20000, 'PENDING_APPROVAL', '2026-12-14')
+    );
+  }
   window.PRC_DEPOSIT_DEDUCT_USER = window.PRC_DEPOSIT_DEDUCT_USER || 'ST-01';
 
   // ─── ตัวช่วยภายใน ──────────────────────────────────────────────────
@@ -1381,7 +2509,7 @@
   function prcDdPill(kind, text) { return h('span', { className: 'pill ' + kind }, text); }
   function prcDdStatusPill(code) { var s = PRC_DD_STATUS[code] || { t: code, k: 'warn' }; return prcDdPill(s.k, s.t); }
   function prcDdFlagPill(flag) { return prcDdPill(PRC_DD_FLAG_KIND[flag], PRC_DD_FLAG_TXT[flag]); }
-  function prcDdUserPicker(user, onChange) {
+  function prcDdUserPickerUnused(user, onChange) {
     return prcDdFld('ผู้ใช้ที่กำลังทำรายการ (ส่วนสาธิต)', 300, false, false,
       h('select', { className: 'l2-select', value: user ? user.code : '', onChange: function (e) { onChange(e.target.value); } },
         window.PRC_DEPOSIT_DEDUCT_STAFF_DEMO.map(function (s) {
@@ -1407,8 +2535,14 @@
     var mounted = prcDdUseMounted();
     var s1 = React.useState(0), setTick = s1[1];
     var bump = function () { setTick(function (t) { return t + 1; }); };
-    var s2 = React.useState(window.PRC_DEPOSIT_DEDUCT_USER), userCode = s2[0], setUserCode = s2[1];
+    var userCode = 'ST-01';  // ผู้ทำรายการ (สิทธิ์บันทึกรายการ)
     var s3 = React.useState(''), q = s3[0], setQ = s3[1];
+    var s3b = React.useState(''), dq = s3b[0], setDq = s3b[1];
+    var s3c = React.useState(''), dlq = s3c[0], setDlq = s3c[1];
+    var s3d = React.useState(1), pg1 = s3d[0], setPg1 = s3d[1];
+    var s3e = React.useState(20), sz1 = s3e[0], setSz1 = s3e[1];
+    var s3f = React.useState(1), pg2 = s3f[0], setPg2 = s3f[1];
+    var s3g = React.useState(20), sz2 = s3g[0], setSz2 = s3g[1];
     var s4 = React.useState(null), selId = s4[0], setSelId = s4[1];          // สมาชิกที่เลือกทำรายการ
     var s5 = React.useState(false), loading = s5[0], setLoading = s5[1];     // กำลังอ่านบัญชีจากระบบเงินฝาก
     var s6 = React.useState(''), loadErr = s6[0], setLoadErr = s6[1];
@@ -1425,7 +2559,6 @@
     var m = selId ? prcDdMember(selId) : null;
     var list = window.PRC_DEPOSIT_DEDUCT_LIST;
 
-    var chooseUser = function (c) { window.PRC_DEPOSIT_DEDUCT_USER = c; setUserCode(c); };
     var clearForm = function () { setSelId(null); setPicked({}); setAmts({}); setNote(''); setAttach(''); setLoadErr(''); setLoading(false); };
     var pick = function (mem) {
       clearForm(); setSaved(''); setLoading(true);
@@ -1499,11 +2632,11 @@
     // ─ ส่วนที่ 3: ฟอร์มรายการ ─
     var form = null;
     if (loading) {
-      form = prcDdSec('③ รายการหักเงินฝาก', null, h('div', { className: 'muted', style: { padding: 14 } }, 'กำลังอ่านบัญชีเงินฝากจากระบบเงินฝาก…'), { marginTop: 12 });
+      form = prcDdSec('รายการหักเงินฝาก', null, h('div', { className: 'muted', style: { padding: 14 } }, 'กำลังอ่านบัญชีเงินฝากจากระบบเงินฝาก…'), { marginTop: 12 });
     } else if (loadErr) {
-      form = prcDdSec('③ รายการหักเงินฝาก', null, prcDdAlert('err', loadErr), { marginTop: 12 });
+      form = prcDdSec('รายการหักเงินฝาก', null, prcDdAlert('err', loadErr), { marginTop: 12 });
     } else if (m && m.debt <= 0) {
-      form = prcDdSec('③ รายการหักเงินฝาก', null, prcDdAlert('warn', 'ไม่มีหนี้เหลือ ไม่ต้องทำขั้นนี้ (' + m.id + ' ' + m.name + ')'), { marginTop: 12 });
+      form = prcDdSec('รายการหักเงินฝาก', null, prcDdAlert('warn', 'ไม่มีหนี้เหลือ ไม่ต้องทำขั้นนี้ (' + m.id + ' ' + m.name + ')'), { marginTop: 12 });
     } else if (m) {
       var accRows = m.accounts.map(function (a) {
         var on = !!picked[a.ref];
@@ -1515,7 +2648,7 @@
             value: amts[a.ref] || '', onChange: function (e) { var v = e.target.value; setAmts(function (p) { var n = Object.assign({}, p); n[a.ref] = v; return n; }); } })));
       });
       var sameMember = list.filter(function (e) { return e.memberId === m.id && e.status === 'PENDING_APPROVAL'; }).length;
-      form = prcDdSec('③ รายการหักเงินฝาก — ' + m.id + ' ' + m.name, null, h('div', null,
+      form = prcDdSec('รายการหักเงินฝาก — ' + m.id + ' ' + m.name, null, h('div', null,
         h('div', { className: 'icr-strip' },
           prcDdFld('สมาชิก', 150, false, false, prcDdRo(m.id, true)),
           prcDdFld('เหตุที่ต้องทำขั้นนี้', 180, false, false, prcDdRo('ลาออก (วันที่ ' + prcDdThDate(m.exitDate) + ')')),
@@ -1536,8 +2669,9 @@
           prcDdFld('หมายเหตุ', 320, false, true, h('input', { className: 'l2-input', type: 'text', value: note, onChange: function (e) { setNote(e.target.value); }, placeholder: 'หมายเหตุของผู้ทำรายการ (ถ้ามี)' })),
           prcDdFld('ชื่อไฟล์เอกสารแนบ', 260, false, false, h('input', { className: 'l2-input', type: 'text', value: attach, onChange: function (e) { setAttach(e.target.value); }, placeholder: 'เช่น สำเนาสัญญา.pdf (ถ้ามี)' }))),
         h('div', { className: 'icr-strip', style: { marginTop: 10 } },
-          h('button', { className: 'btn primary sm', disabled: !canSubmit, onClick: submit }, prcDdIcon('check', 13), ' ส่งอนุมัติ'),
-          h('button', { className: 'btn sm', onClick: clearForm }, prcDdIcon('refresh', 13), ' ล้าง')),
+          h('div', { style: { flex: 1 } }),
+          h('button', { className: 'btn', onClick: clearForm }, 'ยกเลิก'),
+          h('button', { className: 'btn primary', disabled: !canSubmit, onClick: submit }, prcDdIcon('check', 14), 'ส่งอนุมัติ')),
         blockReason && h('div', { className: 'muted', style: { fontSize: 12, marginTop: 6 } }, 'ส่งอนุมัติยังไม่ได้เพราะ: ' + blockReason)
       ), { marginTop: 12 });
     }
@@ -1550,28 +2684,33 @@
         var mineOwn = e.preparedBy === userCode;
         var act = null;
         if (e.status === 'PENDING_APPROVAL') {
-          act = cancelId === e.no
-            ? h('span', null, 'ยืนยันยกเลิก? ', h('button', { className: 'btn danger sm', onClick: function () { doCancel(e); } }, 'ยืนยัน'), ' ', h('button', { className: 'btn sm', onClick: function () { setCancelId(''); } }, 'ไม่ยกเลิก'))
-            : h('button', { className: 'btn danger sm', disabled: !mineOwn || !canDo, title: mineOwn ? '' : 'ยกเลิกได้เฉพาะผู้ทำรายการ', onClick: function () { setCancelId(e.no); } }, 'ยกเลิกรายการ');
+          act = h('button', { className: 'btn danger sm', disabled: !mineOwn || !canDo, title: mineOwn ? '' : 'ยกเลิกได้เฉพาะผู้ทำรายการ', onClick: function () { setCancelId(e.no); } }, 'ยกเลิกรายการ');
         }
         return h('tr', { key: e.no },
           h('td', { className: 'mono' }, e.no), h('td', null, e.memberId + ' ' + e.memberName), h('td', { className: 'num mono' }, prcDdMoney(e.total)),
           h('td', null, e.preparedByName), h('td', { className: 'mono' }, prcDdThDate(e.preparedAt)), h('td', null, prcDdStatusPill(e.status)), h('td', null, act));
       });
 
-    return h('div', { 'data-screen-label': 'หักเงินฝากชำระหนี้ — บันทึกรายการ' },
+    var cancelRow = cancelId ? list.filter(function (x) { return x.no === cancelId; })[0] : null;
+    var pickShown = pickRows.slice((Math.min(pg1, Math.max(1, Math.ceil(cands.length / sz1))) - 1) * sz1).slice(0, sz1);
+    var listShown = listRows.slice((Math.min(pg2, Math.max(1, Math.ceil(mine.length / sz2))) - 1) * sz2).slice(0, sz2);
+    return h('div', { className: 'prc-ds15', 'data-screen-label': 'หักเงินฝากชำระหนี้ — บันทึกรายการ' },
+      cancelRow ? h(window.PrcDsModal, { title: 'ยืนยันยกเลิกรายการ ' + cancelRow.no, tone: 'danger', confirmLabel: 'ยืนยันยกเลิก', onCancel: function () { setCancelId(''); }, onConfirm: function () { doCancel(cancelRow); } },
+        'รายการของ ' + cancelRow.memberId + ' ' + cancelRow.memberName + ' จำนวน ' + prcDdMoney(cancelRow.total) + ' บาท จะถูกยกเลิก — ไม่มีการตัดเงินฝาก') : null,
       prcDdHead('หักเงินฝากชำระหนี้ — บันทึกรายการ', 'ประมวลผลและจัดเก็บ · สมาชิกลาออกที่ยังมีหนี้เหลือหลังโอนหุ้น — ทำทีละราย ไม่หักเงินฝากอัตโนมัติ', null),
-      prcDdSec('① ผู้ทำรายการ', 'ส่วนสาธิต: เลือกผู้ใช้เพื่อดูสิทธิ์ต่างกัน · ผู้ที่ไม่มีสิทธิ์บันทึกรายการจะไม่เห็นเมนูนี้ในระบบจริง', h('div', { className: 'icr-strip' }, prcDdUserPicker(user, chooseUser),
-        prcDdFld('สิทธิ์', 240, false, false, prcDdRo(canDo ? 'บันทึกรายการหักเงินฝากได้' : 'ไม่มีสิทธิ์บันทึกรายการ')))),
       !canDo && prcDdAlert('err', 'ท่านไม่มีสิทธิ์บันทึกรายการหักเงินฝากชำระหนี้'),
       saved && prcDdAlert('warn', saved),
-      prcDdSec('② เลือกสมาชิกลาออกที่ยังมีหนี้เหลือ', null, h('div', null,
-        h('div', { className: 'icr-strip' }, prcDdFld('เลขสมาชิก / ชื่อ', 280, false, false, h('input', { className: 'l2-input', type: 'text', value: q, onChange: function (e) { setQ(e.target.value); }, placeholder: 'ค้นหา เช่น M-900001' }))),
-        prcDdTable([prcDdTh('เลขสมาชิก', false, 110), prcDdTh('ชื่อ-สกุล', false, 180), prcDdTh('วันที่ลาออก', false, 120), prcDdTh('เหตุ', false, 80), prcDdTh('หนี้เหลือหลังโอนหุ้น (บาท)', true, 200), h('th', { key: 'a', style: { width: 120 } })], pickRows)), { marginTop: 12 }),
+      prcDdSec('เลือกสมาชิกลาออกที่ยังมีหนี้เหลือ', null, h('div', null,
+        h('div', { className: 'icr-strip' }, prcDdFld('ค้นหา', 280, false, false, h('input', { className: 'l2-input', type: 'text', value: dq, onChange: function (e) { setDq(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter') { setQ(dq); setPg1(1); } }, placeholder: 'เลขสมาชิก หรือชื่อ' })),
+          h(window.PrcDsSearchBtns, { onSearch: function () { setQ(dq); setPg1(1); }, onReset: function () { setDq(''); setQ(''); setPg1(1); } })),
+        prcDdTable([prcDdTh('เลขสมาชิก', false, 110), prcDdTh('ชื่อ-สกุล', false, 180), prcDdTh('วันที่ลาออก', false, 120), prcDdTh('เหตุ', false, 80), prcDdTh('หนี้เหลือหลังโอนหุ้น (บาท)', true, 200), h('th', { key: 'a', style: { width: 120 } })], pickShown),
+        cands.length ? h(window.PrcDsPager, { total: cands.length, page: pg1, size: sz1, onPage: setPg1, onSize: function (n) { setSz1(n); setPg1(1); } }) : null), { marginTop: 12 }),
       form,
-      prcDdSec('④ รายการที่บันทึกไว้', 'เรียงใหม่ไปเก่า · ผู้ทำรายการยกเลิกได้เฉพาะรายการที่ยังรออนุมัติ · ' + PRC_DD_TEAM_NOTE + ' (การแบ่งหน้า)', h('div', null,
-        h('div', { className: 'icr-strip' }, prcDdFld('ค้นเลขสมาชิก', 240, false, false, h('input', { className: 'l2-input', type: 'text', value: listQ, onChange: function (e) { setListQ(e.target.value); }, placeholder: 'เช่น M-900001' }))),
-        prcDdTable([prcDdTh('เลขที่รายการ', false, 130), prcDdTh('สมาชิก', false, 200), prcDdTh('จำนวนที่หัก (บาท)', true, 150), prcDdTh('ผู้ทำรายการ', false, 160), prcDdTh('วันที่ทำ', false, 110), prcDdTh('สถานะ', false, 200), h('th', { key: 'a', style: { minWidth: 170 } })], listRows)), { marginTop: 12 }));
+      prcDdSec('รายการที่บันทึกไว้', null, h('div', null,
+        h('div', { className: 'icr-strip' }, prcDdFld('ค้นหา', 240, false, false, h('input', { className: 'l2-input', type: 'text', value: dlq, onChange: function (e) { setDlq(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter') { setListQ(dlq); setPg2(1); } }, placeholder: 'เลขสมาชิก เช่น M-900001' })),
+          h(window.PrcDsSearchBtns, { onSearch: function () { setListQ(dlq); setPg2(1); }, onReset: function () { setDlq(''); setListQ(''); setPg2(1); } })),
+        prcDdTable([prcDdTh('เลขที่รายการ', false, 130), prcDdTh('สมาชิก', false, 200), prcDdTh('จำนวนที่หัก (บาท)', true, 150), prcDdTh('ผู้ทำรายการ', false, 160), prcDdTh('วันที่ทำ', false, 110), prcDdTh('สถานะ', false, 200), h('th', { key: 'a', style: { minWidth: 170 } })], listShown),
+        mine.length ? h(window.PrcDsPager, { total: mine.length, page: pg2, size: sz2, onPage: setPg2, onSize: function (n) { setSz2(n); setPg2(1); } }) : null), { marginTop: 12 }));
   };
 
   // ════════════════════════════════════════════════════════════════
@@ -1581,7 +2720,7 @@
     var onToast = props && props.onToast;
     var s1 = React.useState(0), setTick = s1[1];
     var bump = function () { setTick(function (t) { return t + 1; }); };
-    var s2 = React.useState(window.PRC_DEPOSIT_DEDUCT_USER), userCode = s2[0], setUserCode = s2[1];
+    var userCode = 'ST-03';  // ผู้อนุมัติ (สิทธิ์อนุมัติ · ไม่ใช่ผู้ทำรายการ)
     var s3 = React.useState('PENDING_APPROVAL'), tab = s3[0], setTab = s3[1];
     var s4 = React.useState(''), selNo = s4[0], setSelNo = s4[1];
     var s5 = React.useState(false), ack = s5[0], setAck = s5[1];             // ตรวจสำเนาสัญญาแล้ว (เมื่อธง = ไม่ทราบ)
@@ -1593,7 +2732,6 @@
     var user = prcDdStaff(userCode);
     var canDo = prcDdHasRole(user, '09');
     var list = window.PRC_DEPOSIT_DEDUCT_LIST;
-    var chooseUser = function (c) { window.PRC_DEPOSIT_DEDUCT_USER = c; setUserCode(c); setSelNo(''); setMsg(''); };
     var select = function (no) { setSelNo(no); setAck(false); setANote(''); setAAttach(''); setConf({}); setMsg(''); };
 
     var e = null;
@@ -1669,7 +2807,7 @@
             h('span', null, 'ตรวจแล้ว: บัญชีนี้ไม่ติดอายัด ไม่เป็นหลักประกัน และไม่ใช่เงินฝากโครงการ')) : '—'));
       });
       var noApprover = pending && prcDdEligibleApprovers(e).length === 0;
-      detail = prcDdSec('③ รายละเอียดรายการ ' + e.no, null, h('div', null,
+      detail = prcDdSec('รายละเอียดรายการ ' + e.no, null, h('div', null,
         h('div', { className: 'icr-strip' },
           prcDdFld('สมาชิก', 280, false, true, prcDdRo(e.memberId + ' ' + e.memberName)),
           prcDdFld('เหตุ', 180, false, false, prcDdRo('ลาออก (วันที่ ' + prcDdThDate(e.exitDate) + ')')),
@@ -1685,7 +2823,6 @@
         pending && curFlag !== e.flagSnapshot && prcDdAlert('warn', 'ข้อมูลความยินยอมของสัญญานี้ถูกเปลี่ยนหลังส่งอนุมัติ (จาก "' + PRC_DD_FLAG_TXT[e.flagSnapshot] + '" เป็น "' + PRC_DD_FLAG_TXT[curFlag] + '") — ระบบตรวจซ้ำตอนอนุมัติ'),
         h('div', { className: 'section-head', style: { marginTop: 14 } }, h('span', { className: 'head-bar' }), h('h3', null, 'บัญชีเงินฝากที่จะหัก')),
         prcDdTable([prcDdTh('บัญชี', false, 200), prcDdTh('จำนวนที่หัก (บาท)', true, 160), prcDdTh('ยืนยันรายบัญชี', false, 420)], accs),
-        pending && h('div', { className: 'muted', style: { fontSize: 12, marginTop: 6 } }, 'การยืนยันรายบัญชีเป็นข้อเสนอของทีม — ' + PRC_DD_TEAM_NOTE),
         pending && curFlag === 'UNKNOWN' && h('div', { style: { marginTop: 12 } },
           h('label', { style: { display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 } },
             h('input', { type: 'checkbox', disabled: !canDo, checked: ack, onChange: function (ev) { setAck(ev.target.checked); } }), h('span', null, 'ตรวจสำเนาสัญญาแล้ว (ไม่ทราบว่าสัญญามีข้อความยินยอมหรือไม่ — ต้องติ๊กก่อนอนุมัติ)'))),
@@ -1695,531 +2832,29 @@
         noApprover && prcDdAlert('warn', 'ยังไม่มีผู้อนุมัติ (' + DEPT_TN + ') ที่ไม่ใช่ผู้ทำรายการของสมาชิก ' + e.memberId + ' — รายการค้างรออนุมัติ'),
         pending && approveBlock && prcDdAlert('err', approveBlock),
         pending && h('div', { className: 'icr-strip', style: { marginTop: 10 } },
-          h('button', { className: 'btn primary sm', disabled: !!approveBlock, title: approveBlock || undefined, style: approveBlock ? { opacity: 0.45, cursor: 'not-allowed', filter: 'grayscale(0.6)' } : undefined, onClick: function () { decide(true); } }, prcDdIcon('check', 13), ' อนุมัติ'),
-          h('button', { className: 'btn danger sm', disabled: !!rejectBlock, title: rejectBlock, style: rejectBlock ? { opacity: 0.45, cursor: 'not-allowed', filter: 'grayscale(0.6)' } : undefined, onClick: function () { decide(false); } }, prcDdIcon('close', 13), ' ไม่อนุมัติ'),
-          h('button', { className: 'btn sm', onClick: function () { setSelNo(''); } }, 'กลับ')),
+          h('div', { style: { flex: 1 } }),
+          h('button', { className: 'btn', onClick: function () { setSelNo(''); } }, 'ยกเลิก'),
+          h('button', { className: 'btn danger', disabled: !!rejectBlock, title: rejectBlock || undefined, onClick: function () { decide(false); } }, 'ไม่อนุมัติ'),
+          h('button', { className: 'btn primary', disabled: !!approveBlock, title: approveBlock || undefined, onClick: function () { decide(true); } }, prcDdIcon('check', 14), 'อนุมัติ')),
         !pending && h('div', { style: { marginTop: 12, fontSize: 13 } }, h('b', null, 'สถานะ: '), prcDdStatusPill(e.status),
           e.approverName && h('span', null, ' · ผู้อนุมัติ ' + e.approverName + ' · ' + prcDdThDate(e.decidedAt)),
           e.approverNote && h('span', null, ' · หมายเหตุ: ' + e.approverNote),
           e.status === 'REJECTED' && h('div', { className: 'muted', style: { marginTop: 4 } }, 'ไม่ตัดเงินฝาก — หนี้ที่เหลือไปขั้นโอนหนี้เก็บผู้ค้ำตามเดิม'),
           e.status === 'CANCELLED' && h('div', { className: 'muted', style: { marginTop: 4 } }, 'ผู้ทำรายการยกเลิกก่อนอนุมัติ — ไม่มีการตัดเงินฝาก'),
           e.debitMsg && h('div', { style: { marginTop: 4 } }, e.debitMsg)),
-        e.status === 'APPROVED' && h('div', { className: 'icr-strip', style: { marginTop: 10 } },
-          h('span', { className: 'muted', style: { fontSize: 12 } }, 'ส่วนสาธิต (ปกติระบบเงินฝากแจ้งผลกลับมาเอง): '),
-          h('button', { className: 'btn sm', onClick: function () { simDebit(true); } }, 'จำลอง: ตัดบัญชีสำเร็จ'),
-          h('button', { className: 'btn sm', onClick: function () { simDebit(false); } }, 'จำลอง: ตัดบัญชีไม่สำเร็จ')),
-        pending && h('div', { className: 'icr-strip', style: { marginTop: 10 } },
-          h('span', { className: 'muted', style: { fontSize: 12 } }, 'ส่วนสาธิต — จำลองผู้ดูแลข้อมูลตั้งต้น ง เปลี่ยนข้อมูลความยินยอมของสัญญานี้หลังส่งอนุมัติ: '),
-          ['HAS', 'UNKNOWN', 'NONE'].map(function (v) { return h('button', { key: v, className: 'btn sm', onClick: function () { simFlag(v); } }, PRC_DD_FLAG_TXT[v]); }))
+        null
       ), { marginTop: 12 });
     }
 
-    return h('div', { 'data-screen-label': 'หักเงินฝากชำระหนี้ — อนุมัติ' },
+    return h('div', { className: 'prc-ds15', 'data-screen-label': 'หักเงินฝากชำระหนี้ — อนุมัติ' },
       prcDdHead('หักเงินฝากชำระหนี้ — อนุมัติ', 'ประมวลผลและจัดเก็บ · ตรวจรายการที่เจ้าหน้าที่ส่งมา แล้วอนุมัติหรือไม่อนุมัติ — ผู้อนุมัติต้องไม่ใช่ผู้ทำรายการ', null),
-      prcDdSec('① ผู้อนุมัติ', 'ส่วนสาธิต: เลือกผู้ใช้เพื่อดูสิทธิ์ต่างกัน · ผู้อนุมัติ (ค่าตั้งต้น ' + DEPT_TN + ' ปรับได้) — ' + PRC_DD_TEAM_NOTE, h('div', { className: 'icr-strip' }, prcDdUserPicker(user, chooseUser),
-        prcDdFld('สิทธิ์', 240, false, false, prcDdRo(canDo ? 'อนุมัติหักเงินฝากได้' : 'ไม่มีสิทธิ์อนุมัติ')))),
       !canDo && prcDdAlert('err', 'ท่านไม่มีสิทธิ์อนุมัติรายการหักเงินฝากชำระหนี้'),
       msg && prcDdAlert('warn', msg),
-      prcDdSec('② รายการหักเงินฝากชำระหนี้', null, h('div', null,
-        h('div', { className: 'icr-strip' }, tabs.map(function (t) {
-          return h('button', { key: t[0], className: tab === t[0] ? 'btn primary sm' : 'btn sm', onClick: function () { setTab(t[0]); setSelNo(''); } }, t[1]);
-        })),
+      prcDdSec('รายการหักเงินฝากชำระหนี้', null, h('div', null,
+        h(window.PrcDsTabs, { value: tab, onChange: function (v) { setTab(v); setSelNo(''); }, tabs: tabs.map(function (t) { return [t[0], t[1], list.filter(function (x) { return t[0] === 'ALL' || x.status === t[0]; }).length]; }) }),
         prcDdTable([prcDdTh('เลขที่รายการ', false, 130), prcDdTh('สมาชิก', false, 200), prcDdTh('จำนวนที่หัก (บาท)', true, 150), prcDdTh('ผู้ทำรายการ', false, 160), prcDdTh('วันที่ทำ', false, 110), prcDdTh('สถานะ', false, 200)], rows),
-        h('div', { className: 'muted', style: { fontSize: 12, marginTop: 6 } }, 'คลิกแถวเพื่อดูรายละเอียด · เรียงใหม่ไปเก่า')), { marginTop: 12 }),
+        h('div', { className: 'muted', style: { fontSize: 12, marginTop: 6 } }, 'คลิกแถวเพื่อดูรายละเอียด')), { marginTop: 12 }),
       detail);
-  };
-})();
-
-// ───── consent-review-112-115.js ─────
-// ════════════════════════════════════════════════════════════════════
-//  ระบบประมวลผลและจัดเก็บ — 2 หน้าใหม่ที่ต้นแบบยังไม่มี (สคริปต์ธรรมดา · React.createElement · ไม่ใช้ JSX)
-//    · SCR-112 ธงความยินยอมให้หักเงินฝาก รายประเภท/แบบสัญญา → window.PrcDepositConsentFlagPage
-//        ROLE-PRC-10 · AC-REQ-257-5 · A-PRC-85 · DEC-302/487 · VAL-PRC-32 (9) — ผลรอบ 70/71 (v0.74)
-//        ค่าเริ่มต้น "ไม่มีแถว = ไม่ทราบ" · ไม่มีค่าเหมารวมทั้งประเภท · ที่มาข้อมูลตั้งต้น [รอยืนยัน — Q-660 (2)]
-//    · SCR-115 คิวตรวจใบเรียกเก็บ → window.PrcCollectReviewQueuePage
-//        ออกแบบใหม่ [ข้อเสนอ SA/ux-spec] · ROLE-PRC-11 · VAL-PRC-50–52 · ERR-PRC-28/29/31/32 · ST-PRC-13 · DD-PRC-028
-//  ข้อมูลทั้งหมดเป็นข้อมูลสาธิตสมมติ ไม่ใช่ข้อมูลจริงของสหกรณ์
-//  Lead นำไปต่อท้ายไฟล์ระบบและลงทะเบียนเส้นทาง/เมนูเอง — ไฟล์นี้ไม่แตะไฟล์อื่น
-//  ตัวช่วยกลาง (ClHead · ClSec · PcClFld · Icon) มาจาก 453-process_closing.js — ถ้าไม่พบ ใช้ตัวสำรองในไฟล์นี้
-// ════════════════════════════════════════════════════════════════════
-(function () {
-  function h() { return React.createElement.apply(React, arguments); } //
-
-  // ─── ตัวช่วยร่วม (คำนำหน้า prcCx) ──────────────────────────────────
-  var PRC_CX_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-  function prcCxPad(n) { return String(n).length < 2 ? '0' + n : String(n); }
-  function prcCxToday() { var d = new Date(); return d.getFullYear() + '-' + prcCxPad(d.getMonth() + 1) + '-' + prcCxPad(d.getDate()); }
-  function prcCxNow() { var d = new Date(); return prcCxToday() + 'T' + prcCxPad(d.getHours()) + ':' + prcCxPad(d.getMinutes()); }
-  function prcCxDate(iso) {
-    if (!iso) return '—';
-    var p = String(iso).slice(0, 10).split('-');
-    return p[2] + '/' + p[1] + '/' + (Number(p[0]) + 543);
-  }
-  function prcCxDT(iso) { return iso ? prcCxDate(iso) + (String(iso).length > 10 ? ' ' + String(iso).slice(11, 16) + ' น.' : '') : '—'; }
-  function prcCxPeriod(p) { var a = String(p).split('/'); return PRC_CX_MONTHS[Number(a[1]) - 1] + ' ' + a[0]; }
-  function prcCxAge(p) {
-    var a = String(p).split('/'), d = new Date();
-    return (d.getFullYear() + 543) * 12 + d.getMonth() + 1 - (Number(a[0]) * 12 + Number(a[1]));
-  }
-  function prcCxIcon(name) { return typeof Icon === 'function' ? h(Icon, { name: name, size: 13 }) : null; }
-  function prcCxHead(p) {
-    if (typeof ClHead === 'function') return h(ClHead, p);
-    return h('div', { className: 'icr-form-head' }, h('div', { className: 'icr-form-title' }, h('div', null, h('h1', null, p.title), h('div', { className: 'icr-form-sub' }, p.subtitle))), h('div', { className: 'icr-form-actions' }, p.actions));
-  }
-  function prcCxSec(title, children, style, hint) {
-    var kids = Array.isArray(children) ? children : [children];  // กระจายเป็นลูกหลายตัว กันคำเตือน key ของอาร์เรย์
-    if (typeof ClSec === 'function') return h.apply(null, [ClSec, { title: title, style: style, hint: hint }].concat(kids));
-    return h.apply(null, ['div', { className: 'search-card icr-sec', style: style }, h('h3', null, title)].concat(kids, [hint ? h('div', { className: 'muted', style: { fontSize: 12, marginTop: 8 } }, hint) : null]));
-  }
-  function prcCxFld(label, w, children, grow, required) {
-    if (typeof PcClFld === 'function') return h(PcClFld, { label: label, w: w, grow: grow, required: required }, children);
-    return h('div', { className: 'icr-fld', style: grow ? { flex: '1 1 0', minWidth: w || 120 } : { width: w || 170 } }, h('span', { className: 'icr-fld-l' }, label, required ? ' *' : ''), children);
-  }
-  function prcCxBtn(label, onClick, o) {
-    o = o || {};
-    return h('button', { className: o.primary ? 'btn primary sm' : 'btn sm', onClick: onClick, disabled: !!o.disabled, title: o.title, style: o.style, key: o.key }, o.icon ? prcCxIcon(o.icon) : null, o.icon ? ' ' : null, label);
-  }
-  function prcCxAlert(text, kind) {
-    return h('div', { className: kind === 'bad' ? 'sr-error' : 'dn-status-alert warn', style: { marginBottom: 10 } }, prcCxIcon('info'), h('span', null, ' ', text));
-  }
-  var prcCxBackdropDown = false; /* จำว่ากดเมาส์ลงที่พื้นหลังหรือไม่ (ตัวแปรร่วม ไม่หายตอนวาดซ้ำ) */
-  function prcCxModal(title, body, foot, onClose) {
-    return h('div', { 'data-pc-own': '1', onMouseDown: onClose ? function (e) { prcCxBackdropDown = (e.target === e.currentTarget); } : undefined, onClick: onClose ? function (e) { var startedOnBackdrop = prcCxBackdropDown; prcCxBackdropDown = false; if (e.target === e.currentTarget && startedOnBackdrop) onClose(); } : undefined, style: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,.35)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' } },
-      h('div', { style: { background: 'var(--surface, #fff)', color: 'var(--text, #222)', borderRadius: 10, padding: 18, width: 'min(580px, 92vw)', maxHeight: '86vh', overflow: 'auto', boxShadow: '0 10px 30px rgba(0,0,0,.25)' } },
-        h('h3', { style: { margin: '0 0 10px', fontSize: 16 } }, title), body,
-        h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 } }, foot)));
-  }
-  function prcCxStateSel(value, onChange) {
-    return h('div', { className: 'muted', style: { fontSize: 12, marginBottom: 10 } }, 'จำลองสถานะหน้าจอ (สำหรับสาธิต): ',
-      h('select', { className: 'cfg-input sm', value: value, onChange: function (e) { onChange(e.target.value); }, style: { width: 190 } },
-        h('option', { value: 'normal' }, 'ปกติ'), h('option', { value: 'empty' }, 'ไม่มีข้อมูล'), h('option', { value: 'loading' }, 'กำลังโหลด'), h('option', { value: 'error' }, 'โหลดไม่สำเร็จ')));
-  }
-  function prcCxStateBox(state, emptyText, onRetry) {
-    if (state === 'loading') return h('div', { className: 'muted', style: { padding: 28, textAlign: 'center' } }, 'กำลังโหลดข้อมูล…');
-    if (state === 'error') return h('div', { className: 'sr-error', style: { margin: '10px 0' } }, prcCxIcon('info'), ' โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง ', prcCxBtn('ลองใหม่', onRetry, { icon: 'refresh' }));
-    return h('div', { className: 'muted', style: { padding: 28, textAlign: 'center' } }, emptyText);
-  }
-  var PRC_CX_TEAM_LABEL = 'ค่าตั้งต้นของทีม ยังไม่ได้รับการยืนยันจากสหกรณ์';
-  var prcCxTh = function (t, w, right) { return h('th', { style: { width: w, textAlign: right ? 'right' : undefined } }, t); };
-
-  // ════════════════════════════════════════════════════════════════════
-  //  SCR-112 ธงความยินยอมให้หักเงินฝาก รายประเภท/แบบสัญญา
-  //  ที่เก็บ: window.PRC_DEPOSIT_CONSENT (หน้าหักเงินฝากชำระหนี้อ่านได้)
-  //    .rows   แถวธง {id,typeId,typeName,formId,formName,active,linked[],history[{date,flag,note,by,savedAt}]}
-  //    .lookup(typeIdOrName, formIdOrName) → {flag:'HAS'|'UNKNOWN'|'NONE', label, note, by, date, found}
-  //      ไม่พบแถว/ยังไม่ถึงวันที่มีผล/ปิดใช้ = 'UNKNOWN' (A-PRC-85 · ไม่มีค่าเหมารวมทั้งประเภท)
-  //    .lastChangedBy(typeIdOrName, formIdOrName) → ชื่อผู้ตั้งธงล่าสุด (ใช้ตรวจ SoD ที่หน้าอนุมัติ — ผู้เปลี่ยนธงอนุมัติรายการที่ใช้ธงนั้นไม่ได้)
-  // ════════════════════════════════════════════════════════════════════
-  var PRC_DC_FLAG = { HAS: 'มี', UNKNOWN: 'ไม่ทราบ', NONE: 'ไม่มี' };
-  var PRC_DC_PILL = { HAS: 'pill ok', UNKNOWN: 'pill warn', NONE: 'pill' };
-  var PRC_DC_TYPES = [
-    { id: 'LT-S', name: 'เงินกู้สามัญ', active: true }, { id: 'LT-E', name: 'เงินกู้ฉุกเฉิน', active: true },
-    { id: 'LT-X', name: 'เงินกู้พิเศษ', active: true }, { id: 'LT-P', name: 'เงินกู้สามัญโครงการ', active: true },
-    { id: 'LT-Z', name: 'เงินกู้ตัวอย่างที่เลิกใช้แล้ว', active: false }
-  ];
-  var PRC_DC_FORMS = [
-    { id: 'F-X1', typeId: 'LT-X', name: 'แบบสัญญาเงินกู้พิเศษ ตัวอย่าง 1' }, { id: 'F-X2', typeId: 'LT-X', name: 'แบบสัญญาเงินกู้พิเศษ ตัวอย่าง 2' },
-    { id: 'F-S1', typeId: 'LT-S', name: 'แบบสัญญาเงินกู้สามัญ ตัวอย่าง 1' }, { id: 'F-E1', typeId: 'LT-E', name: 'แบบสัญญาเงินกู้ฉุกเฉิน ตัวอย่าง 1' }
-  ];
-  function prcDcEff(row, today) {
-    var best = null;
-    (row.history || []).forEach(function (x) {
-      if (x.date <= today && (!best || x.date > best.date || (x.date === best.date && x.savedAt >= best.savedAt))) best = x;
-    });
-    return best;
-  }
-  function prcDcMatch(row, t, f) {
-    var tm = row.typeId === t || row.typeName === t, fm = !f ? !row.formId : (row.formId === f || row.formName === f);
-    return row.active && tm && fm;
-  }
-  function prcDcSeed() {
-    var seed = function (typeId, formId, flag, note, date, by, linked) {
-      var t = PRC_DC_TYPES.filter(function (x) { return x.id === typeId; })[0];
-      var f = PRC_DC_FORMS.filter(function (x) { return x.id === formId; })[0];
-      return { id: 'dc-' + typeId + (formId || ''), typeId: typeId, typeName: t.name, formId: formId || '', formName: f ? f.name : '', active: true, linked: linked || [], history: [{ date: date, flag: flag, note: note, by: by, savedAt: date + 'T09:00' }] };
-    };
-    return [
-      seed('LT-X', 'F-X1', 'HAS', 'ตรวจสำเนาสัญญาตัวอย่างแล้วมีข้อความยินยอม (ข้อมูลสาธิต)', '2026-11-01', 'ผู้ดูแลข้อมูลตั้งต้น ง', ['รายการหักเงินฝาก ตัวอย่าง 001 · สมาชิกตัวอย่าง ก (M-90001)', 'รายการหักเงินฝาก ตัวอย่าง 002 · สมาชิกตัวอย่าง ข (M-90002)']),
-      seed('LT-X', 'F-X2', 'UNKNOWN', '', '2026-11-01', 'ผู้ดูแลตัวอย่าง ข'),
-      seed('LT-S', '', 'UNKNOWN', '', '2026-11-01', 'ผู้ดูแลตัวอย่าง ข'),
-      seed('LT-E', '', 'NONE', 'ตรวจแบบสัญญาตัวอย่างแล้วไม่มีข้อความยินยอม (ข้อมูลสาธิต)', '2026-11-05', 'ผู้ดูแลตัวอย่าง ก'),
-      seed('LT-P', '', 'UNKNOWN', '', '2026-11-05', 'ผู้ดูแลตัวอย่าง ก')
-    ];
-  }
-  if (!window.PRC_DEPOSIT_CONSENT) window.PRC_DEPOSIT_CONSENT = {};
-  var prcDcStore = window.PRC_DEPOSIT_CONSENT;
-  if (!prcDcStore.rows) prcDcStore.rows = prcDcSeed();
-  prcDcStore.lookup = function (t, f) {
-    var today = prcCxToday(), hit = null;
-    prcDcStore.rows.forEach(function (r) { if (!hit && prcDcMatch(r, t, f)) { var e = prcDcEff(r, today); if (e) hit = e; } });
-    return hit ? { flag: hit.flag, label: PRC_DC_FLAG[hit.flag], note: hit.note, by: hit.by, date: hit.date, found: true } : { flag: 'UNKNOWN', label: PRC_DC_FLAG.UNKNOWN, note: '', by: '', date: '', found: false };
-  };
-  prcDcStore.lastChangedBy = function (t, f) { var r = prcDcStore.lookup(t, f); return r.found ? r.by : ''; };
-
-  window.PrcDepositConsentFlagPage = function PrcDepositConsentFlagPage(props) {
-    var onToast = props && props.onToast;
-    var canEdit = !(props && props.canEdit === false);
-    var me = (props && props.currentUser) || 'ผู้ดูแลตัวอย่าง ก';
-    var _r = React.useState(function () { return prcDcStore.rows.slice(); }), rows = _r[0], setRows = _r[1];
-    var _s = React.useState('loading'), view = _s[0], setView = _s[1];
-    var _q = React.useState(''), q = _q[0], setQ = _q[1];
-    var _c = React.useState(false), showClosed = _c[0], setShowClosed = _c[1];
-    var _p = React.useState(0), page = _p[0], setPage = _p[1];
-    var _f = React.useState(null), form = _f[0], setForm = _f[1];
-    var _e = React.useState([]), errs = _e[0], setErrs = _e[1];
-    var _b = React.useState(null), blocked = _b[0], setBlocked = _b[1];
-    var _h = React.useState(null), histId = _h[0], setHistId = _h[1];
-    React.useEffect(function () { var t = setTimeout(function () { setView('normal'); }, 400); return function () { clearTimeout(t); }; }, []);
-    var today = prcCxToday(), PAGE = 5;
-    function commit(next) { prcDcStore.rows = next; setRows(next); }
-    function openForm(row) {
-      setErrs([]); setBlocked(null);
-      if (!row) return setForm({ mode: 'add', typeId: '', formId: '', flag: 'UNKNOWN', note: '', date: today });
-      var e = prcDcEff(row, today) || row.history[row.history.length - 1];
-      setForm({ mode: 'edit', id: row.id, typeId: row.typeId, formId: row.formId, flag: e.flag, note: e.note, date: today });
-    }
-    function save() {
-      var m = [];
-      if (!form.typeId) m.push('กรุณาเลือกประเภทเงินกู้');
-      if (!form.date) m.push('กรุณาระบุวันที่มีผล');
-      if (form.flag === 'HAS' && !form.note.trim()) m.push('ธง "มี" ต้องระบุที่มา เช่น สัญญาฉบับจริงที่ตรวจแล้ว (ไม่ตั้งธง "มี" ให้ทั้งประเภทโดยไม่มีหลักฐาน)');
-      if (form.note.length > 765) m.push('หมายเหตุที่มายาวเกินกำหนด (ไม่เกิน 765 ตัวอักษร)');
-      if (form.mode === 'add' && rows.some(function (r) { return r.active && r.typeId === form.typeId && r.formId === form.formId; })) m.push('ประเภทและแบบสัญญานี้มีธงอยู่แล้ว — ให้แก้แถวเดิมแทนการเพิ่มใหม่');
-      setErrs(m);
-      if (m.length) return;
-      var entry = { date: form.date, flag: form.flag, note: form.note.trim(), by: me, savedAt: prcCxNow() };
-      if (form.mode === 'add') {
-        var t = PRC_DC_TYPES.filter(function (x) { return x.id === form.typeId; })[0];
-        var f = PRC_DC_FORMS.filter(function (x) { return x.id === form.formId; })[0];
-        commit(rows.concat([{ id: 'dc-' + Date.now(), typeId: t.id, typeName: t.name, formId: form.formId, formName: f ? f.name : '', active: true, linked: [], history: [entry] }]));
-      } else {
-        commit(rows.map(function (r) { return r.id === form.id ? Object.assign({}, r, { history: r.history.concat([entry]) }) : r; }));
-      }
-      setForm(null);
-      onToast && onToast('บันทึกธงความยินยอมเรียบร้อยแล้ว (มีผลวันที่ ' + prcCxDate(entry.date) + ')');
-    }
-    function closeRow(r) {
-      if (r.linked.length) { setBlocked(r); return; }  // DEC-487 · ห้ามปิดเมื่อมีรายการอ้างอิง
-      setBlocked(null);
-      commit(rows.map(function (x) { return x.id === r.id ? Object.assign({}, x, { active: false }) : x; }));
-      onToast && onToast('ปิดใช้ธงแล้ว — สัญญาแบบนี้จะถือว่า "ไม่ทราบ" ตามเดิม');
-    }
-    var list = rows.filter(function (r) { return (showClosed || r.active) && (!q || (r.typeName + ' ' + r.formName).indexOf(q) >= 0); })
-      .sort(function (a, b) { return a.typeName.localeCompare(b.typeName, 'th') || a.formName.localeCompare(b.formName, 'th'); });
-    var pages = Math.max(1, Math.ceil(list.length / PAGE)), pg = Math.min(page, pages - 1);
-    var shown = list.slice(pg * PAGE, pg * PAGE + PAGE);
-    var state = view !== 'normal' ? view : (rows.filter(function (r) { return r.active; }).length ? 'ok' : 'empty');
-
-    function formBox() {
-      if (!form) return null;
-      var locked = form.mode === 'edit';
-      var typeOpts = PRC_DC_TYPES.filter(function (t) { return t.active || t.id === form.typeId; });
-      var formOpts = PRC_DC_FORMS.filter(function (f) { return f.typeId === form.typeId; });
-      var set = function (k) { return function (e) { var v = e.target.value; setForm(function (o) { var n = Object.assign({}, o); n[k] = v; if (k === 'typeId') n.formId = ''; return n; }); }; };
-      return prcCxSec(locked ? 'แก้ธงความยินยอม' : 'เพิ่มธงความยินยอม', [
-        errs.length ? h('div', { key: 'er', className: 'sr-error', style: { marginBottom: 10 } }, errs.map(function (m, i) { return h('div', { key: i }, prcCxIcon('info'), ' ', m); })) : null,
-        h('div', { key: 'r1', className: 'icr-strip' },
-          prcCxFld('ประเภทเงินกู้', 240, h('select', { className: 'cfg-input', value: form.typeId, onChange: set('typeId'), disabled: locked }, h('option', { value: '' }, '— เลือก —'), typeOpts.map(function (t) { return h('option', { key: t.id, value: t.id }, t.name + (t.active ? '' : ' (ปิดใช้งาน)')); })), false, true),
-          prcCxFld('แบบสัญญา', 300, h('select', { className: 'cfg-input', value: form.formId, onChange: set('formId'), disabled: locked || !form.typeId }, h('option', { value: '' }, '— ไม่ระบุแบบสัญญา (เฉพาะสัญญาที่ไม่มีแบบ) —'), formOpts.map(function (f) { return h('option', { key: f.id, value: f.id }, f.name); }))),
-          prcCxFld('ธงยินยอมให้หักเงินฝาก', 190, h('select', { className: 'cfg-input', value: form.flag, onChange: set('flag') }, ['HAS', 'UNKNOWN', 'NONE'].map(function (k) { return h('option', { key: k, value: k }, PRC_DC_FLAG[k]); })), false, true),
-          prcCxFld('วันที่มีผล', 160, h('input', { className: 'cfg-input', type: 'date', value: form.date, onChange: set('date') }), false, true)),
-        h('div', { key: 'r2', className: 'icr-strip', style: { marginTop: 10 } },
-          prcCxFld('หมายเหตุที่มา', 400, h('textarea', { className: 'cfg-input', rows: 2, maxLength: 765, value: form.note, onChange: set('note'), placeholder: 'เช่น ตรวจสำเนาสัญญาฉบับจริงแล้ว (จำเป็นเมื่อธงเป็น "มี")' }), true)),
-        h('div', { key: 'bt', style: { marginTop: 10, display: 'flex', gap: 8 } }, prcCxBtn('บันทึก', save, { primary: true, icon: 'check' }), prcCxBtn('ยกเลิก', function () { setForm(null); setErrs([]); }))
-      ], { marginBottom: 12 }, 'ทุกค่ามีวันที่มีผลและประวัติ · ไม่มีการตั้งธงรวมทั้งประเภทหรือทุกสัญญา — ต้องระบุประเภท (และแบบสัญญาถ้ามี) ทีละแถว');
-    }
-    function tableBox() {
-      if (state !== 'ok') return prcCxStateBox(state, 'ยังไม่ได้ตั้งธง — ทุกสัญญาถือว่า "ไม่ทราบ" (ระบบไม่หักเงินฝากเอง ผู้อนุมัติต้องตรวจสำเนาสัญญา)', function () { setView('normal'); });
-      if (!shown.length) return h('div', { className: 'muted', style: { padding: 20, textAlign: 'center' } }, 'ไม่พบรายการที่ตรงกับคำค้น');
-      return h('div', { className: 'table-wrap', style: { overflowX: 'auto' } }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
-        h('thead', null, h('tr', null, prcCxTh('ประเภทเงินกู้'), prcCxTh('แบบสัญญา'), prcCxTh('ธงยินยอม', 110), prcCxTh('หมายเหตุที่มา'), prcCxTh('วันที่มีผล', 100), prcCxTh('ผู้ตั้งล่าสุด', 140), prcCxTh('', 200))),
-        h('tbody', null, shown.map(function (r) {
-          var e = prcDcEff(r, today), flag = e ? e.flag : 'UNKNOWN';
-          return h('tr', { key: r.id, style: r.active ? null : { opacity: 0.55 } },
-            h('td', null, r.typeName), h('td', null, r.formName || h('span', { className: 'muted' }, 'ไม่ระบุแบบสัญญา')),
-            h('td', null, h('span', { className: PRC_DC_PILL[flag] }, PRC_DC_FLAG[flag]), e ? null : h('div', { className: 'muted', style: { fontSize: 11 } }, 'ยังไม่ถึงวันที่มีผล'), r.active ? null : h('div', { className: 'muted', style: { fontSize: 11 } }, 'ปิดใช้แล้ว')),
-            h('td', null, e && e.note ? e.note : h('span', { className: 'muted' }, '—')),
-            h('td', null, e ? prcCxDate(e.date) : '—'), h('td', null, e ? e.by : '—'),
-            h('td', { style: { whiteSpace: 'nowrap' } },
-              canEdit && r.active ? prcCxBtn('แก้', function () { openForm(r); }, { key: 'e' }) : null, ' ',
-              canEdit && r.active ? prcCxBtn('ปิดใช้', function () { closeRow(r); }, { key: 'c' }) : null, ' ',
-              prcCxBtn('ประวัติ', function () { setHistId(histId === r.id ? null : r.id); }, { key: 'h' })));
-        }))));
-    }
-    var hist = histId ? rows.filter(function (r) { return r.id === histId; })[0] : null;
-    return h('div', { 'data-screen-label': 'ธงความยินยอมให้หักเงินฝาก' },
-      prcCxHead({
-        icon: 'check', title: 'ธงความยินยอมให้หักเงินฝาก',
-        subtitle: 'ประมวลผลและจัดเก็บ · ข้อมูลตั้งต้น — รายประเภท/แบบสัญญา (ใช้ตอนหักเงินฝากชำระหนี้เมื่อสมาชิกลาออกยังมีหนี้)',
-        actions: canEdit ? prcCxBtn('เพิ่มธง', function () { openForm(null); }, { primary: true, icon: 'plus' }) : null
-      }),
-      prcCxAlert('ธงนี้บอกว่าสัญญาแบบนั้นมีข้อความยินยอมให้หักเงินฝากหรือไม่ — ถ้ายังไม่ได้ตั้ง ระบบถือว่า "ไม่ทราบ" คือไม่หักเงินฝากเอง และผู้อนุมัติต้องตรวจสำเนาสัญญาก่อน · ผู้ที่เปลี่ยนธงล่าสุดจะอนุมัติรายการหักเงินฝากที่ใช้ธงนั้นไม่ได้ · ' + PRC_CX_TEAM_LABEL + ' (รวมถึงที่มาของข้อมูลตั้งต้นว่าสินเชื่อส่งมาหรือเก็บในหน้านี้)'),
-      prcCxStateSel(view, setView),
-      blocked ? h('div', { className: 'sr-error', style: { marginBottom: 12 } }, prcCxIcon('info'), ' ปิดใช้ธงของ "' + blocked.typeName + (blocked.formName ? ' · ' + blocked.formName : '') + '" ไม่ได้ เพราะมีรายการหักเงินฝากอ้างอิงอยู่ ' + blocked.linked.length + ' รายการ', h('ul', { style: { margin: '6px 0 0', paddingInlineStart: 20 } }, blocked.linked.map(function (x, i) { return h('li', { key: i }, x); }))) : null,
-      formBox(),
-      prcCxSec('รายการธงความยินยอม', [
-        h('div', { key: 'f', className: 'icr-strip' },
-          prcCxFld('ค้นหาประเภท/แบบสัญญา', 280, h('input', { className: 'cfg-input', value: q, onChange: function (e) { setQ(e.target.value); setPage(0); }, placeholder: 'พิมพ์ชื่อประเภทหรือแบบสัญญา' })),
-          h('label', { style: { alignSelf: 'flex-end', fontSize: 13, display: 'flex', gap: 6 } }, h('input', { type: 'checkbox', checked: showClosed, onChange: function (e) { setShowClosed(e.target.checked); } }), 'แสดงที่ปิดใช้แล้ว')),
-        h('div', { key: 't', style: { marginTop: 10 } }, tableBox()),
-        pages > 1 ? h('div', { key: 'pg', style: { marginTop: 8, display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 } }, prcCxBtn('ก่อนหน้า', function () { setPage(Math.max(0, pg - 1)); }, { disabled: pg === 0 }), 'หน้า ' + (pg + 1) + ' / ' + pages, prcCxBtn('ถัดไป', function () { setPage(Math.min(pages - 1, pg + 1)); }, { disabled: pg >= pages - 1 })) : null
-      ].filter(Boolean), null, 'เรียงตามประเภทเงินกู้ · แบ่งหน้าละ ' + PAGE + ' แถว (จำนวนแถวต่อหน้ายังรอสหกรณ์ยืนยัน)'),
-      hist ? prcCxSec('ประวัติการตั้งธง — ' + hist.typeName + (hist.formName ? ' · ' + hist.formName : ''),
-        h('div', { className: 'table-wrap' }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
-          h('thead', null, h('tr', null, prcCxTh('วันที่มีผล', 110), prcCxTh('ธง', 90), prcCxTh('หมายเหตุที่มา'), prcCxTh('ผู้ตั้ง', 150), prcCxTh('บันทึกเมื่อ', 150))),
-          h('tbody', null, hist.history.slice().reverse().map(function (x, i) { return h('tr', { key: i }, h('td', null, prcCxDate(x.date)), h('td', null, PRC_DC_FLAG[x.flag]), h('td', null, x.note || '—'), h('td', null, x.by), h('td', null, prcCxDT(x.savedAt))); })))), { marginTop: 12 }) : null);
-  };
-
-  // ════════════════════════════════════════════════════════════════════
-  //  SCR-115 คิวตรวจใบเรียกเก็บ  [ข้อเสนอ — ออกแบบใหม่ · ต้นแบบไม่มีหน้านี้]
-  //  คิวเก็บ "สัญญาที่ระบบไม่ออกบรรทัดในใบเรียกเก็บ" เพราะตารางงวดสินเชื่อมีปัญหา (4 เหตุ) · ผู้ตรวจ = ROLE-PRC-11
-  //  ปิดได้เฉพาะ: ออกใบแล้ว/แก้แล้ว (ระบบหรือผู้ใช้ปิด) หรือยกเว้นพร้อมเหตุผล · ไม่แก้ข้อมูลสินเชื่อ ไม่แก้/ลบใบที่ออกแล้ว
-  // ════════════════════════════════════════════════════════════════════
-  var PRC_CR_CAUSE = {
-    SCHEDULE_UNREADABLE: 'อ่านตารางงวดของสินเชื่อไม่ได้', MULTI_CURRENT_SCHEDULE: 'ตารางงวดเป็นแผนปัจจุบันหลายชุด',
-    MULTI_LINE_IN_MONTH: 'มีหลายบรรทัดครบกำหนดในเดือนเดียวกัน', SCHEDULE_HOLD_MISMATCH: 'ตารางสินเชื่อไม่ตรงรายการพัก'
-  };
-  var PRC_CR_USERS = { A: 'ผู้ตรวจ ก', B: 'ผู้ตรวจ ข', V: 'ผู้ดูอย่างเดียว' };
-  function prcCrRow(o) {
-    return Object.assign({ stillFound: 1, detectCount: 1, detectedIn: 'BILLING_RUN', status: 'OPEN', withheld: 1, mode: '', detectedAt: '2026-11-02T08:30', lastChecked: '2026-11-10T09:00', fixable: false, cycleClosed: true, outOfScope: false, refs: [], closedBy: '', closedAt: '', closeReason: '', issuedBill: '', waiveBy: '', waiveAt: '', waiveReason: '', waiveReject: '', withdrawnBy: '', issueMode: '', issueChosenBy: '', carryLocked: false }, o);
-  }
-  function prcCrSeed() {
-    return [
-      prcCrRow({ id: 'cr1', member: 'สมาชิกตัวอย่าง ก', memberCode: 'M-90101', contract: 'ส-90101', period: '2569/09', cause: 'MULTI_CURRENT_SCHEDULE', detail: 'พบตารางงวดที่เป็นแผนปัจจุบัน 2 ชุด', detectCount: 2, refs: [{ id: 'ตารางงวด-A901', n: 1, cur: 1 }, { id: 'ตารางงวด-A902', n: 1, cur: 1 }] }),
-      prcCrRow({ id: 'cr2', member: 'สมาชิกตัวอย่าง ข', memberCode: 'M-90102', contract: 'ส-90102', period: '2569/10', cause: 'SCHEDULE_HOLD_MISMATCH', detail: 'ตารางสินเชื่อไม่ตรงกับรายการพักของสัญญา ใบออกตามตารางสินเชื่อแล้ว', withheld: 0, stillFound: 0, detectedIn: 'PREVIEW_MANUAL', refs: [{ id: 'ตารางงวด-B901', n: 1, cur: 1 }] }),
-      prcCrRow({ id: 'cr3', member: 'สมาชิกตัวอย่าง ค', memberCode: 'M-90103', contract: 'ส-90103', period: '2569/10', cause: 'MULTI_LINE_IN_MONTH', mode: 'HOLD_FOR_REVIEW', detail: 'พบบรรทัดครบกำหนดในเดือนเดียวกัน 2 บรรทัด', fixable: true, cycleClosed: false, detectedIn: 'PREVIEW_MANUAL', refs: [{ id: 'ตารางงวด-C901', n: 2, cur: 1 }] }),
-      prcCrRow({ id: 'cr4', member: 'สมาชิกตัวอย่าง ง', memberCode: 'M-90104', contract: 'ส-90104', period: '2569/08', cause: 'SCHEDULE_UNREADABLE', detail: 'อ่านตารางงวดของสัญญาไม่ได้', status: 'WAIVE_PENDING', waiveBy: 'A', waiveAt: '2026-11-12T10:15', waiveReason: 'สมาชิกตัวอย่างแจ้งว่าชำระด้วยวิธีอื่นแล้ว (ข้อมูลสาธิต)', fixable: true, detectCount: 3 }),
-      prcCrRow({ id: 'cr5', member: 'สมาชิกตัวอย่าง จ', memberCode: 'M-90105', contract: 'ส-90105', period: '2569/09', cause: 'MULTI_LINE_IN_MONTH', mode: 'SUM_LINES', detail: 'รวมยอดบรรทัดในเดือนเดียวกันตามค่าตั้ง', withheld: 0, outOfScope: true, refs: [{ id: 'ตารางงวด-E901', n: 2, cur: 1 }] }),
-      prcCrRow({ id: 'cr6', member: 'สมาชิกตัวอย่าง ฉ', memberCode: 'M-90106', contract: 'ส-90106', period: '2569/09', cause: 'MULTI_CURRENT_SCHEDULE', detail: 'พบตารางงวดที่เป็นแผนปัจจุบัน 2 ชุด', issueMode: 'CARRY', carryLocked: true, issueChosenBy: 'B', refs: [{ id: 'ตารางงวด-F901', n: 1, cur: 1 }, { id: 'ตารางงวด-F902', n: 1, cur: 1 }] }),
-      prcCrRow({ id: 'cr7', member: 'สมาชิกตัวอย่าง ช', memberCode: 'M-90107', contract: 'ส-90107', period: '2569/07', cause: 'SCHEDULE_UNREADABLE', detail: 'อ่านตารางงวดของสัญญาไม่ได้', status: 'RESOLVED', closedBy: 'ระบบ', closedAt: '2026-11-05T07:00', issuedBill: 'ใบเรียกเก็บเดือนกรกฎาคม 2569 (ออกในรอบปกติ)', stillFound: 0 }),
-      prcCrRow({ id: 'cr8', member: 'สมาชิกตัวอย่าง ซ', memberCode: 'M-90108', contract: 'ส-90108', period: '2569/06', cause: 'MULTI_CURRENT_SCHEDULE', detail: 'พบตารางงวดที่เป็นแผนปัจจุบัน 2 ชุด', status: 'WAIVED', closedBy: 'ผู้ตรวจ ข', closedAt: '2026-11-03T14:20', closeReason: 'สัญญาปิดแล้วในเดือนถัดมา ไม่ต้องเรียกเก็บ (ข้อมูลสาธิต)' }),
-      prcCrRow({ id: 'cr9', member: 'สมาชิกตัวอย่าง ฌ', memberCode: 'M-90109', contract: 'ส-90109', period: '2569/10', cause: 'SCHEDULE_UNREADABLE', detail: 'อ่านตารางงวดของสัญญาไม่ได้', fixable: true })
-    ];
-  }
-  var PRC_CR_MOVED = [
-    { contract: 'ส-90201', member: 'สมาชิกตัวอย่าง ญ', kind: 'พักชำระ (ตัวอย่าง)', range: 'งวดเดือน กันยายน 2569 – ธันวาคม 2569', st: 'ร่าง' },
-    { contract: 'ส-90202', member: 'สมาชิกตัวอย่าง ฎ', kind: 'พักชำระ (ตัวอย่าง)', range: 'งวดเดือน ตุลาคม 2569 – พฤศจิกายน 2569', st: 'รออนุมัติ' }
-  ];
-  function prcCrStatus(r) {
-    if (r.status === 'OPEN') return ['ค้าง', 'pill warn'];
-    if (r.status === 'WAIVE_PENDING') return ['รออนุมัติยกเว้น', 'pill warn'];
-    if (r.status === 'RESOLVED') return [r.withheld ? 'ออกใบแล้ว' : 'แก้แล้ว', 'pill ok'];
-    return ['ยกเว้น (ไม่ใช่การยกหนี้)', 'pill'];
-  }
-  function prcCrOpen(r) { return r.status === 'OPEN' || r.status === 'WAIVE_PENDING'; }
-  function prcCrWho(r, code) { return PRC_CR_USERS[code] || code || '—'; }
-
-  window.PrcCollectReviewQueuePage = function PrcCollectReviewQueuePage(props) {
-    var onToast = props && props.onToast;
-    var _r = React.useState(prcCrSeed), rows = _r[0], setRows = _r[1];
-    var _s = React.useState('loading'), view = _s[0], setView = _s[1];
-    var _t = React.useState('queue'), tab = _t[0], setTab = _t[1];
-    var _fl = React.useState({ status: 'OPENALL', cause: '', period: '', withheld: '', q: '', minAge: '', outOfScope: false }), flt = _fl[0], setFlt = _fl[1];
-    var _x = React.useState({}), open = _x[0], setOpen = _x[1];
-    var _d = React.useState(null), dlg = _d[0], setDlg = _d[1];
-    var _dr = React.useState(''), reason = _dr[0], setReason = _dr[1];
-    var _dm = React.useState(''), method = _dm[0], setMethod = _dm[1];
-    var _de = React.useState(''), derr = _de[0], setDerr = _de[1];
-    var _u = React.useState('B'), user = _u[0], setUser = _u[1];
-    var _s33 = React.useState('TWO_STEP'), s33 = _s33[0], setS33 = _s33[1];
-    var _s34 = React.useState('PENDING_DECISION'), s34 = _s34[0], setS34 = _s34[1];
-    var _pv = React.useState(false), previewing = _pv[0], setPreviewing = _pv[1];
-    React.useEffect(function () { var t = setTimeout(function () { setView('normal'); }, 400); return function () { clearTimeout(t); }; }, []);
-    var canAct = user !== 'V', meName = PRC_CR_USERS[user];
-
-    function patch(id, p) { setRows(function (rs) { return rs.map(function (r) { return r.id === id ? Object.assign({}, r, p) : r; }); }); }
-    function begin(kind, row) { setDlg({ kind: kind, row: row }); setReason(''); setMethod(''); setDerr(''); }
-    // ปิดกล่อง + ล้างข้อความแดงของกล่อง (ปุ่มยกเลิก · Esc · คลิกพื้นหลัง ใช้ฟังก์ชันเดียวกัน)
-    function closeDlg() { setDlg(null); setDerr(''); setReason(''); setMethod(''); }
-    React.useEffect(function () {
-      if (!dlg) return undefined;
-      function onKey(e) { if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); closeDlg(); } }
-      document.addEventListener('keydown', onKey);
-      return function () { document.removeEventListener('keydown', onKey); };
-    }, [dlg]);
-    function recheck(r) {
-      patch(r.id, { lastChecked: prcCxNow(), stillFound: r.fixable ? 0 : 1, detectCount: r.detectCount + (r.fixable ? 0 : 1) });
-      onToast && onToast(r.fixable ? 'ตรวจซ้ำแล้ว — ไม่พบเหตุแล้ว (รายการยังค้าง รอออกใบหรือปิด)' : 'ตรวจซ้ำแล้ว — ยังพบเหตุเดิม');
-    }
-    function preview() {
-      setPreviewing(true);
-      setTimeout(function () {
-        var still = 0;
-        setRows(function (rs) { return rs.map(function (r) { if (!prcCrOpen(r)) return r; if (!r.fixable) still++; return Object.assign({}, r, { lastChecked: prcCxNow(), stillFound: r.fixable ? 0 : 1, detectCount: r.detectCount + (r.fixable ? 0 : 1) }); }); });
-        setPreviewing(false);
-        onToast && onToast('ตรวจล่วงหน้าเสร็จแล้ว — ยังพบเหตุ ' + still + ' รายการ · ไม่ได้ออกใบและไม่ได้ขยับยอดใด ๆ');
-      }, 700);
-    }
-    function confirm() {
-      var r = dlg.row, k = dlg.kind, now = prcCxNow();
-      var needReason = { close: 'กรุณาระบุเหตุผลที่ปิดรายการ', waive1: 'กรุณาระบุเหตุผลที่ปิดรายการ', waive2: 'กรุณาระบุเหตุผลที่ขอยกเว้น', reject: 'กรุณาระบุสาเหตุที่ไม่อนุมัติการยกเว้น' }[k];
-      if (needReason && !reason.trim()) { setDerr(needReason); return; }
-      if (k === 'close') patch(r.id, { status: 'RESOLVED', closedBy: meName, closedAt: now, closeReason: reason.trim() });
-      if (k === 'waive1') patch(r.id, { status: 'WAIVED', closedBy: meName, closedAt: now, closeReason: reason.trim() });
-      if (k === 'waive2') patch(r.id, { status: 'WAIVE_PENDING', waiveBy: user, waiveAt: now, waiveReason: reason.trim(), waiveReject: '', withdrawnBy: '' });
-      if (k === 'approve') patch(r.id, { status: 'WAIVED', closedBy: meName, closedAt: now, closeReason: r.waiveReason });
-      if (k === 'reject') patch(r.id, { status: 'OPEN', waiveReject: reason.trim() });
-      if (k === 'withdraw') patch(r.id, { status: 'OPEN', withdrawnBy: user });
-      if (k === 'issue') {
-        if (!r.fixable) {  // ระบบตรวจซ้ำก่อน — ยังพบเหตุ → ปฏิเสธ
-          patch(r.id, { lastChecked: now, detectCount: r.detectCount + 1 });
-          setDerr('ตารางงวดของสัญญา ' + r.contract + ' ยังพบ "' + PRC_CR_CAUSE[r.cause] + '" สำหรับเดือน ' + prcCxPeriod(r.period) + ' — ยังออกใบไม่ได้ กรุณาแจ้งสินเชื่อแก้ก่อนแล้วตรวจซ้ำ');
-          return;
-        }
-        var how = !r.cycleClosed ? 'REGULAR' : (s34 === 'PENDING_DECISION' ? method : s34);
-        if (!how) { setDerr('กรุณาเลือกวิธีออกใบก่อนยืนยัน'); return; }
-        var chosen = (r.cycleClosed && s34 === 'PENDING_DECISION') ? user : '';
-        if (how === 'CARRY') patch(r.id, { lastChecked: now, stillFound: 0, issueMode: 'CARRY', carryLocked: true, issueChosenBy: chosen, status: 'OPEN' });
-        else patch(r.id, { lastChecked: now, stillFound: 0, status: 'RESOLVED', closedBy: 'ระบบ', closedAt: now, issueMode: how, issueChosenBy: chosen, issuedBill: how === 'REGULAR' ? 'ใบเรียกเก็บเดือน ' + prcCxPeriod(r.period) + ' (ออกในรอบปกติ)' : 'ใบเพิ่ม ลำดับที่ 1 ของเดือน ' + prcCxPeriod(r.period) });
-      }
-      setDlg(null);
-      onToast && onToast({ close: 'ปิดรายการเป็นแก้แล้ว', waive1: 'ยกเว้นรายการแล้ว (ไม่ใช่การยกหนี้)', waive2: 'ส่งคำขอยกเว้นให้ผู้อนุมัติอีกคนแล้ว', approve: 'อนุมัติการยกเว้นแล้ว', reject: 'ไม่อนุมัติการยกเว้น รายการกลับเป็นค้าง', withdraw: 'ถอนคำขอยกเว้นแล้ว รายการกลับเป็นค้าง', issue: 'ออกใบเฉพาะสัญญาเรียบร้อยแล้ว' }[k]);
-    }
-
-    var openRows = rows.filter(prcCrOpen);
-    var oldest = openRows.slice().sort(function (a, b) { return a.period < b.period ? -1 : 1; })[0];
-    var list = rows.filter(function (r) {
-      var sOk = flt.status === 'ALL' || (flt.status === 'OPENALL' ? prcCrOpen(r) : r.status === flt.status);
-      return sOk && (!flt.cause || r.cause === flt.cause) && (!flt.period || r.period === flt.period.trim()) && (!flt.withheld || String(r.withheld) === flt.withheld) &&
-        (!flt.q || (r.memberCode + r.member + r.contract).indexOf(flt.q.trim()) >= 0) && (!flt.minAge || prcCxAge(r.period) >= Number(flt.minAge)) && (!flt.outOfScope || (r.outOfScope && prcCrOpen(r)));
-    });
-    var setF = function (k) { return function (e) { var v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; setFlt(function (o) { var n = Object.assign({}, o); n[k] = v; return n; }); }; };
-    var state = view !== 'normal' ? view : (rows.length ? 'ok' : 'empty');
-
-    function actions(r) {
-      if (!canAct) return h('span', { className: 'muted' }, 'ดูอย่างเดียว');
-      if (!prcCrOpen(r)) return h('span', { className: 'muted', style: { fontSize: 12 } }, 'รายการนี้ปิดแล้ว (แก้กลับไม่ได้)');
-      var b = [], pend = r.status === 'WAIVE_PENDING', hold = s33 === 'PENDING_DECISION';
-      b.push(prcCxBtn('ตรวจซ้ำ', function () { recheck(r); }, { key: 'rc' }));
-      if (r.withheld) {
-        b.push(prcCxBtn('ออกใบเฉพาะสัญญา', function () { begin('issue', r); }, { key: 'is', primary: true, disabled: r.carryLocked, title: r.carryLocked ? 'รายการนี้เลือกยกไปรวมใบรอบถัดไปแล้ว' : undefined }));
-        if (!pend) b.push(prcCxBtn(s33 === 'TWO_STEP' ? 'ขอยกเว้น' : 'ยกเว้น', function () { begin(s33 === 'TWO_STEP' ? 'waive2' : 'waive1', r); }, { key: 'wv', disabled: hold, title: hold ? 'ค่าตั้งขั้นตอนยกเว้นยังไม่ได้ตัดสินใจ' : undefined }));
-      } else b.push(prcCxBtn('ปิดเป็นแก้แล้ว', function () { begin('close', r); }, { key: 'cl' }));
-      if (pend && user !== r.waiveBy) { b.push(prcCxBtn('อนุมัติยกเว้น', function () { begin('approve', r); }, { key: 'ap' })); b.push(prcCxBtn('ไม่อนุมัติ', function () { begin('reject', r); }, { key: 'rj' })); }
-      if (pend && user === r.waiveBy) b.push(prcCxBtn('ถอนคำขอยกเว้น', function () { begin('withdraw', r); }, { key: 'wd' }));
-      return h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 4 } }, b,
-        r.carryLocked ? h('div', { key: 'n1', className: 'muted', style: { fontSize: 11.5, width: '100%' } }, 'รายการนี้เลือกยกไปรวมใบรอบถัดไปแล้ว — ระบบจะออกบรรทัดให้ในรอบออกใบถัดไป ไม่ต้องสั่งออกใบอีก' + (pend ? ' (รออนุมัติยกเว้นอยู่ รอบถัดไปจะยังไม่ออกบรรทัดจนกว่ารายการกลับเป็นค้าง)' : '') + ' · ' + 'ยกเว้นได้ตามปกติ') : null,
-        pend && user === r.waiveBy ? h('div', { key: 'n2', className: 'muted', style: { fontSize: 11.5, width: '100%' } }, 'รออนุมัติจากผู้ตรวจอีกคน (ผู้ขออนุมัติรายการของตนเองไม่ได้)') : null,
-        r.withheld === 0 ? h('div', { key: 'n3', className: 'muted', style: { fontSize: 11.5, width: '100%' } }, 'ใบเดือนนี้ออกตามตารางสินเชื่อแล้ว — ไม่มีบรรทัดให้ออกใบเพิ่ม ถ้าตรวจแล้วถูกต้องให้ปิดเป็นแก้แล้วพร้อมเหตุผล') : null);
-    }
-    function detailRow(r) {
-      var kv = function (k, v) { return h('div', { style: { minWidth: 220, marginBottom: 6 } }, h('div', { className: 'muted', style: { fontSize: 11.5 } }, k), h('div', null, v || '—')); };
-      return h('tr', { key: r.id + 'x' }, h('td', { colSpan: 8, style: { background: 'var(--surface-muted, #FAFAFA)' } },
-        h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 18 } },
-          kv('ข้อมูลที่พบ', r.detail), kv('ตรวจพบครั้งที่', r.detectCount), kv('พบเมื่อ', prcCxDT(r.detectedAt)), kv('ตรวจล่าสุด', prcCxDT(r.lastChecked)),
-          kv('ตรวจพบใน', r.detectedIn === 'PREVIEW_MANUAL' ? 'สั่งตรวจล่วงหน้า' : 'รอบออกใบ'),
-          r.cause === 'MULTI_LINE_IN_MONTH' ? kv('วิธีจัดการหลายบรรทัดที่ใช้', r.mode === 'SUM_LINES' ? 'รวมยอดบรรทัด' : 'พักไว้ให้ตรวจ') : null,
-          kv('ผู้ปิด · เวลา', r.closedBy ? r.closedBy + ' · ' + prcCxDT(r.closedAt) : ''), kv('เหตุผลที่ปิด', r.closeReason), kv('ใบที่ออก', r.issuedBill),
-          r.waiveBy ? kv('คำขอยกเว้นล่าสุด', prcCrWho(r, r.waiveBy) + ' · ' + prcCxDT(r.waiveAt) + ' · เหตุผล: ' + r.waiveReason) : null,
-          r.waiveReject ? kv('สาเหตุที่ไม่อนุมัติการยกเว้นครั้งล่าสุด', r.waiveReject) : null,
-          r.withdrawnBy ? kv('ถอนคำขอโดย', prcCrWho(r, r.withdrawnBy)) : null,
-          r.issueMode === 'CARRY' ? kv('วิธีออกใบ', 'เลือกยกไปรวมใบรอบถัดไปแล้ว' + (r.issueChosenBy ? ' · ผู้เลือก ' + prcCrWho(r, r.issueChosenBy) : '')) : (r.issueMode === 'SUPPLEMENT' ? kv('วิธีออกใบ', 'ใบเพิ่มของเดือนเดิม' + (r.issueChosenBy ? ' · ผู้เลือก ' + prcCrWho(r, r.issueChosenBy) : '')) : null)),
-        r.refs.length ? h('table', { className: 'tbl', style: { fontSize: 12, marginTop: 8, maxWidth: 640 } },
-          h('thead', null, h('tr', null, h('th', null, 'รหัสตารางงวด'), h('th', null, 'จำนวนบรรทัดครบกำหนดในเดือน'), h('th', null, 'เป็นแผนปัจจุบันตอนตรวจ'))),
-          h('tbody', null, r.refs.map(function (x, i) { return h('tr', { key: i }, h('td', null, x.id), h('td', null, x.n), h('td', null, x.cur ? 'ใช่' : 'ไม่')); }))) : null,
-        r.refs.length ? h('div', { className: 'muted', style: { fontSize: 11.5, marginTop: 4 } }, 'รหัสตารางงวดคือรหัสแถวหัวตารางที่ระบบสินเชื่อสร้าง — ไม่ใช่เลขเวอร์ชัน ไม่บอกว่าชุดไหนใหม่กว่า') : null));
-    }
-    function queueTable() {
-      if (state !== 'ok') return prcCxStateBox(state, 'ยังไม่มีรายการตรวจใบเรียกเก็บ', function () { setView('normal'); });
-      if (!list.length) return h('div', { className: 'muted', style: { padding: 24, textAlign: 'center' } }, 'ไม่พบรายการตามตัวกรองที่เลือก');
-      return h('div', { className: 'table-wrap', style: { overflowX: 'auto' } }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
-        h('thead', null, h('tr', null, prcCxTh('', 30), prcCxTh('สมาชิก · สัญญา'), prcCxTh('เดือนของใบ', 110), prcCxTh('เหตุ'), prcCxTh('ไม่ออกบรรทัดของสัญญานี้ในใบ?', 150), prcCxTh('ยังพบเหตุ?', 110), prcCxTh('อายุค้าง', 70), prcCxTh('สถานะ', 130), prcCxTh('การกระทำ', 300))),
-        h('tbody', null, list.map(function (r) {
-          var st = prcCrStatus(r), isOpen = !!open[r.id];
-          return [h('tr', { key: r.id },
-            h('td', null, h('button', { className: 'btn sm', onClick: function () { var o = Object.assign({}, open); o[r.id] = !isOpen; setOpen(o); }, title: 'ดูรายละเอียด' }, isOpen ? '▾' : '▸')),
-            h('td', null, r.member, h('div', { className: 'muted mono', style: { fontSize: 11.5 } }, r.memberCode + ' · ' + r.contract), r.outOfScope && prcCrOpen(r) ? h('div', { className: 'muted', style: { fontSize: 11 } }, 'สัญญาพ้นขอบเขตตรวจแล้ว') : null),
-            h('td', null, prcCxPeriod(r.period)), h('td', null, PRC_CR_CAUSE[r.cause]),
-            h('td', null, r.withheld ? 'ใช่ (ไม่ออกบรรทัดสัญญานี้)' : 'ไม่ (ออกใบตามตารางสินเชื่อ — ให้ตรวจยอด)'),
-            h('td', null, r.stillFound ? 'ยังพบเหตุ' : 'ไม่พบเหตุแล้ว — รอออกใบ/ปิด'),
-            h('td', null, prcCrOpen(r) ? prcCxAge(r.period) + ' เดือน' : '—'), h('td', null, h('span', { className: st[1] }, st[0])), h('td', null, actions(r))),
-          isOpen ? detailRow(r) : null];
-        }))));
-    }
-    function reportTab() {
-      var sorted = openRows.slice().sort(function (a, b) { return prcCxAge(b.period) - prcCxAge(a.period); });
-      var moved = PRC_CR_MOVED, mcount = moved.length;
-      var stat = function (l, v) { return h('div', { style: { padding: '10px 14px', borderRadius: 8, background: 'var(--surface-muted, #FAFAFA)', border: '1px solid var(--border-light, #F0F0F0)', minWidth: 150 } }, h('div', { className: 'muted', style: { fontSize: 12 } }, l), h('div', { style: { fontSize: 20, fontWeight: 700 } }, v)); };
-      return h('div', null,
-        h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 12 } },
-          stat('รายการค้างทั้งหมด (รวมเดือนก่อน)', openRows.length), stat('ในนั้นรออนุมัติยกเว้น', openRows.filter(function (r) { return r.status === 'WAIVE_PENDING'; }).length),
-          stat('ไม่ออกบรรทัดในใบ', openRows.filter(function (r) { return r.withheld; }).length), stat('ออกใบตามตารางสินเชื่อ (ให้ตรวจยอด)', openRows.filter(function (r) { return !r.withheld; }).length),
-          stat('สัญญาพ้นขอบเขตตรวจแล้ว', openRows.filter(function (r) { return r.outOfScope; }).length)),
-        prcCxAlert('ไฟล์หักเงินต้นสังกัดสร้างจากใบที่ออกแล้วเท่านั้น — ตรวจรายการค้างข้างล่างก่อนส่งไฟล์ทุกครั้ง (รายการที่ไม่ออกบรรทัดจะไม่ถูกหักเงินในรอบนี้)'),
-        h('div', { className: 'table-wrap' }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
-          h('thead', null, h('tr', null, prcCxTh('สมาชิก · สัญญา'), prcCxTh('เดือนของใบ'), prcCxTh('เหตุ'), prcCxTh('ไม่ออกบรรทัด?'), prcCxTh('อายุค้าง', 80), prcCxTh('สถานะ', 140))),
-          h('tbody', null, sorted.length ? sorted.map(function (r) { var st = prcCrStatus(r); return h('tr', { key: r.id }, h('td', null, r.member + ' · ' + r.contract), h('td', null, prcCxPeriod(r.period)), h('td', null, PRC_CR_CAUSE[r.cause]), h('td', null, r.withheld ? 'ใช่' : 'ไม่'), h('td', null, prcCxAge(r.period) + ' เดือน'), h('td', null, h('span', { className: st[1] }, st[0]))); })
-            : h('tr', null, h('td', { colSpan: 6, className: 'muted', style: { textAlign: 'center', padding: 18 } }, 'ไม่มีรายการค้าง'))))),
-        prcCxSec('รายการพักที่ย้ายมาจากระบบเดิมและยังไม่มีผล', [
-          prcCxAlert('มีรายการพักที่ย้ายมาจากระบบเดิม ' + mcount + ' รายการของ ' + mcount + ' สัญญา ที่ยังไม่มีผล (ยังไม่อนุมัติ/ยังไม่บันทึกมีผล) — สัญญาเหล่านี้ยังถูกเรียกเก็บตามปกติในใบ กรุณาตรวจก่อนส่งไฟล์หักเงิน (เตือนเฉยๆ ไม่เปลี่ยนยอดใบ)'),
-          h('div', { key: 'tb', className: 'table-wrap' }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
-            h('thead', null, h('tr', null, prcCxTh('สัญญา'), prcCxTh('สมาชิก'), prcCxTh('ชนิดการพัก'), prcCxTh('งวดเริ่ม – สิ้นสุด'), prcCxTh('สถานะ', 100), prcCxTh('', 110))),
-            h('tbody', null, moved.map(function (m, i) { return h('tr', { key: i }, h('td', null, m.contract), h('td', null, m.member), h('td', null, m.kind), h('td', null, m.range), h('td', null, m.st), h('td', null, prcCxBtn('ดูรายการพัก', function () { onToast && onToast('ไปที่หน้ารายการพักของสัญญา ' + m.contract); }))); }))))
-        ], { marginTop: 12 }));
-    }
-    function dialog() {
-      if (!dlg) return null;
-      var r = dlg.row, k = dlg.kind, body = [], title = '', okLabel = 'ยืนยัน';
-      var txt = function (t, key) { return h('p', { key: key, style: { margin: '6px 0', lineHeight: 1.6 } }, t); };
-      var reasonBox = function (label) { return h('div', { key: 'rs' }, h('div', { className: 'muted', style: { fontSize: 12 } }, label + ' *'), h('textarea', { className: 'cfg-input', rows: 3, maxLength: 765, value: reason, onChange: function (e) { setReason(e.target.value); }, style: { width: '100%' } })); };
-      var head = txt(r.member + ' · สัญญา ' + r.contract + ' · ใบเดือน ' + prcCxPeriod(r.period) + ' · ' + PRC_CR_CAUSE[r.cause], 'h');
-      if (k === 'close') { title = 'ปิดเป็นแก้แล้ว'; body = [head, reasonBox('เหตุผลที่ปิดรายการ')]; }
-      if (k === 'waive1' || k === 'waive2') {
-        title = k === 'waive2' ? 'ขอยกเว้นการออกใบ' : 'ยกเว้นการออกใบ';
-        body = [head, txt('ยกเว้นการออกใบงวดนี้ — ไม่ใช่การยกหนี้ สมาชิกจะไม่ถูกเรียกเก็บงวดนี้ผ่านระบบนี้' + (k === 'waive2' ? ' · ส่งให้ผู้อนุมัติอีกคนตัดสิน' : ''), 't'), reasonBox(k === 'waive2' ? 'เหตุผลที่ขอยกเว้น' : 'เหตุผลที่ปิดรายการ')];
-      }
-      if (k === 'approve') { title = 'อนุมัติการยกเว้น'; body = [head, txt('ผู้ขอ ' + prcCrWho(r, r.waiveBy) + ' เมื่อ ' + prcCxDT(r.waiveAt) + ' · เหตุผล: ' + r.waiveReason, 'q'), txt('อนุมัติแล้วรายการนี้จะปิดเป็น "ยกเว้น" (ไม่ใช่การยกหนี้) และแก้กลับไม่ได้', 'w')]; }
-      if (k === 'reject') { title = 'ไม่อนุมัติการยกเว้น'; body = [head, reasonBox('สาเหตุที่ไม่อนุมัติการยกเว้น')]; }
-      if (k === 'withdraw') { title = 'ถอนคำขอยกเว้น'; body = [head, txt('ถอนคำขอยกเว้นรายการนี้ใช่หรือไม่ รายการจะกลับเป็น "ค้าง" และขอยกเว้นใหม่ได้ภายหลัง', 'w')]; }
-      if (k === 'issue') {
-        title = 'ออกใบเฉพาะสัญญา'; okLabel = 'ยืนยันออกใบ';
-        var fixed = r.cycleClosed && s34 !== 'PENDING_DECISION' ? s34 : method;
-        body = [head];
-        if (r.status === 'WAIVE_PENDING') body.push(txt('รายการนี้มีคำขอยกเว้นรออนุมัติ ผู้ขอ ' + prcCrWho(r, r.waiveBy) + ' เมื่อ ' + prcCxDT(r.waiveAt) + ' เหตุผล: ' + r.waiveReason, 'pw'));
-        if (!r.cycleClosed) body.push(txt('รอบออกใบของเดือนนี้ยังไม่ปิด — ระบบจะออกบรรทัดของสัญญานี้ในใบรอบปกติ' + (r.status === 'WAIVE_PENDING' ? ' และคำขอยกเว้นจะสิ้นผล' : ''), 'n0'));
-        else {
-          body.push(txt('รอบออกใบของเดือนนี้ปิดแล้ว — เลือกวิธีออกใบ' + (s34 === 'PENDING_DECISION' ? ' (ค่าตั้งยังไม่ตัดสินใจ ผู้ตรวจเลือกเองและระบบบันทึกชื่อผู้เลือก)' : ' ตามค่าตั้ง'), 'n1'));
-          body.push(h('div', { key: 'rd', style: { display: 'flex', flexDirection: 'column', gap: 6, margin: '6px 0' } },
-            [['SUPPLEMENT', 'ออกเป็นใบเพิ่มของเดือนเดิม'], ['CARRY', 'ยกไปรวมในใบเดือนถัดไป (เป็นบรรทัดแยก)']].map(function (o) {
-              return h('label', { key: o[0], style: { display: 'flex', gap: 8, fontSize: 13 } }, h('input', { type: 'radio', name: 'prc-cr-how', checked: fixed === o[0], disabled: s34 !== 'PENDING_DECISION', onChange: function () { setMethod(o[0]); } }), o[1]);
-            })));
-          if (r.status === 'WAIVE_PENDING' && fixed === 'SUPPLEMENT') body.push(txt('หากออกใบ คำขอจะสิ้นผล และสมาชิกจะถูกเรียกเก็บงวด ' + prcCxPeriod(r.period) + ' ในใบเพิ่มของเดือนเดิมทันที ยืนยันออกใบหรือไม่', 'g1'));
-          if (r.status === 'WAIVE_PENDING' && fixed === 'CARRY') body.push(txt('หากเลือกยกไป คำขอจะสิ้นผล และงวด ' + prcCxPeriod(r.period) + ' จะไม่ถูกเรียกเก็บในรอบนี้ แต่จะถูกเรียกเก็บรวมในใบรอบออกใบถัดไป ยืนยันเลือกยกไปหรือไม่', 'g2'));
-          if (fixed === 'CARRY') body.push(txt('เมื่อเลือกยกไปแล้วเปลี่ยนไม่ได้ และปุ่มออกใบของรายการนี้จะปิด (กันเรียกเก็บซ้ำ)', 'g3'));
-        }
-        body.push(txt('ระบบจะตรวจซ้ำก่อนออกใบ — ถ้ายังพบเหตุจะออกใบไม่ได้ · ยอดต้น/ดอกอ่านจากตารางสินเชื่อตอนออกใบ ไม่เพิ่มดอกเพราะออกช้า', 'rc'));
-      }
-      if (derr) body.push(h('div', { key: 'er', className: 'sr-error', style: { marginTop: 8 } }, prcCxIcon('info'), ' ', derr));
-      return prcCxModal(title, body, [prcCxBtn('ยกเลิก', function (e) { if (e && e.stopPropagation) e.stopPropagation(); closeDlg(); }, { key: 'c' }), prcCxBtn(okLabel, confirm, { key: 'ok', primary: true })], closeDlg);
-    }
-    var sel = function (k, opts) { return h('select', { className: 'cfg-input', value: flt[k], onChange: setF(k) }, opts.map(function (o) { return h('option', { key: o[0], value: o[0] }, o[1]); })); };
-    return h('div', { 'data-screen-label': 'คิวตรวจใบเรียกเก็บ' },
-      prcCxHead({
-        icon: 'receipt', title: 'คิวตรวจใบเรียกเก็บ',
-        subtitle: 'ประมวลผลและจัดเก็บ · รายเดือน — สัญญาที่ระบบไม่ออกบรรทัดในใบเรียกเก็บเพราะตารางงวดสินเชื่อมีปัญหา',
-        actions: [canAct ? prcCxBtn(previewing ? 'กำลังตรวจ…' : 'สั่งตรวจล่วงหน้า', preview, { key: 'pv', primary: true, disabled: previewing, icon: 'refresh' }) : null,
-          prcCxBtn('ส่งออก Excel', function () { onToast && onToast('ส่งออกรายการเป็น Excel (สาธิต — ยังไม่สร้างไฟล์จริง)'); }, { key: 'ex' })]
-      }),
-      prcCxAlert('หน้านี้เป็นข้อเสนอของทีมออกแบบใหม่ — ' + PRC_CX_TEAM_LABEL + ' · งวดที่ถูกกันไว้ไม่นับเป็นผิดนัดของสมาชิก · ระบบนี้ตรวจ เก็บ เตือนเท่านั้น ไม่แก้ข้อมูลสินเชื่อ ไม่แก้หรือลบใบที่ออกแล้ว · รายการไม่หายเอง ปิดได้เฉพาะเมื่อออกใบแล้ว แก้แล้ว หรือยกเว้นพร้อมเหตุผล'),
-      openRows.length ? prcCxAlert('มีรายการตรวจใบเรียกเก็บค้าง ' + openRows.length + ' รายการ (เก่าสุด ' + prcCxPeriod(oldest.period) + ') — สมาชิกยังไม่ถูกเรียกเก็บงวดที่เกี่ยวข้อง กรุณาตรวจก่อนจ่ายเงินเฉลี่ยคืนและก่อนส่งไฟล์หักเงิน') : null,
-      s33 === 'PENDING_DECISION' ? prcCxAlert('ค่าตั้งขั้นตอนการยกเว้นยังไม่ได้ตัดสินใจ — ยังยกเว้นรายการไม่ได้ (ตรวจซ้ำ/ออกใบเฉพาะสัญญาได้) กรุณาให้ผู้ดูแลตั้งค่า', 'bad') : null,
-      prcCxSec('การจำลองสำหรับสาธิต (ไม่ใช่ส่วนของหน้าจริง)', h('div', { className: 'icr-strip' },
-        prcCxFld('ผู้ใช้ที่กำลังใช้งาน', 190, h('select', { className: 'cfg-input', value: user, onChange: function (e) { setUser(e.target.value); } }, Object.keys(PRC_CR_USERS).map(function (k) { return h('option', { key: k, value: k }, PRC_CR_USERS[k]); }))),
-        prcCxFld('ขั้นตอนการยกเว้น (ค่าตั้ง)', 260, h('select', { className: 'cfg-input', value: s33, onChange: function (e) { setS33(e.target.value); } }, h('option', { value: 'ONE_STEP' }, 'ผู้ตรวจปิดเองขั้นเดียว'), h('option', { value: 'TWO_STEP' }, 'ต้องมีผู้อนุมัติอีกคน'), h('option', { value: 'PENDING_DECISION' }, 'ยังไม่ตัดสินใจ'))),
-        prcCxFld('ออกใบหลังปิดรอบ (ค่าตั้ง)', 290, h('select', { className: 'cfg-input', value: s34, onChange: function (e) { setS34(e.target.value); } }, h('option', { value: 'SUPPLEMENT' }, 'ออกเป็นใบเพิ่มของเดือนเดิม'), h('option', { value: 'CARRY' }, 'ยกไปรวมใบเดือนถัดไป'), h('option', { value: 'PENDING_DECISION' }, 'ยังไม่ตัดสินใจ (ผู้ตรวจเลือกเอง)'))),
-        h('div', { style: { alignSelf: 'flex-end' } }, prcCxStateSel(view, setView))), { marginBottom: 12 }, PRC_CX_TEAM_LABEL),
-      h('div', { style: { display: 'flex', gap: 6, marginBottom: 10 } }, [['queue', 'คิวตรวจ'], ['report', 'รายงานตรวจล่วงหน้า']].map(function (t) { return h('button', { key: t[0], className: tab === t[0] ? 'btn primary sm' : 'btn sm', onClick: function () { setTab(t[0]); } }, t[1]); })),
-      tab === 'queue' ? h('div', null,
-        prcCxSec('ตัวกรอง', h('div', { className: 'icr-strip', style: { flexWrap: 'wrap' } },
-          prcCxFld('สถานะ', 230, sel('status', [['OPENALL', 'ค้าง (รวมที่รออนุมัติยกเว้น)'], ['OPEN', 'ค้างเฉพาะที่ยังไม่ขอยกเว้น'], ['WAIVE_PENDING', 'รออนุมัติยกเว้น'], ['RESOLVED', 'ออกใบแล้ว/แก้แล้ว'], ['WAIVED', 'ยกเว้น'], ['ALL', 'ทั้งหมด']])),
-          prcCxFld('เหตุ', 250, sel('cause', [['', 'ทั้งหมด']].concat(Object.keys(PRC_CR_CAUSE).map(function (c) { return [c, PRC_CR_CAUSE[c]]; })))),
-          prcCxFld('เดือนของใบ (พ.ศ./เดือน)', 150, h('input', { className: 'cfg-input', value: flt.period, onChange: setF('period'), placeholder: 'เช่น 2569/09' })),
-          prcCxFld('ไม่ออกบรรทัด', 150, sel('withheld', [['', 'ทั้งหมด'], ['1', 'ใช่'], ['0', 'ไม่ใช่']])),
-          prcCxFld('สมาชิก/สัญญา', 190, h('input', { className: 'cfg-input', value: flt.q, onChange: setF('q'), placeholder: 'รหัสสมาชิก ชื่อ หรือเลขสัญญา' })),
-          prcCxFld('อายุค้างตั้งแต่ (เดือน)', 150, h('input', { className: 'cfg-input', type: 'number', min: 0, value: flt.minAge, onChange: setF('minAge') })),
-          h('label', { style: { alignSelf: 'flex-end', fontSize: 13, display: 'flex', gap: 6 } }, h('input', { type: 'checkbox', checked: flt.outOfScope, onChange: setF('outOfScope') }), 'เฉพาะสัญญาพ้นขอบเขตตรวจแล้ว')), { marginBottom: 12 }),
-        prcCxSec('รายการตรวจ', queueTable(), null, 'เรียงตามที่พบ · กดลูกศรหน้าแถวเพื่อดูตารางงวดและรายละเอียด · แถวที่ปิดแล้วแก้กลับไม่ได้ ถ้าพบเหตุซ้ำภายหลังจะเป็นแถวใหม่')) : reportTab(),
-      dialog());
   };
 })();
 
@@ -2276,18 +2911,9 @@
   }
   // ป้ายค่าตั้งต้นของทีม (ข้อกำหนดงาน: ติดป้ายสั้น ๆ บนจอ)
   var LR_DEFAULT_NOTE = 'ค่าตั้งต้นของทีม ยังไม่ได้รับการยืนยันจากสหกรณ์';
-  function lrTeamTag(text) {
-    return h('span', { className: 'muted', style: { fontSize: 11.5, marginLeft: 6 } }, '(' + (text || LR_DEFAULT_NOTE) + ')');
-  }
+  function lrTeamTag() { return null; } // ตัดป้ายต้นแบบออกตาม DS
   // สถานะหน้าจอสำหรับทดสอบต้นแบบ: ปกติ · ไม่มีข้อมูล · กำลังโหลด · ข้อผิดพลาด
-  function lrDemoSelect(value, onChange) {
-    return lrFld({ label: 'สถานะหน้าจอ (สำหรับทดสอบต้นแบบ)', w: 230 },
-      h('select', { className: 'l2-select', value: value, onChange: function (e) { onChange(e.target.value); } },
-        h('option', { value: 'normal' }, 'ปกติ'),
-        h('option', { value: 'empty' }, 'ไม่มีข้อมูล'),
-        h('option', { value: 'loading' }, 'กำลังโหลด'),
-        h('option', { value: 'error' }, 'เกิดข้อผิดพลาด')));
-  }
+  function lrDemoSelect() { return null; } // ตัดตัวเลือกสถานะหน้าจอ (ต้นแบบ) ออกตาม DS
   function lrStateBox(kind, emptyText, onRetry) {
     var box = { textAlign: 'center', padding: 28, fontSize: 13.5 };
     if (kind === 'loading') return h('div', { className: 'muted', style: box }, 'กำลังโหลดข้อมูล…');
@@ -2295,17 +2921,9 @@
       h('button', { className: 'btn sm', onClick: onRetry, style: { marginLeft: 8 } }, lrIcon('refresh'), ' ลองใหม่'));
     return h('div', { className: 'muted', style: box }, emptyText);
   }
-  var LR_PAGE_SIZE = 5; // ขนาดหน้า [รอยืนยัน] → ค่าตั้งต้นของทีม
-  function lrPager(total, page, setPage) {
-    var pages = Math.max(1, Math.ceil(total / LR_PAGE_SIZE));
-    var from = total === 0 ? 0 : (page - 1) * LR_PAGE_SIZE + 1;
-    var to = Math.min(total, page * LR_PAGE_SIZE);
-    return h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12.5 } },
-      h('span', { className: 'muted' }, 'แสดง ' + from + '–' + to + ' จาก ' + total + ' รายการ · หน้าละ ' + LR_PAGE_SIZE + ' รายการ'), lrTeamTag(),
-      h('span', { style: { flex: 1 } }),
-      h('button', { className: 'btn sm', disabled: page <= 1, onClick: function () { setPage(page - 1); } }, 'ก่อนหน้า'),
-      h('span', null, 'หน้า ' + page + ' / ' + pages),
-      h('button', { className: 'btn sm', disabled: page >= pages, onClick: function () { setPage(page + 1); } }, 'ถัดไป'));
+  var LR_PAGE_SIZE = 20;
+  function lrPager(total, page, setPage, setSize) {
+    return h(window.PrcDsPager, { total: total, page: page, size: LR_PAGE_SIZE, onPage: setPage, onSize: setSize ? function (n) { setSize(n); setPage(1); } : null });
   }
   function lrInput(value, onChange, placeholder, extra) {
     return h('input', Object.assign({ className: 'l2-input', value: value, placeholder: placeholder || '', onChange: function (e) { onChange(e.target.value); } }, extra || {}));
@@ -2347,7 +2965,9 @@
     var stS = us('PENDING'), stF = stS[0], setStF = stS[1];       // ค่าเริ่มต้น = รอจับคู่ [ข้อเสนอ]
     var bS = us(''), batchF = bS[0], setBatchF = bS[1];
     var qS = us(''), q = qS[0], setQ = qS[1];
+    var drS = us({ st: 'PENDING', b: '', q: '' }), dr = drS[0], setDr = drS[1];
     var pgS = us(1), page = pgS[0], setPage = pgS[1];
+    var lzS = us(20), lrSize = lzS[0], setLrSize = lzS[1]; LR_PAGE_SIZE = lrSize;
     var demoS = us('normal'), demo = demoS[0], setDemo = demoS[1];
     var rawS = us({}), rawOpen = rawS[0], setRawOpen = rawS[1];
     var panS = us(null), panel = panS[0], setPanel = panS[1];     // { id, mode:'map'|'reject' }
@@ -2434,7 +3054,7 @@
                 actionCell(r));
               return open ? [rowEl, h('tr', { key: r.id + 'raw' }, h('td', { colSpan: 8, className: 'mono muted', style: { fontSize: 12, background: 'var(--surface-muted, #FAFAFA)' } }, r.raw))] : rowEl;
             }).reduce(function (a, b) { return a.concat(b); }, [])))),
-        lrPager(shown.length, page, setPage));
+        lrPager(shown.length, page, setPage, setLrSize));
     }
 
     function panelEl() {
@@ -2461,26 +3081,25 @@
         lrErr(err));
     }
 
-    return h('div', { 'data-screen-label': 'คิวตรวจแถวย้ายข้อมูลระบบเดิม' },
+    return h('div', { className: 'prc-ds15', 'data-screen-label': 'คิวตรวจแถวย้ายข้อมูลระบบเดิม' },
       lrHead({
         icon: 'search', title: 'คิวตรวจแถวย้ายข้อมูลระบบเดิม',
-        subtitle: 'ประมวลผลและจัดเก็บ — แถวสถานะ "หยุด/พัก/งด" ของระบบเดิมที่ระบบยังไม่แน่ใจว่าตรงกับพักต้น/พักดอก/พักทั้งสองแบบใด · ผู้ใช้ตัวอย่าง: ' + LR_OPERATOR,
+        subtitle: 'ประมวลผลและจัดเก็บ — แถวสถานะ "หยุด/พัก/งด" ของระบบเดิมที่ระบบยังไม่แน่ใจว่าตรงกับพักต้น/พักดอก/พักทั้งสองแบบใด',
         actions: h('button', { className: 'btn sm', onClick: function () { onToast && onToast('ส่งออกรายการที่แสดง ' + shown.length + ' แถว (ตัวอย่าง — ยังไม่สร้างไฟล์จริง)'); } }, lrIcon('download'), ' ส่งออก')
       }),
       pendingCount > 0 && h('div', { className: 'sr-error', style: { marginBottom: 10 } }, lrIcon('info'), ' มีแถวรอจับคู่ ' + pendingCount + ' แถว — สัญญาเหล่านี้ถูกเรียกเก็บตามปกติ จนกว่าจะจับคู่เป็นรายการพักและอนุมัติ'),
       notice && h('div', { className: 'icr-strip', style: { marginBottom: 10, fontSize: 13 } },
         h('span', null, lrIcon('check'), ' สร้างรายการพักสถานะร่างแล้ว (สมาชิก ' + notice.member + ') — ไปที่หน้ารายการพักเพื่อส่งอนุมัติ/บันทึก · รายการนี้ยังไม่มีผลต่อใบเรียกเก็บจนกว่าจะอนุมัติ — สัญญานี้ยังถูกเรียกเก็บตามปกติระหว่างรออนุมัติ · ผู้จับคู่ไม่ใช่ผู้อนุมัติรายการพักที่ได้'),
         lrBtn('ปิดข้อความ', 'close', function () { setNotice(null); }, '')),
-      lrSec({ title: 'กรองรายการ' },
+      lrSec({ title: 'ค้นหา' },
         h('div', { className: 'icr-strip' },
-          lrFld({ label: 'สถานะ', w: 150 }, h('select', { className: 'l2-select', value: stF, onChange: function (e) { setStF(e.target.value); setPage(1); } },
+          lrFld({ label: 'สถานะ', w: 150 }, h('select', { className: 'l2-select', value: dr.st, onChange: function (e) { setDr(Object.assign({}, dr, { st: e.target.value })); } },
             h('option', { value: 'PENDING' }, 'รอจับคู่'), h('option', { value: 'MAPPED' }, 'จับคู่แล้ว'), h('option', { value: 'REJECTED' }, 'ปฏิเสธแล้ว'), h('option', { value: 'ALL' }, 'ทั้งหมด'))),
-          lrFld({ label: 'รุ่นที่ย้ายข้อมูล', w: 150 }, h('select', { className: 'l2-select', value: batchF, onChange: function (e) { setBatchF(e.target.value); setPage(1); } },
+          lrFld({ label: 'รุ่นที่ย้ายข้อมูล', w: 150 }, h('select', { className: 'l2-select', value: dr.b, onChange: function (e) { setDr(Object.assign({}, dr, { b: e.target.value })); } },
             h('option', { value: '' }, 'ทั้งหมด'), batches.map(function (b) { return h('option', { key: b, value: b }, b); }))),
-          lrFld({ label: 'ค้นหา (รหัสสมาชิก/สัญญาตรงตัว · ชื่อสถานะเดิมบางส่วน)', grow: true, w: 260 }, lrInput(q, function (v) { setQ(v); setPage(1); }, 'เช่น M-90011 หรือ หยุดต้น')),
-          lrDemoSelect(demo, setDemo)),
-        h('div', { className: 'muted', style: { fontSize: 12, marginTop: 6 } }, 'เรียงตามรุ่นที่ย้ายข้อมูลและแถวต้นทาง · ค่าเริ่มต้นของตัวกรองสถานะ = รอจับคู่', lrTeamTag())),
-      lrSec({ title: 'แถวย้ายข้อมูลที่ต้องตรวจ (' + shown.length + ' แถว)', style: { marginTop: 12 } }, tableBody()),
+          lrFld({ label: 'ค้นหา', w: 280 }, lrInput(dr.q, function (v) { setDr(Object.assign({}, dr, { q: v })); }, 'รหัสสมาชิก, เลขสัญญา หรือชื่อสถานะเดิม')),
+          h(window.PrcDsSearchBtns, { onSearch: function () { setStF(dr.st); setBatchF(dr.b); setQ(dr.q); setPage(1); }, onReset: function () { setDr({ st: 'PENDING', b: '', q: '' }); setStF('PENDING'); setBatchF(''); setQ(''); setPage(1); } }))),
+      lrSec({ title: 'แถวย้ายข้อมูลที่ต้องตรวจ', style: { marginTop: 12 } }, tableBody()),
       panelEl());
   };
 
@@ -2518,18 +3137,26 @@
   }
   var LR_MEMBERS116 = [['M-90021', 'สมาชิกตัวอย่าง ฎ', 'ส-90021'], ['M-90022', 'สมาชิกตัวอย่าง ฏ', 'ส-90022']];
 
+  // สูตรผู้ใช้ SRC-028 ข3.1 ค — คืนค่า form พร้อม amount ที่คำนวณ เมื่อกรอกครบ 3 ช่อง
+  function lrCalc(f) {
+    var pay = Number(String(f.pay).replace(/,/g, '')), days = Number(f.days), rate = Number(f.rate);
+    if (String(f.pay).trim() && String(f.days).trim() && String(f.rate).trim() && pay > 0 && days > 0 && rate > 0) f.amount = (Math.round(pay * days * rate / 100 / 365 * 100) / 100).toFixed(2);
+    return f;
+  }
   window.PrcInterestRefundListPage = function PrcInterestRefundListPage(props) {
     var onToast = props && props.onToast;
     var us = React.useState;
     var rS = us(lrSeed116), rows = rS[0], setRows = rS[1];
-    var aS = us('U-9003'), actorId = aS[0], setActorId = aS[1];
+    var aS = us('U-9002'), actorId = aS[0], setActorId = aS[1];
     var stS = us('PENDING'), stF = stS[0], setStF = stS[1];
     var srS = us(''), srcF = srS[0], setSrcF = srS[1];
     var qS = us(''), q = qS[0], setQ = qS[1];
+    var drS = us({ st: 'PENDING', src: '', q: '' }), dr = drS[0], setDr = drS[1];
     var pgS = us(1), page = pgS[0], setPage = pgS[1];
+    var lzS = us(20), lrSize = lzS[0], setLrSize = lzS[1]; LR_PAGE_SIZE = lrSize;
     var dS = us('normal'), demo = dS[0], setDemo = dS[1];
     var pS = us(null), panel = pS[0], setPanel = pS[1];            // { id, mode:'reject'|'cancel' } หรือ { mode:'new' }
-    var fS = us({ reason: '', member: LR_MEMBERS116[0][0], amount: '', method: '' }), form = fS[0], setForm = fS[1];
+    var fS = us({ reason: '', member: LR_MEMBERS116[0][0], amount: '', method: '', pay: '', days: '', rate: '' }), form = fS[0], setForm = fS[1];
     var eS = us(''), err = eS[0], setErr = eS[1];
     var rowErrS = us({}), rowErr = rowErrS[0], setRowErr = rowErrS[1];
     var ckS = us({}), checked = ckS[0], setChecked = ckS[1];       // ติ๊กว่าตรวจกับสินเชื่อแล้ว (กรณีอ่านข้อมูลสินเชื่อไม่ได้)
@@ -2634,14 +3261,15 @@
               return h('tr', { key: r.id },
                 h('td', null, h('span', { className: 'mono' }, r.member), h('div', { className: 'muted', style: { fontSize: 11.5 } }, r.name)),
                 h('td', { className: 'mono' }, r.contract),
-                h('td', null, LR_SRC[r.src], r.src !== 'MANUAL' && h('div', null, h('button', { className: 'btn sm', onClick: function () { (props && typeof props.onNavigate === 'function') ? props.onNavigate('special-pay-excess') : (onToast && onToast('เปิดหน้าส่วนเกินอ้างอิงของรายการชำระพิเศษไม่ได้')); } }, 'ดูต้นทาง'))),
+                h('td', null, LR_SRC[r.src]),  // ปุ่ม "ดูต้นทาง" (ชี้หน้าส่วนเกินอ้างอิงที่ตัดแล้ว) เอาออก 21 ธ.ค. 2569
+
                 h('td', { className: 'num mono' }, lrMoney(r.amount)),
                 h('td', null, methodCell(r)),
                 h('td', null, lrStaffName(r.by)),
                 h('td', null, h('span', { className: 'pill ' + st[1] }, st[0])),
                 actionCell(r));
             })))),
-        lrPager(shown.length, page, setPage));
+        lrPager(shown.length, page, setPage, setLrSize));
     }
     function panelEl() {
       if (!panel) return null;
@@ -2650,10 +3278,15 @@
           h('div', { className: 'icr-strip' },
             lrFld({ label: 'สมาชิก · สัญญา', required: true, w: 260 }, h('select', { className: 'l2-select', value: form.member, onChange: function (e) { setForm(Object.assign({}, form, { member: e.target.value })); } },
               LR_MEMBERS116.map(function (m) { return h('option', { key: m[0], value: m[0] }, m[0] + ' ' + m[1] + ' · ' + m[2]); }))),
+            // คำนวณยอดคืนดอกเบี้ยตามสูตรผู้ใช้ (SRC-028 ข3.1 ค): (เงินที่นำมาจ่าย × วัน × ดอกเบี้ย%) / 365 — เดิมอยู่หน้า "ส่วนเกินอ้างอิง" ที่ตัดแล้ว (21 ธ.ค. 2569)
+            lrFld({ label: 'เงินที่นำมาจ่าย (บาท)', w: 150 }, lrInput(form.pay, function (v) { setErr(''); setForm(lrCalc(Object.assign({}, form, { pay: v }))); }, '0.00', { inputMode: 'decimal' })),
+            lrFld({ label: 'จำนวนวัน', w: 100 }, lrInput(form.days, function (v) { setErr(''); setForm(lrCalc(Object.assign({}, form, { days: v }))); }, '0', { inputMode: 'numeric' })),
+            lrFld({ label: 'ดอกเบี้ย (% ต่อปี)', w: 120 }, lrInput(form.rate, function (v) { setErr(''); setForm(lrCalc(Object.assign({}, form, { rate: v }))); }, '0.00', { inputMode: 'decimal' })),
             lrFld({ label: 'จำนวนที่คืน (บาท)', required: true, w: 160 }, lrInput(form.amount, function (v) { setErr(''); setForm(Object.assign({}, form, { amount: v })); }, '0.00', { inputMode: 'decimal' })),
             lrFld({ label: 'ทางคืน', w: 190 }, h('select', { className: 'l2-select', value: form.method, onChange: function (e) { setForm(Object.assign({}, form, { method: e.target.value })); } },
               h('option', { value: '' }, '(ยังไม่เลือก)'), LR_METHODS.map(function (m) { return h('option', { key: m, value: m }, m); }))),
             lrFld({ label: ' ', w: 250 }, h('div', null, lrBtn('ยื่นคำขอ', 'check', createManual, 'primary'), lrBtn('ยกเลิก', 'close', function () { setPanel(null); setErr(''); }, '')))),
+          h('div', { className: 'muted', style: { fontSize: 12, marginTop: 8 } }, 'สูตรคืนดอกเบี้ย: (เงินที่นำมาจ่าย × จำนวนวัน × ดอกเบี้ย%) ÷ 365 = เงินที่ต้องคืน · กรอกครบ 3 ช่อง ระบบคำนวณจำนวนที่คืนให้ (ปัด 2 ตำแหน่ง) · แก้จำนวนที่คืนเองได้'),
           lrErr(err));
       }
       if (!target) return null;
@@ -2669,25 +3302,21 @@
         lrErr(err));
     }
 
-    return h('div', { 'data-screen-label': 'รายการคืนดอกเบี้ย/ส่วนต่าง' },
+    return h('div', { className: 'prc-ds15', 'data-screen-label': 'รายการคืนดอกเบี้ย/ส่วนต่าง' },
       lrHead({
         icon: 'receipt', title: 'รายการคืนดอกเบี้ย/ส่วนต่าง',
         subtitle: 'ประมวลผลและจัดเก็บ — รายการคืนที่รออนุมัติ · ผู้อนุมัติเป็นเจ้าหน้าที่แผนกทะเบียนหุ้นและติดตามหนี้ สินเชื่อ หรือบัญชี แผนกใดแผนกหนึ่ง และต้องไม่ใช่คนทำรายการเดียวกัน',
-        actions: actor.maker ? h('button', { className: 'btn primary sm', onClick: function () { setErr(''); setForm({ reason: '', member: LR_MEMBERS116[0][0], amount: '', method: '' }); setPanel({ mode: 'new' }); } }, lrIcon('plus'), ' ยื่นคำขอคืน') : null
+        actions: actor.maker ? h('button', { className: 'btn primary sm', onClick: function () { setErr(''); setForm({ reason: '', member: LR_MEMBERS116[0][0], amount: '', method: '', pay: '', days: '', rate: '' }); setPanel({ mode: 'new' }); } }, lrIcon('plus'), ' ยื่นคำขอคืน') : null
       }),
-      h('div', { className: 'icr-strip', style: { marginBottom: 10, fontSize: 13 } }, h('span', null, lrIcon('info'), ' ก่อนอนุมัติ ยังไม่มีเงินเคลื่อน (ไม่ลดหนี้ · ไม่ลดดอกเบี้ยใบถัดไป · ไม่จ่ายคืน)')),
-      lrSec({ title: 'ผู้ใช้ตัวอย่างและตัวกรอง' },
+      lrSec({ title: 'ค้นหา' },
         h('div', { className: 'icr-strip' },
-          lrFld({ label: 'ผู้ใช้ตัวอย่าง (เปลี่ยนเพื่อทดสอบสิทธิ์)', w: 330 }, h('select', { className: 'l2-select', value: actorId, onChange: function (e) { setActorId(e.target.value); setRowErr({}); } },
-            LR_STAFF.map(function (s) { return h('option', { key: s.id, value: s.id }, s.name + ' · ' + s.dept + (s.approver ? '' : ' (อนุมัติไม่ได้)')); }))),
-          lrFld({ label: 'สถานะ', w: 140 }, h('select', { className: 'l2-select', value: stF, onChange: function (e) { setStF(e.target.value); setPage(1); } },
+          lrFld({ label: 'สถานะ', w: 150 }, h('select', { className: 'l2-select', value: dr.st, onChange: function (e) { setDr(Object.assign({}, dr, { st: e.target.value })); } },
             h('option', { value: 'PENDING' }, 'รออนุมัติ'), h('option', { value: 'APPROVED' }, 'อนุมัติแล้ว'), h('option', { value: 'REJECTED' }, 'ไม่อนุมัติ'), h('option', { value: 'DONE' }, 'ดำเนินการแล้ว'), h('option', { value: 'CANCELLED' }, 'ยกเลิก'), h('option', { value: 'ALL' }, 'ทั้งหมด'))),
-          lrFld({ label: 'ที่มา', w: 210 }, h('select', { className: 'l2-select', value: srcF, onChange: function (e) { setSrcF(e.target.value); setPage(1); } },
+          lrFld({ label: 'ที่มา', w: 220 }, h('select', { className: 'l2-select', value: dr.src, onChange: function (e) { setDr(Object.assign({}, dr, { src: e.target.value })); } },
             h('option', { value: '' }, 'ทั้งหมด'), Object.keys(LR_SRC).map(function (k) { return h('option', { key: k, value: k }, LR_SRC[k]); }))),
-          lrFld({ label: 'ค้นหา (รหัสสมาชิก/สัญญาตรงตัว)', grow: true, w: 200 }, lrInput(q, function (v) { setQ(v); setPage(1); }, 'เช่น M-90001')),
-          lrDemoSelect(demo, setDemo)),
-        h('div', { className: 'muted', style: { fontSize: 12, marginTop: 6 } }, 'เรียงจากเก่าไปใหม่ · ค่าเริ่มต้นของตัวกรองสถานะ = รออนุมัติ', lrTeamTag())),
-      lrSec({ title: 'รายการคืน (' + shown.length + ' รายการ)', style: { marginTop: 12 } }, tableBody()),
+          lrFld({ label: 'ค้นหา', w: 240 }, lrInput(dr.q, function (v) { setDr(Object.assign({}, dr, { q: v })); }, 'รหัสสมาชิก หรือเลขสัญญา')),
+          h(window.PrcDsSearchBtns, { onSearch: function () { setStF(dr.st); setSrcF(dr.src); setQ(dr.q); setPage(1); }, onReset: function () { setDr({ st: 'PENDING', src: '', q: '' }); setStF('PENDING'); setSrcF(''); setQ(''); setPage(1); } }))),
+      lrSec({ title: 'รายการคืน', style: { marginTop: 12 } }, tableBody()),
       h('div', { ref: panelRef }, panelEl()));
   };
 })();
@@ -2737,20 +3366,9 @@
     return h('div', { className: 'dn-status-alert ' + (tone || 'warn'), style: { marginBottom: 10 } }, prcExIcon('info', 15), h('span', null, text));
   }
   function prcExPager(p) {
-    var pages = Math.max(1, Math.ceil(p.total / p.size));
-    return h('div', { style: { display: 'flex', gap: 10, alignItems: 'center', marginTop: 10, flexWrap: 'wrap', fontSize: 13 } },
-      h('span', null, 'ทั้งหมด ' + p.total + ' รายการ'),
-      h('span', { className: 'muted' }, 'รายการต่อหน้า'),
-      h('select', { className: 'l2-input', style: { width: 80 }, value: p.size, onChange: function (e) { p.setSize(Number(e.target.value)); p.setPage(1); } },
-        [10, 20, 50].map(function (n) { return h('option', { key: n, value: n }, n); })),
-      h('button', { className: 'btn sm', disabled: p.page <= 1, onClick: function () { p.setPage(p.page - 1); } }, 'ก่อนหน้า'),
-      h('span', null, 'หน้า ' + p.page + ' / ' + pages),
-      h('button', { className: 'btn sm', disabled: p.page >= pages, onClick: function () { p.setPage(p.page + 1); } }, 'ถัดไป'));
+    return h(window.PrcDsPager, { total: p.total, page: p.page, size: p.size, onPage: p.setPage, onSize: function (n) { p.setSize(n); p.setPage(1); } });
   }
-  function prcExDemoBar(kids) {
-    return h('div', { className: 'icr-strip', style: { marginBottom: 10, background: 'var(--surface-muted, #FAFAFA)', border: '1px dashed var(--border-light, #D9D9D9)', borderRadius: 8, padding: '8px 12px', alignItems: 'center' } },
-      h('span', { className: 'muted', style: { fontSize: 12 } }, 'ส่วนสาธิต (ไม่มีในระบบจริง):'), kids);
-  }
+  function prcExDemoBar() { return null; } // ตัดแถบสาธิตออกตาม DS
   function prcExDayDiff(a, b) { // จำนวนวัน b - a (ISO)
     var pa = a.split('-'), pb = b.split('-');
     return Math.round((Date.UTC(+pb[0], +pb[1] - 1, +pb[2]) - Date.UTC(+pa[0], +pa[1] - 1, +pa[2])) / 86400000);
@@ -2850,7 +3468,7 @@
     var paged = list.slice((page - 1) * size, page * size);
 
     function doSearch() { setAp({ q: q, st: st }); setPage(1); }
-    function quick(s) { setSt(s); setAp({ q: q, st: s }); setPage(1); }
+    function quick(s) { setSt(s); setAp({ q: ap.q, st: s }); setPage(1); setSel(null); }
     function recalc(r) {
       var f = fill[r.id] || {};
       var next = prcExApply(Object.assign({}, r, {
@@ -2935,29 +3553,20 @@
         })))),
       prcExPager({ total: list.length, size: size, page: page, setPage: setPage, setSize: setSize }));
 
-    return h('div', null,
+    return h('div', { className: 'prc-ds15' },
       prcExHead({ icon: 'receipt', title: 'ส่วนเกินอ้างอิงของรายการชำระพิเศษ', subtitle: 'ดูผลคำนวณของทุกรายการชำระพิเศษ และตรวจรายการที่ยังคำนวณไม่ได้',
         actions: h('button', { className: 'btn sm', onClick: function () { setLoading(true); onToast('โหลดข้อมูลใหม่แล้ว'); } }, prcExIcon('refresh', 13), ' โหลดใหม่') }),
       prcExDemoBar([
         h('label', { key: 'p', style: { fontSize: 12 } }, 'สิทธิ์ผู้ใช้ที่จำลอง: ', h('select', { className: 'l2-input', style: { width: 210, display: 'inline-block' }, value: perm, onChange: function (e) { setPerm(e.target.value); } },
           h('option', { value: 'EDIT' }, 'แก้ข้อมูลและคำนวณซ้ำได้'), h('option', { value: 'VIEW' }, 'ดูอย่างเดียว'), h('option', { value: 'NONE' }, 'ไม่มีสิทธิ์เข้าหน้านี้'))),
         h('button', { key: 'e', className: 'btn sm', onClick: function () { setFailLoad(true); } }, 'จำลองโหลดไม่สำเร็จ')]),
-      perm !== 'NONE' && prcExSec({ title: 'ส่วนเกินอ้างอิงคืออะไร', hint: 'ค่าเริ่มต้นของหน้านี้ — กรองสถานะ: รอตรวจ · เรียง: วันจ่ายใหม่ไปเก่า · แบ่งหน้า 20 รายการ · วิธีนับวัน: 365 วันทุกปี · ' + PRC_EX_TEAM_DEFAULT },
-        h('div', { style: { fontSize: 13, lineHeight: 1.7 } }, 'เมื่อสมาชิกชำระพิเศษ (โปะต้น) ระบบคิดดอกเบี้ยที่ใบเรียกเก็บเก็บไว้เกินวันที่จ่ายเงินให้ทุกรายการ ' +
-          'โดยบันทึกเสมอแม้ได้ 0.00 · ถ้าคำนวณไม่ได้เพราะขาดข้อมูล จะไม่ขัดขวางการรับเงิน แต่รายการจะเข้าคิว "รอตรวจ" ให้เจ้าหน้าที่แก้ข้อมูลแล้วสั่งคำนวณซ้ำ')),
-      perm !== 'NONE' && prcExSec({ title: 'ค้นหา', style: { marginTop: 10 } },
+      perm !== 'NONE' && prcExSec({ title: 'ค้นหา' },
         h('div', { className: 'icr-strip', style: { alignItems: 'flex-end' } },
-          prcExFld({ label: 'สมาชิก / สัญญา / เลขรายการชำระพิเศษ', w: 280, grow: true }, h('input', { className: 'l2-input', value: q, placeholder: 'พิมพ์เลขหรือชื่อ', onChange: function (e) { setQ(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter') doSearch(); } })),
-          prcExFld({ label: 'สถานะ', w: 230 }, h('select', { className: 'l2-input', value: st, onChange: function (e) { setSt(e.target.value); } }, statusOpts.map(function (o) { return h('option', { key: o[0], value: o[0] }, o[1]); }))),
-          h('button', { className: 'btn primary sm', onClick: doSearch }, prcExIcon('search', 13), ' ค้นหา'),
-          h('button', { className: 'btn sm', onClick: function () { setQ(''); setSt('NEEDS_REVIEW'); setAp({ q: '', st: 'NEEDS_REVIEW' }); setPage(1); } }, 'ล้าง')),
-        h('div', { style: { display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' } },
-          h('button', { className: 'btn sm', onClick: function () { quick('NEEDS_REVIEW'); } }, 'รอตรวจ ', h('span', { className: 'pill warn' }, counts.NEEDS_REVIEW)),
-          h('button', { className: 'btn sm', onClick: function () { quick('LINKED'); } }, 'สร้างรายการคืนแล้ว ', h('span', { className: 'pill ok' }, counts.LINKED)),
-          h('button', { className: 'btn sm', onClick: function () { quick('RECORDED'); } }, 'บันทึกแล้ว ', h('span', { className: 'pill ok' }, counts.RECORDED)),
-          h('button', { className: 'btn sm', onClick: function () { quick('VOIDED'); } }, 'ยกเลิก ', h('span', { className: 'pill' }, counts.VOIDED)),
-          h('button', { className: 'btn sm', onClick: function () { quick(''); } }, 'ทั้งหมด ', h('span', { className: 'pill' }, rows.length)))),
-      prcExSec({ title: 'รายการ', style: { marginTop: 10 } }, content));
+          prcExFld({ label: 'ค้นหา', w: 340 }, h('input', { className: 'l2-input', value: q, placeholder: 'สมาชิก, สัญญา หรือเลขรายการชำระพิเศษ', onChange: function (e) { setQ(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter') doSearch(); } })),
+          h(window.PrcDsSearchBtns, { onSearch: function () { setAp({ q: q, st: ap.st }); setPage(1); setSel(null); }, onReset: function () { setQ(''); setAp({ q: '', st: ap.st }); setPage(1); setSel(null); } }))),
+      prcExSec({ title: 'รายการ', style: { marginTop: 12 } }, h('div', null,
+        h(window.PrcDsTabs, { value: ap.st, onChange: quick, tabs: [['NEEDS_REVIEW', 'รอตรวจ', counts.NEEDS_REVIEW], ['LINKED', 'สร้างรายการคืนแล้ว', counts.LINKED], ['RECORDED', 'บันทึกแล้ว', counts.RECORDED], ['VOIDED', 'ยกเลิก', counts.VOIDED], ['', 'ทั้งหมด', rows.length]] }),
+        content)));
   };
 
   // ════════════════════════════════════════════════════════════════════
@@ -3107,7 +3716,7 @@
       prcExPager({ total: list.length, size: size, page: page, setPage: setPage, setSize: setSize }));
 
     var selM = sel && list.filter(function (m) { return m.mc === sel; })[0];
-    return h('div', null,
+    return h('div', { className: 'prc-ds15' },
       prcExHead({ icon: 'receipt', title: 'รายงานจำนวนครั้งผิดนัดต่อสมาชิก', subtitle: 'ดูจำนวนครั้งผิดนัดสุทธิของแต่ละคน (หุ้น เงินกู้ เงินฝากโครงการ) และเหตุการณ์ที่ถูกยกเลิก',
         actions: perm === 'NONE' ? null : h('button', { className: 'btn sm', onClick: function () { onToast('พิมพ์/ส่งออกรายงาน (สาธิต — ยังไม่สร้างไฟล์จริง)'); } }, prcExIcon('download', 13), ' พิมพ์/ส่งออก') }),
       prcExDemoBar([
@@ -3116,23 +3725,16 @@
         h('label', { key: 'm', style: { fontSize: 12 } }, 'ค่าตั้งการนับเงินฝากโครงการ: ', h('select', { className: 'l2-input', style: { width: 230, display: 'inline-block' }, value: mode, onChange: function (e) { setMode(e.target.value); } },
           h('option', { value: 'SEPARATE' }, 'แยกคอลัมน์'), h('option', { value: 'MERGE_WITH_SHARE' }, 'รวมเข้ากับผิดนัดหุ้น'), h('option', { value: 'MERGE_WITH_LOAN' }, 'รวมเข้ากับผิดนัดเงินกู้'))),
         h('button', { key: 'e', className: 'btn sm', onClick: function () { setFailLoad(true); } }, 'จำลองโหลดไม่สำเร็จ')]),
-      perm !== 'NONE' && prcExSec({ title: 'วิธีนับและเกณฑ์ที่ใช้ในรายงานนี้', hint: 'หน่วยนับ ค่าเริ่มต้นการแสดงผล เกณฑ์ 2 ครั้ง และจำนวน 3 นัด เป็นข้อสมมติ/ตัวเลขสมมติของทีมเพื่อสาธิต · ' + PRC_EX_TEAM_DEFAULT },
-        h('ul', { style: { margin: 0, paddingInlineStart: 20, fontSize: 13, lineHeight: 1.8 } },
-          h('li', null, 'เงินกู้: นับ 1 ครั้งต่อสัญญาต่อใบเรียกเก็บที่ถูกคืนใบเสร็จ · หุ้น: นับ 1 ครั้งต่อสมาชิกต่อใบ · เงินฝากโครงการ: นับต่อนัดที่ขาด'),
-          h('li', null, 'ตัวเลขที่แสดง = จำนวนที่เกิดผิดนัด ลบด้วยจำนวนที่ถูกยกเลิก · เกณฑ์งดปันผล (สมมติ) = ผิดนัดหุ้นตั้งแต่ ' + PRC_DC_N_SHARE + ' ครั้ง · โครงการกำหนดขาดได้ไม่เกิน (สมมติ) ' + PRC_DC_N_PROJECT + ' นัด'),
-          h('li', null, 'รายงานนี้ไม่เปลี่ยนสถานภาพสมาชิกเอง เจ้าหน้าที่นำไปใช้ประกอบการเสนอพิจารณา'))),
-      perm !== 'NONE' && prcExSec({ title: 'ค้นหา', style: { marginTop: 10 } },
+      perm !== 'NONE' && prcExSec({ title: 'ค้นหา' },
         h('div', { className: 'icr-strip', style: { alignItems: 'flex-end' } },
-          prcExFld({ label: 'เลขสมาชิก (ตรงตัว)', w: 160 }, h('input', { className: 'l2-input', value: draft.mc, placeholder: 'เช่น M-900201', onChange: function (e) { setD('mc', e.target.value); } })),
-          prcExFld({ label: 'ชื่อ (บางส่วนของชื่อ)', w: 200, grow: true }, h('input', { className: 'l2-input', value: draft.name, onChange: function (e) { setD('name', e.target.value); } })),
-          prcExFld({ label: 'ชนิดตัวนับ', w: 180 }, h('select', { className: 'l2-input', value: draft.kind, onChange: function (e) { setD('kind', e.target.value); } },
+          prcExFld({ label: 'เลขสมาชิก', w: 160 }, h('input', { className: 'l2-input', value: draft.mc, placeholder: 'เช่น M-900201', onChange: function (e) { setD('mc', e.target.value); } })),
+          prcExFld({ label: 'ชื่อ-สกุล', w: 200 }, h('input', { className: 'l2-input', value: draft.name, placeholder: 'ชื่อหรือนามสกุล', onChange: function (e) { setD('name', e.target.value); } })),
+          prcExFld({ label: 'ชนิดตัวนับ', w: 180 }, h('select', { className: 'l2-select', value: draft.kind, onChange: function (e) { setD('kind', e.target.value); } },
             h('option', { value: '' }, 'ทั้งหมด'), h('option', { value: 'SHARE' }, 'หุ้น'), h('option', { value: 'LOAN' }, 'เงินกู้'), h('option', { value: 'PROJECT' }, 'เงินฝากโครงการ'))),
-          prcExFld({ label: 'นับถึงวันที่', w: 170 }, h('input', { className: 'l2-input', type: 'date', value: draft.asOf, onChange: function (e) { setD('asOf', e.target.value); } })),
+          prcExFld({ label: 'นับถึงวันที่', w: 170 }, window.ThaiDateInput ? h(window.ThaiDateInput, { value: draft.asOf, onChange: function (v) { setD('asOf', v || prcExToday()); } }) : h('input', { className: 'l2-input', type: 'date', value: draft.asOf, onChange: function (e) { setD('asOf', e.target.value); } })),
           h('label', { style: { fontSize: 13, display: 'flex', gap: 6, alignItems: 'center', paddingBottom: 6 } }, h('input', { type: 'checkbox', checked: draft.onlyRev, onChange: function (e) { setD('onlyRev', e.target.checked); } }), 'เฉพาะที่มีเหตุการณ์ถูกยกเลิก'),
-          h('button', { className: 'btn primary sm', onClick: search }, prcExIcon('search', 13), ' ค้นหา'),
-          h('button', { className: 'btn sm', onClick: clear }, 'ล้าง')),
-        h('div', { className: 'muted', style: { fontSize: 12, marginTop: 6 } }, 'ค่าตั้งต้น "นับถึงวันที่" = วันนี้ (สะสมถึงวันที่ดูรายงาน) · เรียงจากจำนวนครั้งสุทธิมากไปน้อย — ' + PRC_EX_TEAM_DEFAULT)),
-      prcExSec({ title: 'ผลรายงาน', style: { marginTop: 10 } }, content),
+          h(window.PrcDsSearchBtns, { onSearch: search, onReset: clear }))),
+      prcExSec({ title: 'ผลรายงาน', style: { marginTop: 12 } }, content),
       perm !== 'NONE' && selM && detail(selM));
   };
 })();
@@ -3167,6 +3769,7 @@
   }
   function prcDfSec(p) { // prcDfSec({title, hint, style}, ...children)
     var kids = Array.prototype.slice.call(arguments, 1);
+    p = Object.assign({}, p, { hint: undefined }); // ตัดคำอธิบายใต้หัวข้อออกตาม DS
     if (typeof window.ClSec === 'function') return h.apply(null, [window.ClSec, p].concat(kids));
     return h('div', { className: 'search-card icr-sec', style: p.style },
       h('div', { className: 'section-head' }, h('span', { className: 'head-bar' }), h('h3', null, p.title)),
@@ -3192,30 +3795,12 @@
       prcDfIcon('info', 15), h('span', null, text), extra || null);
   }
   function prcDfModal(p) {
-    var kids = Array.prototype.slice.call(arguments, 1); // เนื้อหาส่งมาเป็นอาร์กิวเมนต์ตัวที่ 2 ขึ้นไป
-    return h(React.Fragment, null,
-      h('div', { className: 'modal-backdrop', onClick: p.onClose }),
-      h('div', { className: 'modal-card', style: { width: p.width || 520, maxWidth: '95vw' } },
-        h('div', { className: 'modal-head' },
-          h('div', { style: { minWidth: 0 } }, h('h2', null, p.title)),
-          h('button', { className: 'close-btn', onClick: p.onClose }, prcDfIcon('close', 16))),
-        h.apply(null, ['div', { className: 'modal-body' }].concat(kids))));
+    var kids = Array.prototype.slice.call(arguments, 1); // เนื้อหาส่งมาเป็นอาร์กิวเมนต์ตัวที่ 2 ขึ้นไป · ตัวสุดท้าย = แถวปุ่ม → ย้ายไปส่วนท้ายพื้นเทา
+    var foot = kids.pop();
+    if (foot && foot.props) foot = React.cloneElement(foot, { style: Object.assign({}, foot.props.style, { marginTop: 0 }) });
+    return h(window.PrcDsModal, { title: p.title, tone: p.tone || 'warn', width: p.width, onCancel: p.onClose, footer: foot }, kids.map(function (k, i) { return h(React.Fragment, { key: i }, k); }));
   }
-  // แถบจำลองสถานะหน้าจอ — เฉพาะต้นแบบ (ไม่ใช่ฟังก์ชันจริงของระบบ)
-  function prcDfSimBar(p) {
-    return h('div', { className: 'muted', style: { fontSize: 12, marginBottom: 8, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' } },
-      h('span', null, 'ดูสถานะหน้าจอ (เฉพาะต้นแบบ):'),
-      h('select', { className: 'l2-select', style: { width: 150 }, value: p.st, onChange: function (e) { p.setSt(e.target.value); } },
-        h('option', { value: 'normal' }, 'ปกติ'),
-        h('option', { value: 'loading' }, 'กำลังโหลด'),
-        h('option', { value: 'empty' }, 'ไม่มีข้อมูล'),
-        h('option', { value: 'error' }, 'เกิดข้อผิดพลาด')),
-      h('span', null, 'ผู้ใช้ที่เข้าใช้:'),
-      h('select', { className: 'l2-select', style: { width: 230 }, value: p.can ? 'y' : 'n', onChange: function (e) { p.setCan(e.target.value === 'y'); } },
-        h('option', { value: 'y' }, p.roleYes),
-        h('option', { value: 'n' }, 'ผู้ใช้ที่ไม่มีสิทธิ์ทำรายการนี้')));
-  }
-  // สถานะ โหลด/ว่าง/ผิดพลาด — คืน null เมื่อเป็นปกติ
+  function prcDfSimBar() { return null; } // ตัดแถบจำลองสถานะ/ผู้ใช้ออกตาม DS
   function prcDfStateBox(st, emptyText, errText, setSt) {
     if (st === 'loading') return h('div', { className: 'muted', style: { padding: '28px 0', textAlign: 'center' } }, 'กำลังโหลดข้อมูล…');
     if (st === 'empty') return h('div', { className: 'muted', style: { padding: '28px 0', textAlign: 'center' } }, emptyText);
@@ -3300,26 +3885,21 @@
     var box = prcDfStateBox(st, 'ยังไม่มีเหตุการณ์ผิดนัด',
       'ปิดบัญชีเงินฝากโครงการ ยังไม่สำเร็จ — โหลดรายการเหตุการณ์ผิดนัดไม่ได้ กรุณาลองใหม่หรือแจ้งผู้ดูแลระบบ', setSt);
 
-    return h('div', null,
+    return h('div', { className: 'prc-ds15' },
       prcDfHead({
         icon: 'close', title: 'ยกเลิกเหตุการณ์ผิดนัด',
         subtitle: 'ยกเลิกเหตุการณ์ผิดนัดที่เจ้าหน้าที่บันทึกผิด · รายการเดิมยังเก็บไว้ ตัวนับผิดนัดลดลง 1 ครั้ง'
       }),
       prcDfSimBar({ st: st, setSt: setSt, can: can, setCan: setCan, roleYes: 'เจ้าหน้าที่ติดตามหนี้ (มีสิทธิ์ยกเลิก)' }),
       !can && prcDfNote('err', 'ท่านไม่มีสิทธิ์ยกเลิกเหตุการณ์ผิดนัด — ดูรายการได้อย่างเดียว'),
-      h('div', { className: 'muted', style: { fontSize: 12, margin: '6px 0' } },
-        'หมายเหตุ: การชำระภายหลังไม่ใช่การยกเลิกเหตุการณ์ (เหตุการณ์ที่เกิดแล้วยังนับ) · หากผิดนัดเพราะคืนใบเสร็จแล้วยกเลิกการคืน ระบบกลับรายการให้เอง ไม่ต้องกดที่หน้านี้'),
-      prcDfSec({ title: '① เลือกเหตุการณ์ผิดนัดที่บันทึกผิด', style: { marginTop: 8 } },
+      prcDfSec({ title: 'เลือกเหตุการณ์ผิดนัดที่บันทึกผิด', style: { marginTop: 8 } },
         h('div', { className: 'icr-strip' },
           prcDfFld({ label: 'รหัสหรือชื่อสมาชิก', w: 220 }, h('input', { className: 'l2-input', value: q.q, placeholder: 'เช่น M-900001', onChange: function (e) { setQ({ q: e.target.value, kind: q.kind }); } })),
           prcDfFld({ label: 'ชนิดที่ผิดนัด', w: 180 }, h('select', { className: 'l2-select', value: q.kind, onChange: function (e) { setQ({ q: q.q, kind: e.target.value }); } },
             ['ทั้งหมด', 'เงินกู้', 'หุ้น', 'เงินฝากโครงการ'].map(function (o) { return h('option', { key: o }, o); }))),
-          prcDfFld({ label: ' ', w: 200 },
-            h('div', { style: { display: 'flex', gap: 8 } },
-              h('button', { className: 'btn primary sm', onClick: function () { setApplied(q); } }, prcDfIcon('search', 13), ' ค้นหา'),
-              h('button', { className: 'btn sm', onClick: function () { var z = { q: '', kind: 'ทั้งหมด' }; setQ(z); setApplied(z); } }, 'ล้าง')))),
+          h(window.PrcDsSearchBtns, { onSearch: function () { setApplied(q); }, onReset: function () { var z = { q: '', kind: 'ทั้งหมด' }; setQ(z); setApplied(z); } })),
         box ? box : h('div', null,
-          h('div', { className: 'muted', style: { fontSize: 12, margin: '10px 0 4px' } }, 'พบ ' + rows.length + ' รายการ'),
+          h('div', { style: { height: 12 } }),
           rows.length === 0 ? h('div', { className: 'muted', style: { padding: 16, textAlign: 'center' } }, 'ยังไม่มีเหตุการณ์ผิดนัด') :
           h('div', { className: 'table-wrap', style: { overflowX: 'auto' } }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
             h('thead', null, h('tr', null, ['สมาชิก', 'ชนิดที่ผิดนัด', 'อ้างอิง', 'ใบเสร็จ', 'วันที่เกิดเหตุ', 'รอบ', 'ผิดนัดที่ยังนับอยู่ (ครั้ง)', 'สถานะ', ''].map(function (t, i) {
@@ -3336,7 +3916,7 @@
                 h('td', null, e.rev ? h('span', { className: 'muted', style: { fontSize: 11.5 } }, 'ยกเลิกซ้ำไม่ได้') :
                   h('button', { className: 'btn sm', disabled: !can, onClick: function () { pick(e); } }, prcDfIcon('close', 13), ' ยกเลิกเหตุการณ์')));
             })))))),
-      sel && prcDfSec({ title: '② ยกเลิกเหตุการณ์ผิดนัดที่เลือก', style: { marginTop: 12 } },
+      sel && prcDfSec({ title: 'ยกเลิกเหตุการณ์ผิดนัดที่เลือก', style: { marginTop: 12 } },
         h('div', { className: 'icr-strip' },
           prcDfFld({ label: 'สมาชิก', w: 210 }, h('div', { className: 'icr-ro' }, sel.mem + ' · ' + sel.name)),
           prcDfFld({ label: 'ชนิดที่ผิดนัด', w: 150 }, h('div', { className: 'icr-ro' }, PRC_DF_KINDS[sel.kind])),
@@ -3354,13 +3934,13 @@
               placeholder: 'ระบุเหตุผล เช่น บันทึกผิดสมาชิก', onChange: function (e) { setReason(e.target.value); setErr(''); } })),
           h('div', { className: 'muted', style: { fontSize: 11.5, textAlign: 'right' } }, reason.length + ' / 255 ตัวอักษร')),
         err && prcDfNote('err', err),
-        h('div', { style: { display: 'flex', gap: 8, marginTop: 12 } },
-          h('button', { className: 'btn primary sm', disabled: !reason.trim() || !can, onClick: tryConfirm }, prcDfIcon('close', 13), ' ยืนยันยกเลิกเหตุการณ์'),
-          h('button', { className: 'btn sm', onClick: function () { setSelId(null); setErr(''); } }, 'ปิด')),
-        h('div', { className: 'muted', style: { fontSize: 12, marginTop: 10 } },
+        h('div', { style: { display: 'flex', gap: 8, marginTop: 16, justifyContent: 'flex-end' } },
+          h('button', { className: 'btn', onClick: function () { setSelId(null); setErr(''); } }, 'ยกเลิก'),
+          h('button', { className: 'btn primary', disabled: !reason.trim() || !can, onClick: tryConfirm }, 'ยืนยันยกเลิกเหตุการณ์')),
+        null && h('div', { className: 'muted', style: { fontSize: 12, marginTop: 10 } },
           'ยกเลิกแล้วตัวนับผิดนัดลด 1 ครั้ง รายการเดิมยังอยู่ในประวัติ · ระบบไม่เปลี่ยนผลเงินเฉลี่ยคืน/ปันผลที่จ่ายแล้วหรือที่คำนวณไว้ให้เอง')),
       done && prcDfNote('warn', 'รายการนี้จะขึ้นรายชื่อเตือนก่อนจ่ายเฉลี่ยคืน/ปันผล — ระบบไม่เปลี่ยนผลเงินให้เอง'),
-      prcDfSec({ title: '③ ประวัติเหตุการณ์ที่ถูกยกเลิก', style: { marginTop: 12 }, hint: 'รายการเดิมไม่ถูกแก้หรือลบ — เก็บไว้ทั้งรายการที่ยกเลิกและเหตุผล' },
+      prcDfSec({ title: 'ประวัติเหตุการณ์ที่ถูกยกเลิก', style: { marginTop: 12 }, hint: 'รายการเดิมไม่ถูกแก้หรือลบ — เก็บไว้ทั้งรายการที่ยกเลิกและเหตุผล' },
         reversed.length === 0 ? h('div', { className: 'muted', style: { padding: 12 } }, 'ยังไม่มีเหตุการณ์ที่ถูกยกเลิก') :
         h('div', { className: 'table-wrap', style: { overflowX: 'auto' } }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
           h('thead', null, h('tr', null, ['สมาชิก', 'ชนิดที่ผิดนัด', 'วันที่เกิดเหตุ', 'สาเหตุที่ยกเลิก', 'เหตุผล', 'ผู้ทำ', 'วันเวลา'].map(function (t, i) { return h('th', { key: i }, t); }))),
@@ -3375,7 +3955,7 @@
           'ยกเลิกเหตุการณ์ผิดนัดของ ' + sel.name + ' (' + sel.mem + ') วันที่ ' + prcDfThDate(sel.date) + ' ?',
           h('div', { className: 'muted', style: { marginTop: 6 } }, 'เหตุผล: ' + reason.trim())),
         h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14 } },
-          h('button', { className: 'btn sm', onClick: function () { setAsk(false); } }, 'กลับไปแก้'),
+          h('button', { className: 'btn sm', onClick: function () { setAsk(false); } }, 'ยกเลิก'),
           h('button', { className: 'btn primary sm', onClick: doCancel }, 'ยืนยันยกเลิก'))));
   };
 
@@ -3455,7 +4035,7 @@
     var box = prcDfStateBox(st, 'ไม่มีรายการรอยืนยัน',
       'ยังไม่ทราบจำนวนนัดที่โครงการ P-101 กำหนด — ยังตัดสินว่าเกินนัดไม่ได้', setSt);
 
-    return h('div', null,
+    return h('div', { className: 'prc-ds15' },
       prcDfHead({
         icon: 'check', title: 'รายชื่อเกิน N จากการประเมินย้อนหลัง',
         subtitle: 'ผู้ผิดนัดเงินฝากโครงการเกินจำนวนนัดที่พบทีหลัง — เจ้าหน้าที่ต้องยืนยันก่อนสั่งปิดบัญชี ระบบไม่ปิดเอง',
@@ -3465,23 +4045,21 @@
         } }, prcDfIcon('refresh', 13), ' สั่งประเมินย้อนหลังซ้ำ')
       }),
       prcDfSimBar({ st: st, setSt: setSt, can: can, setCan: setCan, roleYes: 'เจ้าหน้าที่ติดตามหนี้ (มีสิทธิ์ยืนยัน)' }),
-      prcDfNote('warn', 'ส่วนนี้รอระบบเงินฝาก — ข้อมูลโครงการและผลปิดบัญชีจริงยังไม่มา หน้านี้แสดงเท่าที่ทีมวิเคราะห์กำหนดไว้ · ' + PRC_DF_TEAM_TAG),
+      null && prcDfNote('warn', 'ส่วนนี้รอระบบเงินฝาก — ข้อมูลโครงการและผลปิดบัญชีจริงยังไม่มา หน้านี้แสดงเท่าที่ทีมวิเคราะห์กำหนดไว้ · ' + PRC_DF_TEAM_TAG),
       !can && prcDfNote('err', 'ท่านไม่มีสิทธิ์ยืนยันรายการปิดบัญชีเงินฝากโครงการ — ดูรายการได้อย่างเดียว'),
       msg && prcDfNote(msg.indexOf('ไม่เกินจำนวนนัด') >= 0 ? 'warn' : 'err', msg),
-      prcDfSec({ title: 'ค้นหารายการ', style: { marginTop: 10 }, hint: 'ประเมินย้อนหลังล่าสุด ' + prcDfThDate(lastEval) + ' ' + lastEval.slice(11) + ' น. · เรียงตามเวลาประเมิน ใหม่ไปเก่า' },
+      prcDfSec({ title: 'ค้นหา', style: { marginTop: 10 }, hint: 'ประเมินย้อนหลังล่าสุด ' + prcDfThDate(lastEval) + ' ' + lastEval.slice(11) + ' น. · เรียงตามเวลาประเมิน ใหม่ไปเก่า' },
         h('div', { className: 'icr-strip' },
           prcDfFld({ label: 'สถานะ', w: 220 }, h('select', { className: 'l2-select', value: f.st, onChange: function (e) { setF(Object.assign({}, f, { st: e.target.value })); } },
             ['ทั้งหมด'].concat(PRC_DF_ST_ORDER.map(function (k) { return PRC_DF_ST[k].t; })).map(function (o) { return h('option', { key: o }, o); }))),
           prcDfFld({ label: 'โครงการ', w: 150 }, h('input', { className: 'l2-input', value: f.proj, placeholder: 'เช่น P-101', onChange: function (e) { setF(Object.assign({}, f, { proj: e.target.value })); } })),
           prcDfFld({ label: 'สมาชิก', w: 200 }, h('input', { className: 'l2-input', value: f.mem, placeholder: 'รหัสหรือชื่อ', onChange: function (e) { setF(Object.assign({}, f, { mem: e.target.value })); } })),
-          prcDfFld({ label: ' ', w: 190 }, h('div', { style: { display: 'flex', gap: 8 } },
-            h('button', { className: 'btn primary sm', onClick: function () { setAf(f); } }, prcDfIcon('search', 13), ' ค้นหา'),
-            h('button', { className: 'btn sm', onClick: function () { var z = { st: 'ทั้งหมด', proj: '', mem: '' }; setF(z); setAf(z); } }, 'ล้าง')))),
+          h(window.PrcDsSearchBtns, { onSearch: function () { setAf(f); }, onReset: function () { var z = { st: 'ทั้งหมด', proj: '', mem: '' }; setF(z); setAf(z); } })),
         h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 } }, PRC_DF_ST_ORDER.map(function (k) {
           var c = rows.filter(function (r) { return r.st === k; }).length;
           return h('span', { key: k, className: 'muted', style: { fontSize: 12, marginRight: 8 } }, PRC_DF_ST[k].t + ' ', h('b', null, c));
         }))),
-      prcDfSec({ title: 'รายการ (' + shown.length + ' รายการ)', style: { marginTop: 12 } },
+      prcDfSec({ title: 'รายการ', style: { marginTop: 12 } },
         box ? box : shown.length === 0 ? h('div', { className: 'muted', style: { padding: 20, textAlign: 'center' } }, 'ไม่มีรายการรอยืนยัน') :
         h('div', { className: 'table-wrap', style: { overflowX: 'auto' } }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
           h('thead', null, h('tr', null, ['สมาชิก', 'โครงการ', 'ที่มา', 'N (จำนวนนัด)', 'ตัวนับตอนประเมิน', 'สถานะ', 'รายการนัด', 'ปุ่ม'].map(function (t, i) {
@@ -3593,7 +4171,7 @@
     var box = prcDfStateBox(st, 'ยังไม่มีรายการที่บันทึกไว้',
       'ท่านไม่มีสิทธิ์บันทึกการยกเลิกการปรับโครงสร้างหนี้ หรือโหลดข้อมูลสัญญาไม่ได้ กรุณาลองใหม่', setSt);
 
-    return h('div', null,
+    return h('div', { className: 'prc-ds15' },
       prcDfHead({
         icon: 'receipt', title: 'บันทึก/เพิกถอนการยกเลิกการปรับโครงสร้างหนี้',
         subtitle: 'ใช้เมื่อสินเชื่อยังไม่ส่งวันที่ยกเลิกการปรับโครงสร้างมาให้ — บันทึกวันที่มีผล เหตุผล และหลักฐาน (ไม่มีช่องกรอกยอดเงิน)'
@@ -3601,12 +4179,12 @@
       prcDfSimBar({ st: st, setSt: setSt, can: can, setCan: setCan, roleYes: 'เจ้าหน้าที่ระบบประมวลผล (มีสิทธิ์บันทึก)' }),
       !can && prcDfNote('err', 'ท่านไม่มีสิทธิ์บันทึกการยกเลิกการปรับโครงสร้างหนี้ — ดูรายการได้อย่างเดียว'),
       (fromRow && !PRC_DF_CT0.some(function (c) { return c.id === fromRow.ct; })) && prcDfNote('warn', 'ท่านกดมาจากแถวสัญญา ' + fromRow.ct + ' (สมาชิก ' + fromRow.id + ') ในหน้ารายงานผลต่าง — สัญญานี้ไม่อยู่ในรายการตัวอย่างของหน้านี้ (ข้อมูลสาธิตคนละชุด ในระบบจริงหน้านี้จะเปิดที่สัญญาของแถวนั้น) กรุณาเลือกสัญญาตัวอย่างด้านล่างเพื่อดูวิธีทำงานของหน้านี้'),
-      prcDfSec({ title: '① เลือกสัญญาจากรายชื่อเตือนก่อนจ่ายเฉลี่ยคืน', style: { marginTop: 10 }, hint: 'ผู้บันทึกเป็นเจ้าหน้าที่ที่มีสิทธิ์เท่านั้น · ไม่มีผู้อนุมัติอีกชั้น · ' + PRC_DF_TEAM_TAG },
+      prcDfSec({ title: 'เลือกสัญญาจากรายชื่อเตือนก่อนจ่ายเฉลี่ยคืน', style: { marginTop: 10 }, hint: 'ผู้บันทึกเป็นเจ้าหน้าที่ที่มีสิทธิ์เท่านั้น · ไม่มีผู้อนุมัติอีกชั้น · ' + PRC_DF_TEAM_TAG },
         h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } }, cts.map(function (c) {
           return h('button', { key: c.id, className: 'btn sm' + (c.id === cid ? ' primary' : ''), onClick: function () { pickContract(c.id); } }, 'สัญญา ' + c.id + ' · ' + c.name);
         }))),
-      box ? prcDfSec({ title: '② บันทึกการยกเลิก', style: { marginTop: 12 } }, box) : h(React.Fragment, null,
-        prcDfSec({ title: '② บันทึกการยกเลิกการปรับโครงสร้างหนี้', style: { marginTop: 12 } },
+      box ? prcDfSec({ title: 'บันทึกการยกเลิก', style: { marginTop: 12 } }, box) : h(React.Fragment, null,
+        prcDfSec({ title: 'บันทึกการยกเลิกการปรับโครงสร้างหนี้', style: { marginTop: 12 } },
           h('div', { className: 'icr-strip' },
             prcDfFld({ label: 'สัญญา', w: 150 }, h('div', { className: 'icr-ro mono' }, ct.id)),
             prcDfFld({ label: 'สมาชิก', w: 230 }, h('div', { className: 'icr-ro' }, ct.mem + ' · ' + ct.name)),
@@ -3619,16 +4197,14 @@
               h('input', { className: 'l2-input', maxLength: 255, value: fm.reason, disabled: !can || !!reasonBlock, onChange: function (e) { setFm(Object.assign({}, fm, { reason: e.target.value })); setErr(''); } })),
             prcDfFld({ label: 'เลขที่/อ้างอิงหลักฐาน', required: true, w: 220 },
               h('input', { className: 'l2-input', maxLength: 255, value: fm.ev, disabled: !can || !!reasonBlock, onChange: function (e) { setFm(Object.assign({}, fm, { ev: e.target.value })); setErr(''); } }))),
-          h('div', { className: 'muted', style: { fontSize: 12, marginTop: 6 } },
-            'ไม่มีค่าเริ่มต้นเป็นวันที่ของวันนี้ — ต้องเลือกวันที่เอง และต้องไม่ก่อนวันที่ปรับโครงสร้าง · ถ้าวันที่มีผลอยู่หลังวันที่ของรอบคำนวณ สัญญานี้จะไม่เข้ากลุ่มปรับโครงสร้างในรอบนั้น · เลขอ้างอิงหลักฐานเป็นข้อความอิสระ ระบบไม่ตรวจกับสินเชื่อ'),
           err && prcDfNote('err', err),
-          h('div', { style: { display: 'flex', gap: 8, marginTop: 12 } },
-            h('button', { className: 'btn primary sm', disabled: !can || !!reasonBlock, onClick: save }, prcDfIcon('check', 13), ' บันทึกการยกเลิก'),
-            h('button', { className: 'btn sm', onClick: function () { setFm({ eff: '', reason: '', ev: '' }); setErr(''); } }, 'ล้างช่อง'))),
+          h('div', { style: { display: 'flex', gap: 8, marginTop: 16, justifyContent: 'flex-end' } },
+            h('button', { className: 'btn', onClick: function () { setFm({ eff: '', reason: '', ev: '' }); setErr(''); } }, 'ยกเลิก'),
+            h('button', { className: 'btn primary', disabled: !can || !!reasonBlock, onClick: save }, prcDfIcon('check', 14), 'บันทึกการยกเลิก'))),
         after && prcDfNote('warn', after, h('button', { className: 'btn sm', style: { marginLeft: 10 }, onClick: function () {
           onToast && onToast('ต้นแบบ: ไปหน้าคำนวณซ้ำแบบดูตัวอย่าง (ยังไม่เชื่อมหน้า)'); } }, 'ไปคำนวณซ้ำ')),
         warnE && prcDfNote('warn', warnE),
-        prcDfSec({ title: '③ รายการที่บันทึกไว้ของสัญญา ' + ct.id, style: { marginTop: 12 }, hint: 'แก้ค่าที่ผิด = เพิกถอนรายการเดิมแล้วบันทึกใหม่ · ระบบไม่แก้และไม่ลบรายการ' },
+        prcDfSec({ title: 'รายการที่บันทึกไว้ของสัญญา ' + ct.id, style: { marginTop: 12 }, hint: 'แก้ค่าที่ผิด = เพิกถอนรายการเดิมแล้วบันทึกใหม่ · ระบบไม่แก้และไม่ลบรายการ' },
           ct.recs.length === 0 ? h('div', { className: 'muted', style: { padding: 14 } }, 'ยังไม่มีรายการที่บันทึกไว้ — กรอกฟอร์มด้านบนเพื่อบันทึก') :
           h('div', { className: 'table-wrap', style: { overflowX: 'auto' } }, h('table', { className: 'tbl', style: { fontSize: 12.5 } },
             h('thead', null, h('tr', null, ['#', 'วันที่ยกเลิกมีผล', 'เหตุผล', 'หลักฐาน', 'สถานะ', 'ผู้บันทึก · เวลา', ''].map(function (t, i) { return h('th', { key: i }, t); }))),
@@ -3657,328 +4233,137 @@
   };
 })();
 
-// ───── setting-registry-113.js ─────
+
+// ───── debtor-classify (2026-12-18) ─────
 // ════════════════════════════════════════════════════════════════════
-//  ระบบประมวลผลและจัดเก็บ › ค่าคงที่ › ทะเบียนค่าตั้ง   (SCR-113 · REQ-284 · GN-PRC-50)  [ข้อเสนอทีม — หน้าใหม่ที่ต้นแบบ SRC-034 ไม่มี]
-//  แหล่ง: SCR ส่วนที่ 1 §6 · §6.1 · §6.3 · §6.4 (v0.19.17) · SA รอบ 8 §6.3.0 (ทะเบียน 41 แถว / 46 รายการ) · BR-PRC-087/104/131/132/138
-//  จำนวน 46 รายการ = [ข้อสมมติ ทีมตัดสินตามคำสั่งผู้ใช้ 2026-11-16] · ชื่อไทยบนจอ/ชื่อค่า = [ข้อเสนอ ux] · ค่าเริ่มต้นตามป้ายแถว (ผู้ใช้ชี้ขาด/ผู้ใช้ตอบ/ทีมเสนอ) ไม่ใช่ยืนยันจากสหกรณ์
-//  ต้นแบบ: ค่าที่แก้อยู่ในหน่วยความจำของหน้าเว็บ หายเมื่อรีเฟรช (ไม่ persist)
-//  ตัวแปรที่หน้านี้เขียน (ให้หน้าอื่นอ่าน):
-//    window.PRC_DAY_BASIS            'FIXED_365' | 'ACTUAL'
-//    window.PRC_WITHDRAW_SETTINGS    { capPct, maxPerYear }   (รูปแบบที่ 391-PMB_USER.jsx อ่าน · ล้างค่า = '' → หน้าถอนหุ้นบล็อก)
-//    window.PRC_SETTINGS             { รหัสค่าตั้ง: ค่าที่มีผล ณ วันนี้ } (ค่าอื่นทั้งหมด)
-//  ไม่แตะไฟล์อื่น · Lead ต่อท้ายไฟล์ระบบและลงทะเบียนเส้นทาง/เมนูเอง
+//  ประมวลผล › จัดชั้นลูกหนี้ — เมนูใหม่ตาม "แจ้งทีมออกแบบ ปรับเมนูใหม่ ระบบประมวลผล v0.2" ข้อ 4A
+//  หน้าสั่งประมวล: วันที่ ณ (สิ้นเดือน / สิ้นปี / สั่งเอง) → ประมวล → สรุปตามชั้น · รายการที่ข้าม · ธงค่าไม่ตรง
+//  ไม่มีแท็บเกณฑ์ (อยู่ที่ค่าคงที่ › เกณฑ์จัดชั้นลูกหนี้) และไม่มีรายงานในหน้านี้ (อยู่ที่ระบบรายงาน)
+//  ข้อมูลทั้งหมดเป็นตัวอย่างสมมติ (สมาชิกตัวอย่าง รหัส M-9xxxxx)
 // ════════════════════════════════════════════════════════════════════
 (function () {
-  function h() { return React.createElement.apply(React, arguments); } //
-  var G = '#237450', SOFT = '#eafef2', LINE = '#f0f0f0', SEED = '2000-01-01';
-  var MON = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-  var DIM = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  var S_USER = 'ผู้ใช้ชี้ขาด — ยังไม่ใช่ยืนยันจากสหกรณ์', S_ANS = 'ผู้ใช้ตอบ — ยังไม่ใช่ยืนยันจากสหกรณ์', S_TEAM = 'ทีมเสนอ — รอสหกรณ์ยืนยัน';
-  var GRP = ['ปีบัญชีและการคิดดอกเบี้ย', 'ปันผลและเฉลี่ยคืน', 'หุ้นและการสมัครสมาชิก', 'ชำระพิเศษและการหักชำระหนี้', 'การพักเรียกเก็บและผ่อนผัน', 'ใบเรียกเก็บ'];
-  var NOCHG = 'ต้องมีค่าเสมอ — ล้างไม่ได้ แก้เป็นค่าใหม่ได้', PEND = 'ยังไม่ตัดสิน — ระบบใช้วิธีชั่วคราว ไม่บล็อกงานหลัก';
-  var YN = [['Y', 'นับเป็นโควตา'], ['N', 'ไม่นับเป็นโควตา']];
-  var FM = [['NONE', 'ไม่จ่าย'], ['NORMAL', 'จ่ายตามปกติ'], ['IF_SHARES_REMAIN', 'จ่ายเมื่อยังมีหุ้นเหลือ']];
-  var RND = [['FLOOR_QUARTER', 'ปัดลงเป็นสลึง'], ['NONE', 'ไม่ปัด']];
-
-  // ── นิยามค่าตั้ง (เรียงตามกลุ่ม แล้วตามเลขแถวของ SA) · kind: list|int|pct|money|daymonth|set ──
-  function D(id, code, grp, name, kind, o) { return Object.assign({ id: id, code: code, grp: grp, name: name, kind: kind, type: 'ก', blank: NOCHG }, o); }
-  var DEFS = [
-    D('3', 'DAY_BASIS', 0, 'ฐานวันที่ใช้คิดดอกเบี้ยต่อปี', 'list', { opts: [['FIXED_365', '365 วันทุกปี'], ['ACTUAL', 'ตามปฏิทินจริง (365 หรือ 366 วัน)']], def: 'FIXED_365', src: S_ANS, help: 'ใช้กับดอกเบี้ยรายวันของใบเรียกเก็บและการชำระพิเศษ · แบบตามปฏิทินจริงต้องให้ระบบสินเชื่อรองรับด้วย' }),
-    D('18.3', 'FISCAL_YEAR_START', 0, 'วันเริ่มปีบัญชี', 'daymonth', { def: { m: 1, d: 1 }, src: S_ANS, help: 'ตั้งคู่กับวันสิ้นปีบัญชี (บันทึกพร้อมกัน วันที่มีผลวันเดียว)' }),
-    D('18.4', 'FISCAL_YEAR_END', 0, 'วันสิ้นปีบัญชี', 'daymonth', { def: { m: 12, d: 31 }, src: S_ANS, help: 'ต้องเป็นวันก่อนวันเริ่มปีบัญชีถัดไป' }),
-    D('27', 'EXCESS_INTEREST_RATE_MODE', 0, 'อัตราดอกเบี้ยของส่วนเกินเมื่ออัตราเปลี่ยนกลางช่วง', 'list', { opts: [['RATE_AT_PAY_DATE', 'อัตราเดียว ณ วันจ่าย'], ['RATE_AT_THROUGH_DATE', 'อัตราเดียว ณ วันคิดดอกถึง'], ['SPLIT_BY_EFFECTIVE_DATE', 'แยกช่วงตามวันที่อัตรามีผล']], def: 'RATE_AT_PAY_DATE', pend: true, src: S_TEAM, blank: PEND }),
-    D('4', 'DIVIDEND_BASE_MODE', 1, 'ฐานหุ้นที่ใช้คิดปันผล', 'list', { opts: [['WEIGHTED_MONTHLY', 'ถ่วงน้ำหนักรายเดือน'], ['H1', 'หุ้นที่ได้รับในปี'], ['H2', 'หุ้นยกมา + ที่ได้รับในปี'], ['H3', 'หุ้นคงเหลือสิ้นปี']], def: 'WEIGHTED_MONTHLY', src: S_USER }),
-    D('5', 'DIVIDEND_PERIOD_ATTRIBUTION', 1, 'การนับหุ้นเข้าปีปันผล', 'list', { opts: [['BY_PERIOD', 'นับตามงวดที่หัก'], ['BY_RECEIPT_DATE', 'นับตามวันที่รับเงิน']], def: 'BY_PERIOD', src: S_USER }),
-    D('6', 'FORMER_MEMBER_DIVIDEND_MODE', 1, 'ปันผลของอดีตสมาชิก', 'list', { opts: FM, def: 'NONE', src: S_USER }),
-    D('7', 'FORMER_MEMBER_REBATE_MODE', 1, 'เฉลี่ยคืนของอดีตสมาชิก', 'list', { opts: FM, def: 'NONE', src: S_USER }),
-    D('8', 'DIVIDEND_SUSPEND_DEFAULT_COUNT', 1, 'จำนวนครั้งที่ผิดนัดส่งหุ้นแล้วงดปันผล', 'int', { type: 'ข', clear: true, unit: ' ครั้ง', blank: 'ไม่ใช้เกณฑ์งดปันผลจากการผิดนัดส่งหุ้น (ไม่เตือน)', src: S_TEAM }),
-    D('9', 'DIVIDEND_MONTH_MULTIPLIER', 1, 'ตัวคูณรายเดือนของการคำนวณปันผล', 'set', { setText: 'ยอดยกมา 12/12 · เดือนที่ n = (12 − n)/12 (ม.ค. 11/12 ถึง ธ.ค. 0/12) — 13 ช่อง', src: S_USER, help: 'ต้องแก้เป็นชุดครบ 13 ช่อง' }),
-    D('11', 'DIVIDEND_ROUND_CARRY_IN', 1, 'การปัดเศษปันผลของหุ้นยกมา', 'list', { opts: RND, def: 'FLOOR_QUARTER', src: S_USER }),
-    D('12', 'DIVIDEND_ROUND_MONTHLY', 1, 'การปัดเศษปันผลรายเดือน', 'list', { opts: [['HALF_UP_2', 'ปัดปกติ 2 ตำแหน่ง'], ['TRUNCATE_2', 'ตัดทิ้งเหลือ 2 ตำแหน่ง']], def: 'HALF_UP_2', src: S_USER }),
-    D('13', 'DIVIDEND_ROUND_TOTAL', 1, 'การปัดเศษปันผลของยอดรวม', 'list', { opts: RND, def: 'FLOOR_QUARTER', src: S_USER }),
-    D('14', 'DIVIDEND_PAYOUT_SOURCE', 1, 'ยอดปันผลที่โอนจริง', 'list', { opts: [['AFTER_ROUND', 'ตามยอดหลังปัดเป็นสลึง'], ['BEFORE_ROUND', 'ตามยอดก่อนปัดรอบสุดท้าย']], def: 'AFTER_ROUND', src: S_USER }),
-    D('19', 'REBATE_EXCLUDED_PROJECT_LIST', 1, 'โครงการที่ไม่นำดอกเบี้ยเงินกู้มาคิดเฉลี่ยคืน', 'set', { type: 'ข', setText: '', blank: 'ไม่ตัดโครงการใดออก (ผู้ดูแลตั้งตอนติดตั้ง)', help: 'เป็นรายการหลายแถว ต้องแก้เป็นชุด' }),
-    D('25', 'HOLD_SHARE_MONTH_REBATE_TREATMENT', 1, 'เดือนที่หยุดเก็บค่าหุ้นโดยได้รับอนุมัติ — ผลต่อฐานเฉลี่ยคืน', 'list', { opts: [['NOT_COUNTED_AS_MISSED', 'ไม่ถือเป็นเดือนขาดส่ง'], ['TREAT_AS_MISSED', 'ถือเป็นเดือนที่ไม่ส่งหุ้น']], def: 'NOT_COUNTED_AS_MISSED', pend: true, src: S_TEAM, blank: 'ยืนยันผลเฉลี่ยคืนไม่ได้ ถ้าปีนั้นมีรายที่เข้าเงื่อนไข' }),
-    D('26', 'ARREARS_INTEREST_REBATE_YEAR_BASIS', 1, 'ดอกเบี้ยค้างที่เก็บข้ามปี — นับเข้าฐานเฉลี่ยคืนของปีใด', 'list', { opts: [['PAID_YEAR', 'ปีที่ชำระ'], ['ACCRUED_PERIOD_YEAR', 'ปีของงวดที่ดอกเบี้ยเกิด']], def: 'PAID_YEAR', pend: true, src: S_TEAM, blank: 'ยืนยันผลเฉลี่ยคืนไม่ได้ ถ้าปีนั้นมีรายที่เข้าเงื่อนไข' }),
-    D('30', 'RESTRUCTURE_DEFAULT_SCOPE', 1, 'ขอบเขตงวดที่นับเป็นผิดนัด (เหตุงดเฉลี่ยคืนหลังปรับโครงสร้างหนี้)', 'list', { opts: [['WHOLE_YEAR', 'ทุกงวดของสัญญาในปีนั้น'], ['FROM_RESTRUCTURE_DATE', 'เฉพาะงวดตั้งแต่วันปรับโครงสร้าง']], def: 'FROM_RESTRUCTURE_DATE', src: S_ANS }),
-    D('35', 'RESTRUCTURE_CANCELLED_3A_MODE', 1, 'ผลของการยกเลิกการปรับโครงสร้างหนี้ต่อเหตุงดเฉลี่ยคืน', 'list', { opts: [['MANUAL_REVIEW', 'ตรวจด้วยมือ ไม่ตัดอัตโนมัติ'], ['COUNTS_AS_3A', 'ผิดนัดช่วงที่ยังเป็นสัญญาปรับโครงสร้างยังเป็นเหตุงด'], ['NOT_3A', 'สัญญากลับเป็นปกติ ไม่เป็นเหตุงด']], def: 'MANUAL_REVIEW', pend: true, src: S_TEAM, blank: PEND }),
-    D('36', 'PROJECT_DEPOSIT_DEFAULT_COUNTER_MODE', 1, 'ตัวนับผิดนัดของเงินฝากโครงการ', 'list', { opts: [['SEPARATE', 'นับแยกเป็นประเภทเงินฝากโครงการ'], ['MERGE_WITH_SHARE', 'รวมกับตัวนับผิดนัดหุ้น'], ['MERGE_WITH_LOAN', 'รวมกับตัวนับผิดนัดเงินกู้']], def: 'SEPARATE', pend: true, src: S_TEAM, blank: PEND }),
-    D('18.1', 'INITIAL_DEPOSIT', 2, 'เงินฝากแรกเข้า', 'money', { def: 500, unit: ' บาท', minPos: true, src: 'ตัวอย่างจากผู้ใช้ — ยังไม่ใช่ยืนยันจากสหกรณ์', help: 'ต้องมากกว่า 0.00 (ถ้าสหกรณ์งดเงินเปิดบัญชี ให้ปรับหน้างาน)' }),
-    D('18.2', 'MIN_INSTALLMENTS_BEFORE_STOP', 2, 'จำนวนงวดก่อนหยุดส่งค่าหุ้น', 'int', { def: 180, unit: ' งวด', src: S_ANS }),
-    D('37', 'SHARE_WITHDRAW_CAP_PCT', 2, 'เพดานถอนหุ้นกึ่งหนึ่ง (เปอร์เซ็นต์ของหุ้นที่ถอนได้)', 'pct', { type: 'ค', clear: true, def: 50, unit: '%', src: S_ANS + ' · 50 ยังไม่ยืนยัน', blank: 'ยังไม่ตั้ง — บันทึกการถอนหุ้นกึ่งหนึ่งไม่ได้', help: 'ใช้ที่หน้าถอนหุ้นบางส่วน · ระบบอ่านค่าที่มีผล ณ วันที่ถอน (ไม่ใช่วันที่กดบันทึก)' }),
-    D('38', 'SHARE_WITHDRAW_MAX_PER_YEAR', 2, 'จำนวนครั้งที่ถอนหุ้นได้ต่อปี', 'int', { type: 'ค', clear: true, unit: ' ครั้ง', src: 'รอสหกรณ์ให้ค่า', blank: 'ยังไม่ได้ตั้งจำนวนครั้งที่ถอนหุ้นได้ต่อปี — ตอนนี้บันทึกการถอนหุ้นกึ่งหนึ่งไม่ได้เลยจนกว่าจะตั้งค่า', help: 'ใช้ที่หน้าถอนหุ้นบางส่วน · ว่างจนกว่าสหกรณ์จะให้ค่า' }),
-    D('40', 'REAPPLY_AFTER_RESIGN_MODE', 2, 'สมัครใหม่หลังลาออก — เงื่อนไขระยะเวลา', 'list', { type: 'ข', clear: true, opts: [['MUST_WAIT', 'ต้องรออย่างน้อยตามจำนวนปีที่ตั้ง'], ['ONLY_WITHIN', 'สมัครได้เฉพาะภายในจำนวนปีที่ตั้ง']], src: 'รอสหกรณ์ให้ค่า', blank: 'ยังไม่ตั้ง — ระบบจะไม่ตรวจระยะเวลาสมัครใหม่หลังลาออก เจ้าหน้าที่ต้องตรวจเอง (ต้องตั้งทั้งสองค่าจึงจะตรวจ)', help: 'ใช้คู่กับจำนวนปีด้านล่าง' }),
-    D('41', 'REAPPLY_AFTER_RESIGN_YEARS', 2, 'สมัครใหม่หลังลาออก — จำนวนปี', 'int', { type: 'ข', clear: true, unit: ' ปี', src: 'รอสหกรณ์ให้ค่า', blank: 'ยังไม่ตั้ง — ระบบจะไม่ตรวจระยะเวลาสมัครใหม่หลังลาออก เจ้าหน้าที่ต้องตรวจเอง' }),
-    D('42', 'MEMBER_CARD_FEE', 2, 'ค่าบัตรสมาชิกใหม่', 'money', { type: 'ข', clear: true, unit: ' บาท', src: 'รอสหกรณ์ให้ค่า', blank: 'ยังไม่ตั้ง — ระบบจะไม่สร้างรายการค่าบัตรให้ เจ้าหน้าที่ต้องเพิ่มเอง (ตั้ง 0.00 = ไม่เก็บค่าบัตร ไม่เตือน)' }),
-    D('1', 'SPECIAL_PAY_ALLOC_MODE', 3, 'การนำยอดชำระพิเศษไปตัดหนี้', 'list', { opts: [['PRINCIPAL_ONLY', 'ตัดเงินต้นอย่างเดียว'], ['G01_ORDER', 'ตัดตามลำดับมาตรฐานของระบบ']], def: 'PRINCIPAL_ONLY', src: S_USER }),
-    D('2', 'ADJUST_BILLED_INTEREST', 3, 'การปรับดอกเบี้ยของใบเรียกเก็บที่ออกไปแล้ว', 'list', { opts: [['ADJUST_PENDING_APPROVAL', 'ปรับได้ แต่ต้องรออนุมัติ'], ['NO_ADJUST', 'ไม่ปรับ']], def: 'ADJUST_PENDING_APPROVAL', src: S_USER }),
-    D('15', 'DEBT_SETTLEMENT_ORDER', 3, 'ลำดับการชำระหนี้เมื่อลาออก', 'set', { pend: true, setText: 'โอนหุ้น → หักเงินฝาก → โอนผู้ค้ำ (ค่าที่ทีมเสนอ)', src: S_TEAM, blank: PEND, help: 'ต้องแก้เป็นชุดเรียงลำดับ' }),
-    D('16', 'AUTO_FORM_ROUTE', 3, 'ใบหักชำระที่ระบบสร้างอัตโนมัติ — บันทึกเองหรือรออนุมัติ', 'list', { type: 'ค', clear: true, opts: [['AUTO_POST', 'บันทึกอัตโนมัติ'], ['MANUAL_APPROVE', 'รอเจ้าหน้าที่อนุมัติ']], src: 'ยังไม่มีค่า', blank: 'ยังไม่ตั้ง — ระบบไม่สร้างใบอัตโนมัติ และแจ้งผู้ดูแล' }),
-    D('17', 'AUTO_FORM_COUNTS_QUOTA', 3, 'ใบหักชำระอัตโนมัติ — นับเป็นโควตาหรือไม่', 'list', { type: 'ค', clear: true, opts: YN, src: 'ยังไม่มีค่า', blank: 'ยังไม่ตั้ง — ระบบไม่สร้างใบอัตโนมัติ และแจ้งผู้ดูแล' }),
-    D('21', 'DEPOSIT_DEDUCTION_APPROVER_BINDING', 3, 'ผู้อนุมัติการหักเงินฝากชำระหนี้', 'set', { type: 'ค', setText: 'แผนก ทน', src: S_USER, blank: 'รายการหักเงินฝากจะค้างรออนุมัติจนกว่าจะตั้งผู้อนุมัติ · ห้ามปิดผู้อนุมัติรายสุดท้าย', help: 'ผู้ทำรายการกับผู้อนุมัติต้องเป็นคนละคน · ต้องแก้เป็นชุด' }),
-    D('20', 'HOLD_INTEREST_RULE_BY_PAUSE_KIND', 4, 'ดอกเบี้ยระหว่างการพักเรียกเก็บ (แยกตามชนิดการพัก)', 'set', { pend: true, setText: 'พักต้น: ดอกเบี้ยยังคิดและเรียกเก็บตามปกติ · พักดอก / พักทั้งต้นและดอก: ตั้งเป็นดอกเบี้ยค้าง (ค่าที่ทีมเสนอ)', src: S_TEAM, blank: PEND, help: 'ต้องแก้เป็นชุดครบ 3 ชนิดการพัก' }),
-    D('22.1', 'FORBEARANCE_MAX_MONTHS', 4, 'ผ่อนผัน — จำนวนเดือนสะสมสูงสุด', 'int', { def: 6, unit: ' เดือน', pend: true, src: S_TEAM, blank: PEND, help: 'ค่าสำรองไว้เทียบเตือนเท่านั้น (ผู้บังคับเพดานจริงคือระบบสินเชื่อ)' }),
-    D('22.2', 'FORBEARANCE_MAX_TIMES', 4, 'ผ่อนผัน — จำนวนครั้งสูงสุดต่อสัญญา', 'int', { def: 1, unit: ' ครั้ง', pend: true, src: S_TEAM, blank: PEND }),
-    D('22.3', 'FORBEARANCE_ENFORCE_LEVEL', 4, 'ผ่อนผัน — เมื่อเกินเพดาน', 'list', { opts: [['WARN', 'เตือน (ค่าเดียวที่มี)']], def: 'WARN', pend: true, src: S_TEAM, blank: PEND, help: 'ระบบนี้เตือนเท่านั้น บันทึกต่อได้' }),
-    D('23', 'STRETCH_TERM_PRINCIPAL_DESTINATION', 4, 'ยืดงวดควบคู่การพัก — ต้นที่พักไปชำระอย่างไร', 'list', { opts: [['SHIFT_MATURITY', 'เลื่อนวันครบกำหนดตามจำนวนเดือนที่พัก'], ['REDISTRIBUTE_INSTALLMENT', 'คงวันครบกำหนดเดิม เกลี่ยเพิ่มในยอดงวด'], ['BALLOON_AT_ORIGINAL_MATURITY', 'คงวันครบกำหนดเดิม เก็บเป็นก้อนท้าย'], ['OTHER_MANUAL', 'ผู้บันทึกกำหนดเอง']], def: 'SHIFT_MATURITY', pend: true, src: S_TEAM, blank: PEND }),
-    D('24', 'STRETCH_TERM_ITEM_TYPE_MODE', 4, 'ประเภทรายการของการยืดงวดตอนผ่อนผัน', 'list', { opts: [['RECORDER_CHOOSES', 'ผู้บันทึกเลือกเอง'], ['FORCE_FORBEARANCE', 'ถือเป็นผ่อนผันเสมอ'], ['FORCE_RESTRUCTURE', 'ถือเป็นปรับโครงสร้างหนี้เสมอ']], def: 'RECORDER_CHOOSES', pend: true, src: S_TEAM, blank: PEND }),
-    D('28', 'ARREARS_PLAN_ENFORCE_LEVEL', 4, 'การบังคับกรอกแผนเก็บดอกค้างเดิม', 'list', { opts: [['BLOCK_APPROVAL', 'อนุมัติไม่ได้จนกว่าจะกรอกแผน'], ['WARN', 'เตือนแต่อนุมัติได้']], def: 'BLOCK_APPROVAL', pend: true, src: S_TEAM, blank: PEND }),
-    D('29', 'NEW_ARREARS_NO_PLAN_RULE', 4, 'ดอกค้างใหม่เมื่อไม่กรอกแผนเก็บ', 'list', { opts: [['LUMP_FIRST_BILL_AFTER_PAUSE', 'เก็บทั้งก้อนในใบแรกหลังพ้นช่วงพัก'], ['REQUIRE_PLAN', 'ต้องกรอกแผนก่อนอนุมัติ']], def: 'LUMP_FIRST_BILL_AFTER_PAUSE', pend: true, src: S_TEAM, blank: PEND }),
-    D('32', 'PAUSE_APPROVAL_SCOPE', 4, 'รายการพักที่ต้องผ่านขั้นอนุมัติ', 'list', { opts: [['ARREARS_GROUP_ONLY', 'เฉพาะกลุ่มที่เกี่ยวกับดอกค้าง'], ['ALL_PAUSE_ITEMS', 'ทุกรายการพัก']], def: 'ARREARS_GROUP_ONLY', pend: true, src: S_TEAM, blank: PEND }),
-    D('31', 'MULTI_LINE_IN_MONTH_MODE', 5, 'สัญญามีหลายบรรทัดครบกำหนดในเดือนเดียว', 'list', { opts: [['HOLD_FOR_REVIEW', 'ไม่เดา — ไม่ออกบรรทัดนั้น เข้าคิวให้ตรวจ'], ['SUM_LINES', 'รวมยอดทุกบรรทัด แล้วให้ตรวจก่อนออกใบ']], def: 'HOLD_FOR_REVIEW', pend: true, src: S_TEAM, blank: PEND }),
-    D('33', 'BILLING_CHECK_WAIVE_APPROVAL_MODE', 5, 'การยกเว้นรายการในคิวตรวจใบเรียกเก็บ', 'list', { opts: [['ONE_STEP', 'ผู้ตรวจปิดรายการเองได้ (ขั้นเดียว)'], ['TWO_STEP', 'ต้องมีผู้อนุมัติอีกคน (สองขั้น)']], def: 'ONE_STEP', pend: true, src: S_TEAM, blank: PEND }),
-    D('34', 'LATE_ISSUED_BILL_MODE', 5, 'ใบเรียกเก็บที่ออกซ้ำหลังปิดรอบของเดือนนั้นแล้ว', 'list', { opts: [['SUPPLEMENT_SAME_MONTH', 'ออกเป็นใบเพิ่มของเดือนเดิม'], ['CARRY_TO_NEXT_BILL', 'ยกไปรวมใบเดือนถัดไปเป็นบรรทัดแยก']], def: 'SUPPLEMENT_SAME_MONTH', pend: true, src: S_TEAM, blank: PEND }),
-    D('39', 'BILLING_PROCESS_MODE', 5, 'รูปแบบประมวลผลเรียกเก็บ', 'list', { type: 'ค', clear: true, opts: [['ADVANCE_CUTOFF', 'ตัดยอดล่วงหน้า'], ['NO_ADVANCE_CUTOFF', 'ไม่ตัดยอดล่วงหน้า']], def: 'ADVANCE_CUTOFF', src: S_ANS, blank: 'ยังไม่ตั้ง — สั่งประมวลผลเรียกเก็บไม่ได้', help: 'ระบบอ่านค่าที่มีผล ณ วันประมวลผลของงวดตามปฏิทิน (ไม่ใช่วันที่กดสั่ง)' })
+  if (typeof React === 'undefined') return;
+  var h = function () { return React.createElement.apply(React, arguments); };
+  var ico = function (n, s) { return window.Icon ? h(window.Icon, { name: n, size: s || 13 }) : null; };
+  var p2 = function (n) { return String(n).padStart(2, '0'); };
+  var iso = function (d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+  var be = function (s) { return s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + (Number(s.slice(0, 4)) + 543) : '—'; };
+  var money = function (n) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var int = function (n) { return Number(n).toLocaleString('en-US'); };
+  var nowTxt = function () { var d = new Date(); return be(iso(d)) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' น.'; };
+  function asOf(mode, custom) {
+    var t = new Date();
+    if (mode === 'MONTH') return iso(new Date(t.getFullYear(), t.getMonth(), 0));      // สิ้นเดือนก่อนหน้า
+    if (mode === 'YEAR') return (t.getFullYear() - 1) + '-12-31';                      // สิ้นปีก่อนหน้า
+    return custom;
+  }
+  // เกณฑ์ที่มีผล (ตัวอย่างเดียวกับค่าคงที่ › เกณฑ์จัดชั้นลูกหนี้ ชุดวันที่มีผล 01/01/2569)
+  var TIERS = [[1, 'ปกติ', 0, 1], [2, 'กล่าวถึงเป็นพิเศษ', 1, 2], [3, 'ต่ำกว่ามาตรฐาน', 3, 20], [4, 'สงสัย', 6, 50], [5, 'สงสัยจะสูญ', 12, 100]];
+  var SAMPLE = [[1248, 412580300.5], [86, 21430150.25], [23, 5120880], [9, 1890420.75], [14, 2655300]];
+  var SKIP = [
+    ['สส-6701234', 'M-900112', 'นายสมมติ ตัวอย่าง', 'สัญญาอยู่ระหว่างโอนย้ายจากระบบเดิม ยังไม่มีตารางงวด'],
+    ['สฉ-6809876', 'M-900245', 'นางสาวทดลอง ใจดี', 'สัญญาปิดระหว่างวัน (ชำระครบหลังวันที่ ณ)'],
+    ['สพ-6600451', 'M-900318', 'นายตัวอย่าง มีสุข', 'ไม่พบวันครบกำหนดงวดแรก'],
+    ['สส-6904410', 'M-900407', 'นางสมมุติ รักงาน', 'สัญญาอยู่ระหว่างดำเนินคดี — จัดชั้นด้วยมือ']
   ];
-  var BYID = {};
-  DEFS.forEach(function (d) { BYID[d.id] = d; });
+  var MISMATCH = [
+    ['สส-6503321', 'M-900521', 'นายทดสอบ ระบบดี', 3, 2, '4 เดือน', 'งวดค้างจากใบเรียกเก็บ ≠ งวดค้างในระบบสินเชื่อ'],
+    ['สฉ-6807712', 'M-900634', 'นางสาวสมมติ สุขใจ', 2, 1, '1 เดือน', 'มีรายการพักเรียกเก็บที่ยังไม่อนุมัติ'],
+    ['สพ-6702290', 'M-900788', 'นายตัวอย่าง เรียนดี', 5, 4, '12 เดือน', 'ชั้นจากรอบก่อนถูกปรับด้วยมือ']
+  ];
+  var hist = [{ at: '2026-11-02 17:05', by: 'สมหญิง ใจงาม', kind: 'create', action: 'ประมวลจัดชั้น', eff: '2026-10-31', summary: 'สิ้นเดือน · ณ 31/10/2569 · 1,380 สัญญา · ข้าม 4 · ค่าไม่ตรง 3', changes: [{ field: 'วันที่ ณ', before: '—', after: '31/10/2569' }, { field: 'จำนวนสัญญาที่จัดชั้น', before: '—', after: '1,376' }] }];
+  var MODES = [['MONTH', 'สิ้นเดือน'], ['YEAR', 'สิ้นปี'], ['CUSTOM', 'สั่งเอง (เลือกวันที่)']];
+  var TH = { textAlign: 'left', whiteSpace: 'nowrap' }, NUM = { textAlign: 'right', whiteSpace: 'nowrap' };
 
-  // ── ตัวช่วย ──
-  function p2(n) { return String(n).padStart(2, '0'); }
-  function todayIso() { var t = new Date(); return t.getFullYear() + '-' + p2(t.getMonth() + 1) + '-' + p2(t.getDate()); }
-  function be(iso) { if (!iso || iso <= SEED) return 'ตั้งต้นระบบ'; return iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + (Number(iso.slice(0, 4)) + 543); }
-  function money(n) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function seedRows() {
-    var w = window.PRC_WITHDRAW_SETTINGS || {};
-    return DEFS.map(function (d) {
-      var v = d.def, note = '';
-      if (d.id === '3' && (window.PRC_DAY_BASIS === 'ACTUAL' || window.PRC_DAY_BASIS === 'FIXED_365')) v = window.PRC_DAY_BASIS;
-      if (d.id === '37' && w.capPct !== undefined && w.capPct !== null) v = w.capPct === '' ? null : Number(w.capPct);
-      if (d.id === '38' && w.maxPerYear !== undefined && w.maxPerYear !== null && w.maxPerYear !== '') { v = Number(w.maxPerYear); note = 'ค่าสาธิตที่ต้นแบบหน้าถอนหุ้นตั้งไว้'; }
-      var r = { id: d.id, hist: [] };
-      if (v !== undefined && !d.pend) r.hist.push({ v: v, eff: SEED, note: note, by: '', at: '' });
-      return r;
-    });
+  function Fld(label, span, child, req) {
+    if (typeof PcMoFld === 'function') return h(PcMoFld, { label: label, span: span, required: req }, child);
+    return h('div', { style: { gridColumn: 'span ' + span } }, h('label', { style: { display: 'block', fontSize: 12, marginBottom: 5 } }, label), child);
   }
-  function curEntry(r) {
-    var t = todayIso(), c = null;
-    r.hist.forEach(function (e) { if (e.eff <= t) c = e; });
-    return c;
+  function Sec(title, actions, kids, style) {
+    if (typeof MoSec === 'function') return h.apply(null, [MoSec, { title: title, actions: actions, style: style }].concat(kids));
+    return h.apply(null, ['div', { className: 'search-card icr-sec', style: style }, h('h3', null, title)].concat(kids));
   }
-  function nextEntry(r) { var t = todayIso(), n = null; r.hist.forEach(function (e) { if (e.eff > t && !n) n = e; }); return n; }
-  function valText(d, v) {
-    if (v === null || v === undefined) return '';
-    if (d.kind === 'list') { var o = d.opts.filter(function (x) { return x[0] === v; })[0]; return o ? o[1] : String(v); }
-    if (d.kind === 'daymonth') return v.d + ' ' + MON[v.m - 1];
-    if (d.kind === 'money') return money(v) + (d.unit || '');
-    return v + (d.unit || '');
-  }
-  // สถานะ: set = ตั้งค่าแล้ว · pending = รอตัดสินใจ (แสดงค่าที่ทีมเสนอ) · blank = ยังไม่ได้ตั้งค่า
-  function statusOf(d, r) {
-    if (d.kind === 'set') return d.pend ? 'pending' : d.setText ? 'set' : 'blank';
-    var e = curEntry(r);
-    if (e) return e.v === null || e.v === undefined ? 'blank' : 'set';
-    return d.pend && !r.hist.length ? 'pending' : 'blank';
-  }
-  function curVal(d, rows) { var r = rows.filter(function (x) { return x.id === d.id; })[0]; var e = r && curEntry(r); return e ? e.v : null; }
-  function syncWin(rows) {
-    var m = {};
-    DEFS.forEach(function (d) { if (d.kind !== 'set') { var v = curVal(d, rows); if (v !== null && v !== undefined) m[d.code] = v; } });
-    window.PRC_SETTINGS = m;
-    window.PRC_DAY_BASIS = m.DAY_BASIS || 'FIXED_365';
-    var w = Object.assign({}, window.PRC_WITHDRAW_SETTINGS || {});
-    w.capPct = m.SHARE_WITHDRAW_CAP_PCT !== undefined ? m.SHARE_WITHDRAW_CAP_PCT : '';
-    w.maxPerYear = m.SHARE_WITHDRAW_MAX_PER_YEAR !== undefined ? m.SHARE_WITHDRAW_MAX_PER_YEAR : '';
-    window.PRC_WITHDRAW_SETTINGS = w;
-  }
-  function parseVal(d, raw) {
-    var s = String(raw === null || raw === undefined ? '' : raw).trim(), n = Number(s);
-    if (d.kind === 'list') return d.opts.some(function (o) { return o[0] === s; }) ? { v: s } : { err: 'กรุณาเลือกค่าของ “' + d.name + '”' };
-    if (d.kind === 'int') return /^\d+$/.test(s) && n >= 1 ? { v: n } : { err: d.name + ' ต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป' };
-    if (d.kind === 'pct') return /^\d+(\.\d{1,2})?$/.test(s) && n > 0 && n <= 100 ? { v: n } : { err: d.name + ' ต้องมากกว่า 0 และไม่เกิน 100 (ทศนิยมไม่เกิน 2 ตำแหน่ง)' };
-    if (d.kind === 'money') return /^\d+(\.\d{1,2})?$/.test(s) && n >= (d.minPos ? 0.01 : 0) ? { v: n } : { err: d.name + (d.minPos ? ' ต้องมากกว่า 0.00' : ' ต้องเป็นจำนวนเงินตั้งแต่ 0.00 ขึ้นไป') };
-    return { err: 'ค่าไม่ถูกต้อง' };
-  }
-  function prevDay(m, d) { var t = new Date(Date.UTC(2023, m - 1, d)); t.setUTCDate(t.getUTCDate() - 1); return { m: t.getUTCMonth() + 1, d: t.getUTCDate() }; }
-  function addEntry(r, e) {
-    var hist = r.hist.slice(), last = hist[hist.length - 1];
-    if (last && last.eff === e.eff) hist[hist.length - 1] = Object.assign({}, e, { before: last.before !== undefined ? last.before : last.v, inplace: true });
-    else hist.push(e);
-    return { id: r.id, hist: hist };
-  }
-  function lastEff(r) { var l = r.hist[r.hist.length - 1]; return l && l.eff > SEED ? l.eff : ''; }
+  var GRID = (typeof PC_MO_GRID7 !== 'undefined') ? PC_MO_GRID7 : { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 14, alignItems: 'end' };
 
-  // ── ส่วนประกอบย่อย ──
-  var TH = { textAlign: 'left', fontWeight: 600, fontSize: 12, padding: '9px 12px', borderBottom: '1px solid ' + LINE, background: '#fafafa', color: 'rgba(0,0,0,.65)' };
-  var TD = { padding: '10px 12px', borderBottom: '1px solid ' + LINE, verticalAlign: 'top', fontSize: 13 };
-  var INP = { width: '100%', height: 32, padding: '0 10px', border: '1px solid #d9d9d9', borderRadius: 2, fontFamily: 'inherit', fontSize: 13, boxSizing: 'border-box' };
-  var MUT = { fontSize: 11.5, color: 'rgba(0,0,0,.55)', lineHeight: 1.5, marginTop: 3 };
-  function Fld(label, req, child) { return h('div', null, h('label', { style: { display: 'block', fontSize: 12, fontWeight: 600, color: 'rgba(0,0,0,.65)', marginBottom: 5 } }, label, req ? h('span', { style: { color: '#cf1322' } }, ' *') : null), child); }
-  var mdBackdropDown = false;   // จำว่ากดเมาส์ลงที่พื้นหลังหรือไม่ (ลากเลือกข้อความจากช่องกรอกไปปล่อยนอกกล่อง ต้องไม่ปิดกล่อง)
-  function Modal(title, sub, body, foot, onClose) {
-    return h('div', { style: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 900, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '48px 16px', overflowY: 'auto' }, onMouseDown: function (e) { mdBackdropDown = (e.target === e.currentTarget); }, onClick: function (e) { var ok = mdBackdropDown && e.target === e.currentTarget; mdBackdropDown = false; if (ok && onClose) onClose(e); } },
-      h('div', { role: 'dialog', 'aria-modal': 'true', onClick: function (e) { e.stopPropagation(); }, style: { width: 600, maxWidth: '100%', background: '#fff', borderRadius: 8, boxShadow: '0 6px 24px rgba(0,0,0,.18)', overflow: 'hidden' } },
-        h('div', { style: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: '16px 20px', borderBottom: '1px solid ' + LINE } },
-          h('div', { style: { flex: 1, minWidth: 0 } }, h('h2', { style: { margin: 0, fontSize: 15, fontWeight: 600 } }, title), sub ? h('div', { style: MUT }, sub) : null),
-          h('button', { type: 'button', 'aria-label': 'ปิด', className: 'btn sm', onClick: onClose }, 'ปิด')),
-        h('div', { style: { padding: 20, display: 'grid', gap: 14 } }, body),
-        foot ? h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '14px 20px', borderTop: '1px solid ' + LINE, background: '#fafafa' } }, foot) : null));
-  }
-  function Alert(kind, text) {
-    var c = kind === 'bad' ? ['#fff2f0', '#ffccc7', '#cf1322'] : kind === 'warn' ? ['#fffbe6', '#ffe58f', '#ad6800'] : ['#e6f4ff', '#91caff', 'rgba(0,0,0,.75)'];
-    return h('div', { role: kind === 'bad' ? 'alert' : 'note', style: { background: c[0], border: '1px solid ' + c[1], color: c[2], borderRadius: 4, padding: '8px 12px', fontSize: 12.5, lineHeight: 1.55 } }, text);
-  }
+  window.PrcDebtorClassifyPage = function PrcDebtorClassifyPage(props) {
+    var onToast = props && props.onToast, us = React.useState;
+    var _m = us('MONTH'), mode = _m[0], setMode = _m[1];
+    var _c = us(iso(new Date())), custom = _c[0], setCustom = _c[1];
+    var _r = us(null), res = _r[0], setRes = _r[1];
+    var _k = us(null), ask = _k[0], setAsk = _k[1];
+    var _t = us('skip'), tab = _t[0], setTab = _t[1];
+    var _hh = us(false), showHist = _hh[0], setShowHist = _hh[1];
+    var _hs = us(hist), runs = _hs[0], setRuns = _hs[1];
+    var date = asOf(mode, custom);
+    var today = iso(new Date());
+    var err = !date ? 'กรุณาเลือกวันที่ ณ' : date > today ? 'วันที่ ณ ต้องไม่เกินวันนี้' : '';
 
-  // ── ป๊อปอัปแก้ไข ──
-  function EditDlg(p) {
-    var d = p.def, fiscal = d.kind === 'daymonth', rowOf = function (id) { return p.rows.filter(function (x) { return x.id === id; })[0]; };
-    var r = rowOf(d.id), cv = curVal(d, p.rows);
-    var st = fiscal ? curVal(BYID['18.3'], p.rows) : null, en = fiscal ? curVal(BYID['18.4'], p.rows) : null;
-    var _v = React.useState(!fiscal && d.kind !== 'list' ? (cv === null || cv === undefined ? '' : String(cv)) : (cv === null || cv === undefined ? '' : cv)), v = _v[0], setV = _v[1];
-    var _f = React.useState({ sm: st ? st.m : 1, sd: st ? st.d : 1, em: en ? en.m : 12, ed: en ? en.d : 31 }), f = _f[0], setF = _f[1];
-    var _e = React.useState(todayIso()), eff = _e[0], setEff = _e[1];
-    var _n = React.useState(''), note = _n[0], setNote = _n[1];
-    var _r = React.useState(''), err = _r[0], setErr = _r[1];
-    var floor = fiscal ? [lastEff(rowOf('18.3')), lastEff(rowOf('18.4'))].sort().pop() : lastEff(r);
-    function setFs(k, x) { var n = Object.assign({}, f); n[k] = Number(x); setF(n); setErr(''); }
-    function save() {
-      if (!eff) return setErr('กรุณาเลือกวันที่มีผล');
-      if (floor && eff < floor) return setErr('วันที่มีผลต้องไม่ก่อนวันที่มีผลของค่าล่าสุด (' + be(floor) + ')');
-      var meta = { eff: eff, note: note.trim(), by: (window.LOGIN_USER && window.LOGIN_USER.name) || 'ผู้ดูแลระบบ', at: todayIso() };
-      if (fiscal) {
-        if (!(f.sd >= 1 && f.sd <= DIM[f.sm - 1] && f.ed >= 1 && f.ed <= DIM[f.em - 1])) return setErr('วัน/เดือนที่ระบุไม่มีในปฏิทิน (เช่น 31 เมษายน · 31 มิถุนายน · 30 กุมภาพันธ์)');
-        var pd = prevDay(f.sm, f.sd), okEnd = (f.em === pd.m && f.ed === pd.d) || (f.sm === 3 && f.sd === 1 && f.em === 2 && f.ed === 29);
-        if (!okEnd) return setErr('วันสิ้นปีบัญชีต้องเป็นวันก่อนวันเริ่มปีบัญชีถัดไป (เริ่ม ' + f.sd + ' ' + MON[f.sm - 1] + ' → สิ้นสุดต้องเป็น ' + pd.d + ' ' + MON[pd.m - 1] + ')');
-        if (Number(eff.slice(5, 7)) !== f.sm || Number(eff.slice(8, 10)) !== f.sd) return setErr('วันที่มีผลต้องตรงกับวันเริ่มปีบัญชีตามที่ตั้งใหม่ (' + f.sd + ' ' + MON[f.sm - 1] + ')');
-        return p.onSave([{ id: '18.3', v: { m: f.sm, d: f.sd } }, { id: '18.4', v: { m: f.em, d: f.ed } }], meta, 'ปีบัญชี');
-      }
-      var q = parseVal(d, v);
-      if (q.err) return setErr(q.err);
-      p.onSave([{ id: d.id, v: q.v }], meta, d.name);
+    function doRun() {
+      var rows = TIERS.map(function (t, i) { return { no: t[0], name: t[1], min: t[2], rate: t[3], n: SAMPLE[i][0], bal: SAMPLE[i][1], res: SAMPLE[i][1] * t[3] / 100 }; });
+      var n = rows.reduce(function (a, r) { return a + r.n; }, 0);
+      var r = { date: date, mode: mode, at: nowTxt(), rows: rows, n: n, skip: SKIP, mis: MISMATCH };
+      setRes(r); setAsk(null); setTab('skip');
+      var mlab = MODES.filter(function (x) { return x[0] === mode; })[0][1];
+      setRuns(runs.concat([{ at: new Date().toISOString().slice(0, 16).replace('T', ' '), by: (window.LOGIN_USER && window.LOGIN_USER.name) || 'ผู้ใช้งานระบบ', kind: 'create', action: 'ประมวลจัดชั้น', eff: date,
+        summary: mlab + ' · ณ ' + be(date) + ' · ' + int(n + SKIP.length) + ' สัญญา · ข้าม ' + SKIP.length + ' · ค่าไม่ตรง ' + MISMATCH.length,
+        changes: [{ field: 'วันที่ ณ', before: '—', after: be(date) }, { field: 'จำนวนสัญญาที่จัดชั้น', before: '—', after: int(n) }] }]));
+      onToast && onToast('ประมวลจัดชั้นลูกหนี้ ณ วันที่ ' + be(date) + ' เรียบร้อยแล้ว');
     }
-    var ctl;
-    if (fiscal) {
-      var mSel = function (k, val) { return h('select', { className: 'cfg-input', style: INP, value: val, onChange: function (e) { setFs(k, e.target.value); } }, MON.map(function (m, i) { return h('option', { key: i, value: i + 1 }, m); })); };
-      var dSel = function (k, val, mo) { return h('select', { className: 'cfg-input', style: INP, value: val, onChange: function (e) { setFs(k, e.target.value); } }, Array.from({ length: 31 }, function (_, i) { return h('option', { key: i, value: i + 1 }, i + 1); })); };
-      ctl = h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 90px 1fr 90px', gap: 10 } }, Fld('เดือนที่เริ่มปีบัญชี', true, mSel('sm', f.sm)), Fld('วันที่', true, dSel('sd', f.sd)), Fld('เดือนที่สิ้นปีบัญชี', true, mSel('em', f.em)), Fld('วันที่', true, dSel('ed', f.ed)));
-    } else if (d.kind === 'list') {
-      ctl = Fld('ค่า', true, h('select', { className: 'cfg-input', style: INP, value: v, onChange: function (e) { setV(e.target.value); setErr(''); } }, h('option', { value: '' }, '— เลือกค่า —'), d.opts.map(function (o) { return h('option', { key: o[0], value: o[0] }, o[1]); })));
+    function run() {
+      if (err) { onToast && onToast(err); return; }
+      setAsk(runs.some(function (x) { return x.eff === date; }) ? 'again' : 'confirm');
+    }
+
+    var head = typeof MoHead === 'function'
+      ? h(MoHead, { icon: 'report', title: 'จัดชั้นลูกหนี้', subtitle: 'ประมวลผลและจัดเก็บ · ประมวลผล — จัดสัญญาเงินกู้ลงชั้นตามเกณฑ์จัดชั้นลูกหนี้ที่มีผล ณ วันที่เลือก',
+          actions: h(React.Fragment, null,
+            h('button', { className: 'btn sm', onClick: function () { setShowHist(true); } }, ico('history'), ' ประวัติ'),
+            h('button', { className: 'btn primary sm', onClick: run, disabled: !!err }, ico('check'), ' ประมวล')) })
+      : h('h1', null, 'จัดชั้นลูกหนี้');
+
+    var form = Sec('ข้อมูลการจัดชั้น', null, [
+      h('div', { key: 'g', style: GRID },
+        Fld('รอบการจัดชั้น', 2, h('select', { className: 'cfg-input', value: mode, onChange: function (e) { setMode(e.target.value); } }, MODES.map(function (m) { return h('option', { key: m[0], value: m[0] }, m[1]); })), true),
+        Fld('วันที่ ณ', 2, mode === 'CUSTOM'
+          ? h('input', { className: 'cfg-input', type: 'date', value: custom, max: today, onChange: function (e) { setCustom(e.target.value); } })
+          : h('input', { className: 'cfg-input', value: be(date), disabled: true, title: mode === 'MONTH' ? 'วันสิ้นเดือนก่อนหน้า' : 'วันสิ้นปีก่อนหน้า' }), true),
+        Fld('เกณฑ์ที่ใช้', 3, h('input', { className: 'cfg-input', value: 'ชุดวันที่มีผล 01/01/2569 · นับค้างเป็นเดือน · 5 ชั้น', disabled: true }))),
+      err ? h('div', { key: 'e', className: 'sr-error', style: { marginTop: 10 } }, ico('info'), ' ', err) : null
+    ]);
+
+    var out = null;
+    if (!res) {
+      out = Sec('ผลการจัดชั้น', null, [h('div', { key: 'x', style: { padding: '28px 0', textAlign: 'center', color: 'rgba(0,0,0,.45)', fontSize: 13 } }, 'ยังไม่ได้ประมวล — เลือกรอบและวันที่ ณ แล้วกด “ประมวล”')], { marginTop: 12 });
     } else {
-      ctl = Fld('ค่า' + (d.unit ? ' (' + d.unit.trim() + ')' : ''), true, h('input', { className: 'cfg-input', style: INP, inputMode: 'decimal', value: v, autoFocus: true, onChange: function (e) { setV(e.target.value); setErr(''); } }));
+      var sumBal = res.rows.reduce(function (a, r) { return a + r.bal; }, 0), sumRes = res.rows.reduce(function (a, r) { return a + r.res; }, 0);
+      var stats = window.PrcDsStats ? h(window.PrcDsStats, { style: { marginTop: 12 }, items: [
+        { label: 'สัญญาทั้งหมด', unit: 'สัญญา', value: int(res.n + res.skip.length) },
+        { label: 'จัดชั้นแล้ว', unit: 'สัญญา', value: int(res.n), tone: 'ok' },
+        { label: 'รายการที่ข้าม', unit: 'สัญญา', value: int(res.skip.length), tone: res.skip.length ? 'warn' : '' },
+        { label: 'ค่าไม่ตรง', unit: 'สัญญา', value: int(res.mis.length), tone: res.mis.length ? 'bad' : '' }] }) : null;
+      var summary = Sec('สรุปตามชั้น · ณ วันที่ ' + be(res.date), h('span', { style: { fontSize: 12, color: 'rgba(0,0,0,.45)' } }, 'ประมวลเมื่อ ' + res.at), [
+        h('div', { key: 't', style: { overflowX: 'auto' } }, h('table', { className: 'tbl', style: { width: '100%', minWidth: 760 } },
+          h('thead', null, h('tr', null, h('th', { style: NUM }, 'ชั้น'), h('th', { style: TH }, 'ชื่อชั้น'), h('th', { style: NUM }, 'ค้างตั้งแต่ (เดือน)'), h('th', { style: NUM }, 'จำนวนสัญญา'), h('th', { style: NUM }, 'ยอดหนี้คงเหลือ (บาท)'), h('th', { style: NUM }, 'อัตราสำรอง (%)'), h('th', { style: NUM }, 'ค่าเผื่อหนี้สงสัยจะสูญ (บาท)'))),
+          h('tbody', null, res.rows.map(function (r) { return h('tr', { key: r.no }, h('td', { style: NUM }, r.no), h('td', null, r.name), h('td', { style: NUM }, r.min), h('td', { style: NUM }, int(r.n)), h('td', { style: NUM }, money(r.bal)), h('td', { style: NUM }, money(r.rate)), h('td', { style: NUM }, money(r.res))); })),
+          h('tfoot', null, h('tr', { style: { background: '#fafafa', fontWeight: 600 } }, h('td', { colSpan: 3 }, 'รวม'), h('td', { style: NUM }, int(res.n)), h('td', { style: NUM }, money(sumBal)), h('td', null), h('td', { style: NUM }, money(sumRes)))))) ], { marginTop: 12 });
+      var tabs = window.PrcDsTabs ? h(window.PrcDsTabs, { tabs: [['skip', 'รายการที่ข้าม', res.skip.length], ['mis', 'ค่าไม่ตรง', res.mis.length]], value: tab, onChange: setTab }) : null;
+      var list = tab === 'skip'
+        ? h('table', { className: 'tbl', style: { width: '100%', minWidth: 760 } },
+            h('thead', null, h('tr', null, h('th', { style: TH }, 'เลขที่สัญญา'), h('th', { style: TH }, 'เลขสมาชิก'), h('th', { style: TH }, 'ชื่อ-นามสกุล'), h('th', { style: TH }, 'เหตุผลที่ข้าม'))),
+            h('tbody', null, res.skip.map(function (r) { return h('tr', { key: r[0] }, h('td', null, r[0]), h('td', null, r[1]), h('td', null, r[2]), h('td', null, r[3])); })))
+        : h('table', { className: 'tbl', style: { width: '100%', minWidth: 860 } },
+            h('thead', null, h('tr', null, h('th', { style: TH }, 'เลขที่สัญญา'), h('th', { style: TH }, 'เลขสมาชิก'), h('th', { style: TH }, 'ชื่อ-นามสกุล'), h('th', { style: NUM }, 'ชั้นที่คำนวณ'), h('th', { style: NUM }, 'ชั้นในระบบสินเชื่อ'), h('th', { style: NUM }, 'ค้างชำระ'), h('th', { style: TH }, 'ธง / สาเหตุที่ไม่ตรง'))),
+            h('tbody', null, res.mis.map(function (r) { return h('tr', { key: r[0] }, h('td', null, r[0]), h('td', null, r[1]), h('td', null, r[2]), h('td', { style: NUM }, r[3]), h('td', { style: NUM }, r[4]), h('td', { style: NUM }, r[5]), h('td', null, h('span', { className: 'pill bad' }, 'ค่าไม่ตรง'), ' ', r[6])); })));
+      var detail = Sec('รายการที่ต้องตรวจ', null, [tabs, h('div', { key: 'l', style: { overflowX: 'auto', marginTop: 12 } }, list),
+        h('div', { key: 'n', className: 'muted', style: { fontSize: 12, marginTop: 8 } }, tab === 'skip' ? 'รายการที่ข้ามไม่ถูกจัดชั้นในรอบนี้ — แก้ข้อมูลแล้วประมวลซ้ำได้' : 'ระบบจัดชั้นตามค่าที่คำนวณ และติดธงให้ตรวจ — ไม่แก้ข้อมูลในระบบสินเชื่อให้เอง')], { marginTop: 12 });
+      out = h(React.Fragment, null, stats, summary, detail);
     }
-    var body = [
-      d.pend && !r.hist.length ? Alert('warn', 'ค่านี้ยังรอตัดสินใจ — ค่าที่ทีมเสนอคือ “' + valText(d, d.def) + '” (ยังไม่ใช่ค่าที่ใช้ · เลือกค่าเองแล้วบันทึกเพื่อตั้งค่าจริง)') : null,
-      d.help ? h('div', { style: MUT }, d.help) : null, ctl,
-      Fld('วันที่มีผล', true, h('input', { type: 'date', className: 'cfg-input', style: INP, value: eff, min: floor || undefined, onChange: function (e) { setEff(e.target.value); setErr(''); } })),
-      h('div', { style: MUT }, 'ระบบใช้ค่าที่มีผล ณ วันที่ของรายการแต่ละหน้า (เช่น วันที่ถอนหุ้น) — ไม่ใช่วันที่กดบันทึก · ถ้าวันที่มีผลเท่ากับค่าล่าสุด จะแก้ในที่พร้อมเก็บประวัติก่อน-หลัง'),
-      Fld('ที่มา / หมายเหตุ', false, h('input', { className: 'cfg-input', style: INP, value: note, maxLength: 255, onChange: function (e) { setNote(e.target.value); } })),
-      err ? Alert('bad', err) : null];
-    return Modal('แก้ไข: ' + (fiscal ? 'ปีบัญชี (วันเริ่ม + วันสิ้นสุด)' : d.name), null, body, [h('button', { key: 'c', type: 'button', className: 'btn', onClick: p.onClose }, 'ยกเลิก'), h('button', { key: 's', type: 'button', className: 'btn primary', onClick: save }, 'บันทึก')], p.onClose);
-  }
-  function ClearDlg(p) {
-    var d = p.def, r = p.rows.filter(function (x) { return x.id === d.id; })[0], floor = lastEff(r);
-    var _e = React.useState(todayIso()), eff = _e[0], setEff = _e[1], _r = React.useState(''), err = _r[0], setErr = _r[1];
-    function ok() { if (!eff) return setErr('กรุณาเลือกวันที่มีผล'); if (floor && eff < floor) return setErr('วันที่มีผลต้องไม่ก่อนวันที่มีผลของค่าล่าสุด (' + be(floor) + ')'); p.onSave([{ id: d.id, v: null }], { eff: eff, note: 'ล้างค่า', by: (window.LOGIN_USER && window.LOGIN_USER.name) || 'ผู้ดูแลระบบ', at: todayIso() }, d.name + ' (ล้างค่า)'); }
-    return Modal('ล้างค่า (ตั้งเป็นว่างตั้งแต่วันที่เลือก)', d.name, [
-      Fld('วันที่มีผล', true, h('input', { type: 'date', className: 'cfg-input', style: INP, value: eff, min: floor || undefined, onChange: function (e) { setEff(e.target.value); setErr(''); } })),
-      Alert('warn', 'หลังวันที่ ' + be(eff) + ': ' + d.blank + ' · ระบบจะไม่ถอยไปใช้ค่าเก่า (ประวัติเดิมยังอยู่ · ตั้งค่าใหม่ได้ทุกเมื่อ)'), err ? Alert('bad', err) : null],
-      [h('button', { key: 'c', type: 'button', className: 'btn', onClick: p.onClose }, 'ยกเลิก'), h('button', { key: 's', type: 'button', className: 'btn primary', onClick: ok }, 'ยืนยันล้างค่า')], p.onClose);
-  }
-  function HistDlg(p) {
-    var d = p.def, r = p.rows.filter(function (x) { return x.id === d.id; })[0], t = todayIso();
-    var rows = r.hist.slice().reverse().map(function (e, i) {
-      return h('tr', { key: i }, h('td', { style: TD }, be(e.eff), e.eff > t ? h('span', { className: 'pill warn', style: { marginLeft: 6 } }, 'ยังไม่ถึงวันมีผล') : null),
-        h('td', { style: TD }, e.v === null ? h('i', null, 'ว่าง (ล้างค่า)') : valText(d, e.v), e.inplace ? h('div', { style: MUT }, 'แก้ในที่: จาก ' + (e.before === null || e.before === undefined ? 'ว่าง' : valText(d, e.before)) + ' เป็น ' + (e.v === null ? 'ว่าง' : valText(d, e.v))) : null),
-        h('td', { style: TD }, e.by ? e.by + ' · ' + be(e.at) : 'ค่าตั้งต้นของต้นแบบ', e.note ? h('div', { style: MUT }, e.note) : null));
-    });
-    return Modal('ประวัติค่าตั้ง', d.name, r.hist.length ? h('table', { style: { width: '100%', borderCollapse: 'collapse' } }, h('thead', null, h('tr', null, ['มีผลตั้งแต่', 'ค่า', 'ผู้แก้ / หมายเหตุ'].map(function (x) { return h('th', { key: x, style: TH }, x); }))), h('tbody', null, rows)) : h('div', { style: MUT }, d.kind === 'set' || d.pend ? 'ยังไม่มีประวัติการตั้งค่า (ค่าที่ทีมเสนอยังไม่ได้ตั้งเป็นค่าจริง)' : 'ยังไม่มีค่า'), [h('button', { key: 'c', type: 'button', className: 'btn', onClick: p.onClose }, 'ปิด')], p.onClose);
-  }
-  function ReadyDlg(p) {
-    var rows = p.rows, has = function (id) { var v = curVal(BYID[id], rows); return v !== null && v !== undefined; };
-    var pend = DEFS.filter(function (d) { return statusOf(d, rows.filter(function (x) { return x.id === d.id; })[0]) === 'pending'; }).length;
-    var items = [
-      ['จำนวนครั้งที่ถอนหุ้นได้ต่อปี', has('38'), 'บล็อกการถอนหุ้นกึ่งหนึ่งทุกราย'],
-      ['เพดานถอนหุ้น (เปอร์เซ็นต์)', has('37'), 'บล็อกการถอนหุ้นกึ่งหนึ่ง', has('37') && curVal(BYID['37'], rows) === 50 ? 'ค่า 50 ยังไม่ยืนยันจากสหกรณ์' : ''],
-      ['รูปแบบประมวลผลเรียกเก็บ', has('39'), 'สั่งประมวลผลเรียกเก็บไม่ได้'],
-      ['สมัครใหม่หลังลาออก (ตั้งครบทั้ง 2 ค่า)', has('40') && has('41'), 'ไม่ตรวจเงื่อนไข (เตือน)'],
-      ['ค่าบัตรสมาชิกใหม่ (0.00 นับว่าพร้อม)', has('42'), 'ไม่สร้างรายการค่าบัตร (เตือน)'],
-      ['ค่าตั้งที่ยังรอตัดสินใจ', pend === 0, 'ยังรออยู่ ' + pend + ' รายการ — ทำงานตามวิธีชั่วคราวของแต่ละรายการ'],
-      ['ผู้อนุมัติการหักเงินฝากชำระหนี้', true, 'รายการหักเงินฝากค้างรออนุมัติ']];
-    return Modal('ตรวจความพร้อมก่อนเปิดใช้', 'รายงานเตือนอย่างเดียว ไม่ใช่ตัวล็อกการเปิดระบบ — คำนวณสดจากค่าที่ตั้งอยู่ตอนนี้', [
-      h('table', { style: { width: '100%', borderCollapse: 'collapse' } }, h('thead', null, h('tr', null, ['รายการ', 'สถานะ', 'ถ้าไม่พร้อม'].map(function (x) { return h('th', { key: x, style: TH }, x); }))),
-        h('tbody', null, items.map(function (it, i) { return h('tr', { key: i }, h('td', { style: TD }, it[0], it[3] ? h('div', { style: MUT }, it[3]) : null), h('td', { style: TD }, h('span', { className: it[1] ? 'pill ok' : 'pill warn' }, it[1] ? 'พร้อม' : 'ยังไม่พร้อม')), h('td', { style: TD }, it[1] ? '—' : it[2])); }))),
-      h('div', { style: MUT }, 'ยังไม่ได้ทำในต้นแบบนี้ (ต้องอ่านข้อมูลจากหน้าอื่น): เกณฑ์เกษียณต่อสังกัด · รหัสรายการเรียกเก็บครบหรือไม่ · รายการความพร้อมเดิมของรายงาน')],
-      [h('button', { key: 'c', type: 'button', className: 'btn', onClick: p.onClose }, 'ปิด')], p.onClose);
-  }
 
-  // ── ตัวอย่างฐานวัน (ตัวอย่างสมมติของ REQ: 2,500 × 5.25% × 19 วัน ปีอธิกสุรทิน) ──
-  function DayExample(p) {
-    var base = 2500 * 0.0525 * 19, a = Math.round(base / 365 * 100) / 100, b = Math.round(base / 366 * 100) / 100, actual = p.basis === 'ACTUAL';
-    return h('div', { style: { border: '1px solid ' + LINE, borderRadius: 8, padding: '10px 14px', background: '#fff', fontSize: 12.5, lineHeight: 1.6 } },
-      h('b', null, 'ผลของฐานวันต่อปี (ตัวอย่างสมมติ): '), 'ชำระเอง 2,500 บาท · ดอกเบี้ย 5.25% · 19 วัน คร่อม 29 ก.พ. ปีที่มี 366 วัน',
-      h('div', null, 'ตั้งเป็น ', h('b', null, actual ? 'ตามปฏิทินจริง' : '365 วันทุกปี'), ' → ดอกเบี้ย ', h('b', { style: { color: G } }, money(actual ? b : a), ' บาท'), ' · (แบบ 365 วัน = ', money(a), ' · แบบตามปฏิทินจริง = ', money(b), ' · ต่างกัน ', money(a - b), ' บาท)'));
-  }
-
-  // ── หน้าหลัก ──
-  var store = null;
-  window.PrcSettingRegistryPage = function PrcSettingRegistryPage(props) {
-    var onToast = props && props.onToast;
-    var _s = React.useState(function () { if (!store) { store = seedRows(); if (window.PRC_DAY_BASIS === undefined) window.PRC_DAY_BASIS = 'FIXED_365'; if (!window.PRC_SETTINGS) window.PRC_SETTINGS = {}; } return store; }), rows = _s[0], setRows = _s[1];
-    var _q = React.useState(''), q = _q[0], setQ = _q[1];
-    var _g = React.useState('all'), g = _g[0], setG = _g[1];
-    var _t = React.useState('all'), st = _t[0], setSt = _t[1];
-    var _d = React.useState(null), dlg = _d[0], setDlg = _d[1];
-    var rowOf = function (id) { return rows.filter(function (x) { return x.id === id; })[0]; };
-    function commit(list, meta, label) {
-      var next = rows.map(function (r) { var u = list.filter(function (x) { return x.id === r.id; })[0]; return u ? addEntry(r, Object.assign({ v: u.v }, meta)) : r; });
-      store = next; setRows(next); syncWin(next); setDlg(null);
-      onToast && onToast('บันทึกค่าตั้ง “' + label + '” เรียบร้อยแล้ว (ต้นแบบ: ไม่ถูกบันทึกถาวร)');
-    }
-    var counts = { set: 0, pending: 0, blank: 0 };
-    DEFS.forEach(function (d) { counts[statusOf(d, rowOf(d.id))]++; });
-    var needle = q.trim().toLowerCase();
-    var shown = DEFS.filter(function (d) {
-      if (g !== 'all' && String(d.grp) !== g) return false;
-      if (st !== 'all' && statusOf(d, rowOf(d.id)) !== st) return false;
-      return !needle || (d.name + ' ' + d.id + ' ' + GRP[d.grp]).toLowerCase().indexOf(needle) >= 0;
-    });
-    var basis = curVal(BYID['3'], rows) || 'FIXED_365';
-    var pill = function (s, d) { return s === 'set' ? h('span', { className: 'pill ok' }, 'ตั้งค่าแล้ว') : s === 'pending' ? h('span', { className: 'pill warn' }, 'รอตัดสินใจ') : h('span', { className: d.type === 'ข' ? 'pill neutral' : 'pill bad' }, d.type === 'ข' ? 'ยังไม่ได้ตั้ง (ไม่บังคับ)' : 'ยังไม่ได้ตั้งค่า'); };
-    var body = [];
-    GRP.forEach(function (gn, gi) {
-      var list = shown.filter(function (d) { return d.grp === gi; });
-      if (!list.length) return;
-      body.push(h('tr', { key: 'g' + gi }, h('td', { colSpan: 6, style: { padding: '8px 12px', background: SOFT, color: G, fontWeight: 600, fontSize: 12.5, borderBottom: '1px solid ' + LINE } }, gn + ' (' + list.length + ')')));
-      list.forEach(function (d) {
-        var r = rowOf(d.id), s = statusOf(d, r), e = d.kind === 'set' ? null : curEntry(r), nx = d.kind === 'set' ? null : nextEntry(r), edit = d.kind !== 'set';
-        var shownV = d.kind === 'set' ? (d.setText || 'ยังไม่มีรายการ') : s === 'set' ? valText(d, e.v) : '';
-        body.push(h('tr', { key: d.id },
-          h('td', { style: Object.assign({}, TD, { color: 'rgba(0,0,0,.55)', whiteSpace: 'nowrap' }) }, d.id),
-          h('td', { style: TD }, h('span', { style: { fontWeight: 600 } }, d.name), d.help ? h('div', { style: MUT }, d.help) : null),
-          h('td', { style: TD }, s === 'pending' ? h('div', null, h('span', { style: { color: 'rgba(0,0,0,.55)' } }, 'ค่าที่ทีมเสนอ (อ่านอย่างเดียว ยังไม่ใช่ค่าที่ใช้): '), d.kind === 'set' ? d.setText : valText(d, d.def)) : s === 'set' ? h('b', null, shownV) : h('span', { style: { color: '#cf1322' } }, d.blank),
-            h('div', { style: { marginTop: 4 } }, pill(s, d)), s === 'set' && d.src ? h('div', { style: MUT }, d.src) : null,
-            e && e.note ? h('div', { style: MUT }, e.note) : null,
-            nx ? h('div', { style: MUT }, 'จะมีผล ' + be(nx.eff) + ': ' + (nx.v === null ? 'ว่าง' : valText(d, nx.v))) : null),
-          h('td', { style: Object.assign({}, TD, { fontSize: 12, color: 'rgba(0,0,0,.65)' }) }, s === 'set' && d.type === 'ก' ? 'ต้องมีค่าเสมอ' : d.blank),
-          h('td', { style: Object.assign({}, TD, { whiteSpace: 'nowrap' }) }, e ? be(e.eff) : '—'),
-          h('td', { style: Object.assign({}, TD, { whiteSpace: 'nowrap' }) },
-            edit ? h('button', { type: 'button', className: 'btn sm', onClick: function () { setDlg({ k: 'edit', d: d }); }, 'aria-label': 'แก้ไข ' + d.name }, 'แก้ไข') : h('span', { style: { fontSize: 11.5, color: 'rgba(0,0,0,.45)' } }, 'แก้เป็นชุด (ยังไม่มีในต้นแบบ)'),
-            d.clear && s === 'set' ? h('button', { type: 'button', className: 'btn sm', style: { marginLeft: 6 }, onClick: function () { setDlg({ k: 'clear', d: d }); } }, 'ล้างค่า') : null,
-            h('button', { type: 'button', className: 'btn sm', style: { marginLeft: 6 }, onClick: function () { setDlg({ k: 'hist', d: d }); } }, 'ประวัติ'))));
-      });
-    });
-    var actions = h('button', { type: 'button', className: 'btn primary sm', onClick: function () { setDlg({ k: 'ready' }); } }, 'ตรวจความพร้อมก่อนเปิดใช้');
-    var head = typeof ClHead === 'function' ? h(ClHead, { icon: 'receipt', title: 'ทะเบียนค่าตั้ง', subtitle: 'ค่าตั้งของระบบประมวลผลและจัดเก็บ — ปรับได้โดยไม่แก้โปรแกรม โดยระบุวันที่มีผล', actions: actions })
-      : h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 } }, h('div', null, h('h1', { style: { margin: 0, fontSize: 18 } }, 'ทะเบียนค่าตั้ง'), h('div', { style: MUT }, 'ค่าตั้งของระบบประมวลผลและจัดเก็บ — ปรับได้โดยไม่แก้โปรแกรม โดยระบุวันที่มีผล')), actions);
-    var chip = function (key, label, n) { return h('button', { key: key, type: 'button', className: st === key ? 'btn primary sm' : 'btn sm', onClick: function () { setSt(key); }, 'aria-pressed': st === key }, label + ' ' + n); };
-    return h('div', { 'data-screen-label': 'ทะเบียนค่าตั้ง' }, head,
-      h('div', { style: { display: 'grid', gap: 10, margin: '12px 0' } },
-        Alert('info', 'ต้นแบบ: ค่าที่แก้ไม่ถูกบันทึกถาวร — รีเฟรชแล้วกลับเป็นค่าเริ่มต้น · ค่าเริ่มต้นทั้งหมดมีป้ายที่มา (ผู้ใช้ตอบ/ผู้ใช้ชี้ขาด/ทีมเสนอ) ซึ่งยังไม่ใช่การยืนยันจากสหกรณ์ · จำนวน ' + DEFS.length + ' รายการเป็นจำนวนที่ทีมกำหนดตามคำสั่งผู้ใช้ (ยังไม่ใช่ยืนยันจากสหกรณ์)'),
-        h(DayExample, { basis: basis })),
-      h('div', { style: { background: '#fff', border: '1px solid rgba(0,0,0,.1)', borderRadius: 12, overflow: 'hidden' } },
-        h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 10, padding: '14px 16px', borderBottom: '1px solid ' + LINE } },
-          h('div', { style: { flex: '0 1 300px', minWidth: 220 } }, Fld('ค้นหา', false, h('input', { className: 'cfg-input', style: INP, placeholder: 'ชื่อค่าตั้งหรือเลขที่', value: q, onChange: function (e) { setQ(e.target.value); } }))),
-          h('div', { style: { minWidth: 200 } }, Fld('กลุ่ม', false, h('select', { className: 'cfg-input', style: INP, value: g, onChange: function (e) { setG(e.target.value); } }, h('option', { value: 'all' }, 'ทุกกลุ่ม'), GRP.map(function (n, i) { return h('option', { key: i, value: String(i) }, n); })))),
-          h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } }, chip('all', 'ทั้งหมด', DEFS.length), chip('set', 'ตั้งค่าแล้ว', counts.set), chip('pending', 'รอตัดสินใจ', counts.pending), chip('blank', 'ยังไม่ได้ตั้ง', counts.blank)),
-          h('button', { type: 'button', className: 'btn sm', onClick: function () { setQ(''); setG('all'); setSt('all'); } }, 'รีเซ็ต')),
-        h('div', { style: { overflowX: 'auto' } }, h('table', { style: { width: '100%', minWidth: 980, borderCollapse: 'collapse' } },
-          h('thead', null, h('tr', null, [['เลขที่', 60], ['ชื่อค่าตั้ง', 280], ['ค่าปัจจุบัน', 320], ['ถ้าไม่ตั้งค่า', 220], ['มีผลตั้งแต่', 100], ['', 200]].map(function (c, i) { return h('th', { key: i, style: Object.assign({}, TH, { width: c[1] }) }, c[0] || h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden' } }, 'จัดการ')); }))),
-          h('tbody', null, body.length ? body : h('tr', null, h('td', { colSpan: 6, style: Object.assign({}, TD, { textAlign: 'center', color: 'rgba(0,0,0,.55)', padding: 28 }) }, 'ไม่พบข้อมูล'))))),
-        h('div', { style: { padding: '10px 16px', fontSize: 12, color: 'rgba(0,0,0,.55)', borderTop: '1px solid ' + LINE } }, 'แสดง ' + shown.length + ' จาก ' + DEFS.length + ' รายการ')),
-      dlg && dlg.k === 'edit' ? h(EditDlg, { def: dlg.d, rows: rows, onClose: function () { setDlg(null); }, onSave: commit }) : null,
-      dlg && dlg.k === 'clear' ? h(ClearDlg, { def: dlg.d, rows: rows, onClose: function () { setDlg(null); }, onSave: commit }) : null,
-      dlg && dlg.k === 'hist' ? h(HistDlg, { def: dlg.d, rows: rows, onClose: function () { setDlg(null); } }) : null,
-      dlg && dlg.k === 'ready' ? h(ReadyDlg, { rows: rows, onClose: function () { setDlg(null); } }) : null);
+    var Modal = window.PrcDsModal;
+    var dlg = ask && Modal ? h(Modal, { title: ask === 'again' ? 'ประมวลซ้ำวันที่ ณ เดิม' : 'ยืนยันการประมวลจัดชั้นลูกหนี้', tone: ask === 'again' ? 'warn' : 'brand', icon: ask === 'again' ? 'info' : 'check',
+      onCancel: function () { setAsk(null); }, onConfirm: doRun, confirmLabel: ask === 'again' ? 'ประมวลซ้ำ' : 'ประมวล' },
+      ask === 'again' ? 'มีผลจัดชั้น ณ วันที่ ' + be(date) + ' อยู่แล้ว — ประมวลซ้ำจะแทนที่ผลเดิม (ผลเดิมยังดูได้ในประวัติ)' : 'จัดชั้นสัญญาเงินกู้ทั้งหมด ณ วันที่ ' + be(date) + ' ตามเกณฑ์ชุดที่มีผล') : null;
+    var hm = showHist && window.PcHistoryModal ? ReactDOM.createPortal(h(window.PcHistoryModal, { title: 'จัดชั้นลูกหนี้', sub: 'ประวัติการประมวลจัดชั้น', rows: runs, onClose: function () { setShowHist(false); } }), document.body) : null;
+    return h('div', { 'data-screen-label': 'จัดชั้นลูกหนี้', className: 'prc-ds15' }, head, form, out, dlg, hm);
   };
 })();

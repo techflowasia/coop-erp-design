@@ -7,26 +7,25 @@
 // ════════════════════════════════════════════════════════════════════
 
 const dvPct = v => (Number(v) || 0).toFixed(2) + '%';
+// ปีบัญชีตามที่ผู้ดูแลระบบตั้ง (ต้นแบบ: ม.ค.–ธ.ค. ของปีปันผล)
+const dvFiscal = beYear => {
+  const y = (Number(beYear) || clBE()) - 543;
+  return {
+    from: y + '-01-01',
+    to: y + '-12-31'
+  };
+};
+const DV_DISPLAY_HINT = 'ค่านี้ใช้แสดงเท่านั้น ไม่เปลี่ยนผลประมาณการ';
+const dvHint = t => React.createElement("div", {
+  className: "pmb-help",
+  style: {
+    marginTop: 4
+  }
+}, t);
 const dvYears = () => {
   const y = clBE();
   return [y, y - 1, y - 2, y - 3, y - 4].map(String);
 };
-
-// ─── ข้อมูลสาธิตของต้นแบบ: สมาชิกตัวอย่างสำหรับทดสอบประมวลปันผล ─────────────
-// ใช้เฉพาะหน้านี้ (ไม่แตะรายชื่อสมาชิกที่ระบบอื่นใช้ร่วม) · ชื่อ/รหัส/ตัวเลขเป็นค่าสมมติ ไม่ใช่ข้อมูลจริง
-// shares = ทุนเรือนหุ้นเฉลี่ย · interest = ดอกเบี้ยเงินกู้ที่ชำระในปี · noDiv/noReb = เหตุที่ปันผล/เฉลี่ยคืนไม่ผ่าน (ข้อความเดียวกับที่หน้าประมวลปันผลใช้อยู่แล้ว)
-const DV_DEMO_MEMBERS = [
-  { code: 'M-900001', name: 'สมาชิกตัวอย่าง ก', shares: 250000, interest: 18000 },
-  { code: 'M-900002', name: 'สมาชิกตัวอย่าง ข', shares: 120000, interest: 9500 },
-  { code: 'M-900003', name: 'สมาชิกตัวอย่าง ค', shares: 85000, interest: 0, noReb: 'ไม่พบดอกเบี้ยที่ชำระในปีบัญชี' },
-  { code: 'M-900004', name: 'สมาชิกตัวอย่าง ง', shares: 0, interest: 6200, noDiv: 'ไม่พบยอดหุ้นสะสมของสมาชิก' },
-  { code: 'M-900005', name: 'สมาชิกตัวอย่าง จ', shares: 300000, interest: 22000, noDiv: 'สมาชิกลาออกก่อนวันปิดบัญชี', noReb: 'สมาชิกลาออกก่อนวันปิดบัญชี' },
-  { code: 'M-900006', name: 'สมาชิกตัวอย่าง ฉ', shares: 150000, interest: 14000, noReb: 'สัญญาอยู่ในสถานะดำเนินคดี' },
-  { code: 'M-900007', name: 'สมาชิกตัวอย่าง ช', shares: 0, interest: 0, noDiv: 'ไม่พบยอดหุ้นสะสมของสมาชิก', noReb: 'ไม่พบดอกเบี้ยที่ชำระในปีบัญชี' },
-  { code: 'M-900008', name: 'สมาชิกตัวอย่าง ซ', shares: 60000, interest: 4000 },
-  { code: 'M-900009', name: 'สมาชิกตัวอย่าง ฌ', shares: 500000, interest: 40000 },
-  { code: 'M-900010', name: 'สมาชิกตัวอย่าง ญ', shares: 45000, interest: 3000 }
-];
 
 // ─── แถบสถานะการประมวลผล: กำลังโหลด (หยุดได้) / Timeout ─────────────
 const DV_TIMEOUT_SEC = 15;
@@ -85,27 +84,6 @@ function useDvJob(onToast) {
   return { job, start, stop, busy: !!job && job.state === 'loading' };
 }
 
-// ─── ประมวลปันผล: รอบทดลอง → ยืนยันรอบ → ยกเลิกรอบ (ตัวช่วยเฉพาะหน้านี้) ───
-// ฐานกฎ (ไม่ใช่การยืนยันจากสหกรณ์):
-//   BR-PRC-116 ข้อ (1)(3)(4)(6) [ข้อเสนอ BA] · ข้อ (2) ขั้นที่นับเป็น "ถูกใช้ต่อ" [ข้อสมมติ BA]
-//   AC-REQ-246-31/32 [ข้อสมมติ ทีมตัดสินตามคำสั่งผู้ใช้ 2026-11-16] · TOR 2.2.6.2 [ยืนยันแล้ว — TOR]
-const dvNow = () => new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) + ' น.';
-// หน้าต่างยืนยัน: ใช้ ToggleConfirmModal ของระบบถ้ามี ไม่มีก็ใช้กล่องธรรมดา
-function DvRoundConfirm({ next, title, subtitle, detail, confirmLabel, cancelLabel, onConfirm, onCancel }) {
-  const h = React.createElement;
-  if (window.ToggleConfirmModal) {
-    return h(window.ToggleConfirmModal, { next, title, subtitle, detail, cancelLabel, confirmLabel, onCancel, onConfirm });
-  }
-  return h('div', { role: 'alertdialog', 'aria-label': title, style: { position: 'fixed', inset: 0, zIndex: 920, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
-    h('div', { style: { background: '#fff', borderRadius: 8, padding: '20px 24px', width: 460, maxWidth: '92vw', boxShadow: '0 6px 24px rgba(0,0,0,.18)' } },
-      h('div', { style: { fontSize: 16, fontWeight: 600 } }, title),
-      subtitle ? h('div', { className: 'muted', style: { fontSize: 12.5, marginTop: 4 } }, subtitle) : null,
-      h('div', { style: { whiteSpace: 'pre-line', fontSize: 13.5, lineHeight: 1.7, marginTop: 12 } }, detail),
-      h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 18 } },
-        h('button', { className: 'btn sm', onClick: onCancel }, cancelLabel || 'กลับไปแก้ไข'),
-        h('button', { className: 'btn primary sm', onClick: onConfirm }, confirmLabel || 'ยืนยัน'))));
-}
-
 // ════════════════════════════════════════════════════════════════════
 //  ① ประมาณปันผล — เลือกช่วงอัตราเพื่อประมาณการปันผล/เฉลี่ยคืน
 // ════════════════════════════════════════════════════════════════════
@@ -117,8 +95,9 @@ function DividendEstimatePage({
   } = React;
   const audit = clAudit();
   const [year, setYear] = useState(String(clBE() - 1));
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [from, setFrom] = useState(() => dvFiscal(clBE() - 1).from);
+  const [to, setTo] = useState(() => dvFiscal(clBE() - 1).to);
+  const [err, setErr] = useState('');
   const [divFrom, setDivFrom] = useState('4.00');
   const [divTo, setDivTo] = useState('5.00');
   const [divStep, setDivStep] = useState('0.25');
@@ -130,7 +109,7 @@ function DividendEstimatePage({
   const [result, setResult] = useState(null);
   const SHARE_BASE = 1842500000; // ทุนเรือนหุ้นเฉลี่ยทั้งสหกรณ์
   const INT_BASE = 268400000; // ดอกเบี้ยเงินกู้รับทั้งปี
-  const PROFIT = 172400000; // กำไรสุทธิประมาณการ
+  // รุ่นนี้ไม่เชื่อมงานบัญชี จึงไม่มีตัวเลขกำไรสุทธิประมาณการ และไม่เทียบยอดจัดสรรกับกำไร
 
   const compute = () => {
     const ds = [],
@@ -146,8 +125,7 @@ function DividendEstimatePage({
         reb: r,
         divAmt: div,
         rebAmt: reb,
-        total: div + reb,
-        left: PROFIT - div - reb
+        total: div + reb
       });
     }));
     setMatrix({
@@ -155,7 +133,7 @@ function DividendEstimatePage({
       rs,
       cells
     });
-    const failed = cells.filter(c => c.left < 0).length;
+    const failed = 0;
     const r = clRun({
       no: `DVE${year.slice(-2)}${String(Math.floor(Math.random() * 9000) + 1000)}`,
       steps: [{
@@ -165,9 +143,7 @@ function DividendEstimatePage({
       }, {
         label: `คำนวณประมาณการ ${ds.length} × ${rs.length} อัตรา`,
         total: cells.length,
-        failed,
-        refPrefix: 'EST-',
-        reason: 'ยอดจัดสรรเกินกำไรสุทธิประมาณการ'
+        failed
       }, {
         label: 'จัดเตรียมไฟล์ Excel สำหรับดาวน์โหลด',
         total: 1,
@@ -179,7 +155,7 @@ function DividendEstimatePage({
       action: 'process',
       module: 'ประมวลผลและจัดเก็บ — ประมาณปันผล',
       target: `ปีปันผล ${year}`,
-      summary: `${r.no} · ประมาณการ ${cells.length} กรณี · เกินกำไรสุทธิ ${failed} กรณี`
+      summary: `${r.no} · ประมาณการ ${cells.length} กรณี`
     });
     onToast && onToast(`ประมาณการปันผล–เฉลี่ยคืน ${cells.length} กรณี เรียบร้อยแล้ว`);
   };
@@ -191,13 +167,18 @@ function DividendEstimatePage({
   const dvJob = useDvJob(onToast);
   const job = dvJob.job, stopJob = dvJob.stop;
   // จำลอง: "ประมวลจากข้อมูลสิ้นปีบัญชี" ใช้เวลานานจนหมดเวลา (Timeout)
-  const run = () => { reset(); dvJob.start(compute, source === 'ประมวลจากข้อมูลสิ้นปีบัญชี', 8420); };
+  const run = () => {
+    reset();
+    if (from && to && to < from) { setErr('สิ้นสุดวันที่ต้องไม่ก่อนวันที่เริ่มคิดปันผล'); return; }
+    setErr('');
+    dvJob.start(compute, source === 'ประมวลจากข้อมูลสิ้นปีบัญชี', 8420);
+  };
   return /*#__PURE__*/React.createElement("div", {
-    "data-screen-label": "\u0E1B\u0E23\u0E30\u0E21\u0E32\u0E13\u0E1B\u0E31\u0E19\u0E1C\u0E25"
+    "data-screen-label": "ประมาณปันผล"
   }, /*#__PURE__*/React.createElement(ClHead, {
     icon: "shares",
-    title: "\u0E1B\u0E23\u0E30\u0E21\u0E32\u0E13\u0E1B\u0E31\u0E19\u0E1C\u0E25",
-    subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E31\u0E19\u0E1C\u0E25\u2013\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19 \u2014 \u0E1B\u0E23\u0E30\u0E21\u0E32\u0E13\u0E01\u0E32\u0E23\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E1B\u0E31\u0E19\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19\u0E15\u0E32\u0E21\u0E0A\u0E48\u0E27\u0E07\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E17\u0E35\u0E48\u0E01\u0E33\u0E2B\u0E19\u0E14",
+    title: "ประมาณปันผล",
+    subtitle: "ประมวลผลและจัดเก็บ \xB7 ปันผล\u2013เฉลี่ยคืน \u2014 ประมาณการอัตราปันผลและเฉลี่ยคืนตามช่วงอัตราที่กำหนด",
     actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
       className: "btn primary sm",
       onClick: run,
@@ -205,27 +186,26 @@ function DividendEstimatePage({
     }, /*#__PURE__*/React.createElement(Icon, {
       name: "check",
       size: 13
-    }), " \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25"), /*#__PURE__*/React.createElement("button", {
+    }), " ประมวล"), /*#__PURE__*/React.createElement("button", {
       className: "btn sm",
-      onClick: reset,
-      disabled: dvJob.busy
-    },/*#__PURE__*/React.createElement(Icon, {
+      onClick: reset
+    }, /*#__PURE__*/React.createElement(Icon, {
       name: "refresh",
       size: 13
-    }), " \u0E25\u0E49\u0E32\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25"), /*#__PURE__*/React.createElement("button", {
+    }), " ล้างข้อมูล"), /*#__PURE__*/React.createElement("button", {
       className: "btn sm",
       disabled: !matrix,
       onClick: () => onToast && onToast('กำลังเตรียมไฟล์ Excel ประมาณการปันผล…')
     }, /*#__PURE__*/React.createElement(Icon, {
       name: "download",
       size: 13
-    }), " \u0E14\u0E32\u0E27\u0E19\u0E4C\u0E42\u0E2B\u0E25\u0E14 Excel"))
+    }), " ดาวน์โหลด Excel"))
   }), /*#__PURE__*/React.createElement(ClSec, {
-    title: "\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E1B\u0E23\u0E30\u0E21\u0E32\u0E13\u0E1B\u0E31\u0E19\u0E1C\u0E25 \u2013 \u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19"
+    title: "เงื่อนไขการเลือกประมาณปันผล \u2013 เฉลี่ยคืน"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
   }, /*#__PURE__*/React.createElement(PcClFld, {
-    label: "\u0E1B\u0E35\u0E1B\u0E31\u0E19\u0E1C\u0E25",
+    label: "ปีปันผล",
     w: 150,
     required: true
   }, /*#__PURE__*/React.createElement("input", {
@@ -233,13 +213,16 @@ function DividendEstimatePage({
     value: year,
     onChange: e => {
       setYear(e.target.value);
+      const fy = dvFiscal(e.target.value);
+      setFrom(fy.from);
+      setTo(fy.to);
       reset();
     },
     style: {
       textAlign: 'right'
     }
   })), /*#__PURE__*/React.createElement(PcClFld, {
-    label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E40\u0E23\u0E34\u0E48\u0E21\u0E04\u0E34\u0E14\u0E1B\u0E31\u0E19\u0E1C\u0E25",
+    label: "วันที่เริ่มคิดปันผล",
     w: 180
   }, /*#__PURE__*/React.createElement("input", {
     className: "l2-input",
@@ -247,10 +230,11 @@ function DividendEstimatePage({
     value: from,
     onChange: e => {
       setFrom(e.target.value);
+      setErr('');
       reset();
     }
-  })), /*#__PURE__*/React.createElement(PcClFld, {
-    label: "\u0E2A\u0E34\u0E49\u0E19\u0E2A\u0E38\u0E14\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48",
+  }), dvHint(DV_DISPLAY_HINT)), /*#__PURE__*/React.createElement(PcClFld, {
+    label: "สิ้นสุดวันที่",
     w: 180
   }, /*#__PURE__*/React.createElement("input", {
     className: "l2-input",
@@ -258,10 +242,11 @@ function DividendEstimatePage({
     value: to,
     onChange: e => {
       setTo(e.target.value);
+      setErr('');
       reset();
     }
-  })), /*#__PURE__*/React.createElement(PcClFld, {
-    label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
+  }), dvHint(DV_DISPLAY_HINT)), /*#__PURE__*/React.createElement(PcClFld, {
+    label: "ประมวล",
     w: 230
   }, /*#__PURE__*/React.createElement("select", {
     className: "l2-select",
@@ -272,17 +257,26 @@ function DividendEstimatePage({
     }
   }, ['ประมวลจากข้อมูลปัจจุบัน', 'ประมวลจากข้อมูลสิ้นปีบัญชี', 'ประมวลจากข้อมูลที่ตั้งไว้'].map(o => /*#__PURE__*/React.createElement("option", {
     key: o
-  }, o))))), /*#__PURE__*/React.createElement("div", {
+  }, o))), dvHint(DV_DISPLAY_HINT))), err && React.createElement("div", {
+    className: "sr-error",
+    role: "alert",
+    style: {
+      marginTop: 12
+    }
+  }, React.createElement(Icon, {
+    name: "info",
+    size: 14
+  }), " ", err), /*#__PURE__*/React.createElement("div", {
     className: "section-head",
     style: {
       marginTop: 16
     }
   }, /*#__PURE__*/React.createElement("span", {
     className: "head-bar"
-  }), /*#__PURE__*/React.createElement("h3", null, "\u0E0A\u0E48\u0E27\u0E07\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E1B\u0E31\u0E19\u0E1C\u0E25 (\u0E2B\u0E38\u0E49\u0E19)")), /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("h3", null, "ช่วงอัตราปันผล (หุ้น)")), /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
   }, /*#__PURE__*/React.createElement(PcClFld, {
-    label: "\u0E40\u0E23\u0E34\u0E48\u0E21 rate \u0E1B\u0E31\u0E19\u0E1C\u0E25",
+    label: "เริ่ม rate ปันผล",
     w: 160
   }, /*#__PURE__*/React.createElement("input", {
     className: "l2-input",
@@ -295,7 +289,7 @@ function DividendEstimatePage({
       textAlign: 'right'
     }
   })), /*#__PURE__*/React.createElement(PcClFld, {
-    label: "\u0E2A\u0E34\u0E49\u0E19\u0E2A\u0E38\u0E14 rate \u0E1B\u0E31\u0E19\u0E1C\u0E25",
+    label: "สิ้นสุด rate ปันผล",
     w: 160
   }, /*#__PURE__*/React.createElement("input", {
     className: "l2-input",
@@ -308,7 +302,7 @@ function DividendEstimatePage({
       textAlign: 'right'
     }
   })), /*#__PURE__*/React.createElement(PcClFld, {
-    label: "Step \u0E1B\u0E31\u0E19\u0E1C\u0E25",
+    label: "Step ปันผล",
     w: 150
   }, /*#__PURE__*/React.createElement("input", {
     className: "l2-input",
@@ -327,10 +321,10 @@ function DividendEstimatePage({
     }
   }, /*#__PURE__*/React.createElement("span", {
     className: "head-bar"
-  }), /*#__PURE__*/React.createElement("h3", null, "\u0E0A\u0E48\u0E27\u0E07\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19")), /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("h3", null, "ช่วงอัตราเฉลี่ยคืน")), /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
   }, /*#__PURE__*/React.createElement(PcClFld, {
-    label: "\u0E40\u0E23\u0E34\u0E48\u0E21 rate \u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19",
+    label: "เริ่ม rate เฉลี่ยคืน",
     w: 160
   }, /*#__PURE__*/React.createElement("input", {
     className: "l2-input",
@@ -343,7 +337,7 @@ function DividendEstimatePage({
       textAlign: 'right'
     }
   })), /*#__PURE__*/React.createElement(PcClFld, {
-    label: "\u0E2A\u0E34\u0E49\u0E19\u0E2A\u0E38\u0E14 rate \u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19",
+    label: "สิ้นสุด rate เฉลี่ยคืน",
     w: 170
   }, /*#__PURE__*/React.createElement("input", {
     className: "l2-input",
@@ -356,7 +350,7 @@ function DividendEstimatePage({
       textAlign: 'right'
     }
   })), /*#__PURE__*/React.createElement(PcClFld, {
-    label: "Step \u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19",
+    label: "Step เฉลี่ยคืน",
     w: 150
   }, /*#__PURE__*/React.createElement("input", {
     className: "l2-input",
@@ -369,11 +363,11 @@ function DividendEstimatePage({
       textAlign: 'right'
     }
   })))), matrix && /*#__PURE__*/React.createElement(ClSec, {
-    title: "\u0E15\u0E32\u0E23\u0E32\u0E07\u0E1B\u0E23\u0E30\u0E21\u0E32\u0E13\u0E01\u0E32\u0E23",
+    title: "ตารางประมาณการ",
     style: {
       marginTop: 12
     },
-    hint: `กำไรสุทธิประมาณการ ${clMoney(PROFIT)} บาท · ทุนเรือนหุ้นเฉลี่ย ${clMoney(SHARE_BASE)} บาท · ดอกเบี้ยเงินกู้รับ ${clMoney(INT_BASE)} บาท`
+    hint: `ทุนเรือนหุ้นเฉลี่ย ${clMoney(SHARE_BASE)} บาท · ดอกเบี้ยเงินกู้รับ ${clMoney(INT_BASE)} บาท · เรียงอัตราปันผลน้อยไปมาก แล้วอัตราเฉลี่ยคืนน้อยไปมาก (ไฟล์ Excel เรียงเหมือนตารางนี้)`
   }, /*#__PURE__*/React.createElement("div", {
     className: "table-wrap",
     style: {
@@ -389,31 +383,26 @@ function DividendEstimatePage({
     style: {
       minWidth: 110
     }
-  }, "\u0E1B\u0E31\u0E19\u0E1C\u0E25"), /*#__PURE__*/React.createElement("th", {
+  }, "ปันผล"), /*#__PURE__*/React.createElement("th", {
     style: {
       minWidth: 110
     }
-  }, "\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19"), /*#__PURE__*/React.createElement("th", {
+  }, "เฉลี่ยคืน"), /*#__PURE__*/React.createElement("th", {
     className: "num",
     style: {
       minWidth: 150
     }
-  }, "\u0E22\u0E2D\u0E14\u0E1B\u0E31\u0E19\u0E1C\u0E25"), /*#__PURE__*/React.createElement("th", {
+  }, "ยอดปันผล"), /*#__PURE__*/React.createElement("th", {
     className: "num",
     style: {
       minWidth: 150
     }
-  }, "\u0E22\u0E2D\u0E14\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19"), /*#__PURE__*/React.createElement("th", {
+  }, "ยอดเฉลี่ยคืน"), /*#__PURE__*/React.createElement("th", {
     className: "num",
     style: {
       minWidth: 160
     }
-  }, "\u0E23\u0E27\u0E21\u0E08\u0E31\u0E14\u0E2A\u0E23\u0E23"), /*#__PURE__*/React.createElement("th", {
-    className: "num",
-    style: {
-      minWidth: 160
-    }
-  }, "\u0E04\u0E07\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E08\u0E32\u0E01\u0E01\u0E33\u0E44\u0E23\u0E2A\u0E38\u0E17\u0E18\u0E34"))), /*#__PURE__*/React.createElement("tbody", null, matrix.cells.map((c, i) => /*#__PURE__*/React.createElement("tr", {
+  }, "รวมจัดสรร"))), /*#__PURE__*/React.createElement("tbody", null, matrix.cells.map((c, i) => /*#__PURE__*/React.createElement("tr", {
     key: i
   }, /*#__PURE__*/React.createElement("td", {
     className: "mono"
@@ -425,21 +414,61 @@ function DividendEstimatePage({
     className: "num mono"
   }, clMoney(c.rebAmt)), /*#__PURE__*/React.createElement("td", {
     className: "num mono"
-  }, clMoney(c.total)), /*#__PURE__*/React.createElement("td", {
-    className: "num mono",
-    style: c.left < 0 ? {
-      color: 'var(--error, #ff4d4f)',
-      fontWeight: 600
-    } : undefined
-  }, clMoney(c.left)))))))), React.createElement(DvJobBanner, { job: job, onStop: stopJob, onRetry: run }), /*#__PURE__*/React.createElement(ClResult, {
+  }, clMoney(c.total)))))))), React.createElement(DvJobBanner, { job: job, onStop: stopJob, onRetry: run }), /*#__PURE__*/React.createElement(ClResult, {
     result: result,
-    unit: "\u0E01\u0E23\u0E13\u0E35"
+    unit: "กรณี"
   }));
 }
 
 // ════════════════════════════════════════════════════════════════════
-//  ② ประมวลปันผล
+//  ② ประมวลปันผล — แยกหนึ่งรอบต่อหนึ่งชนิด (ปันผล / เฉลี่ยคืน)
+//     สถานะรอบ: รอบทดลอง → ยืนยันรอบแล้ว / ยกเลิกรอบแล้ว
 // ════════════════════════════════════════════════════════════════════
+const DV_KINDS = [['div', 'ปันผล'], ['reb', 'เฉลี่ยคืน']];
+const DV_ST = {
+  trial: ['รอบทดลอง', 'warn'],
+  confirmed: ['ยืนยันรอบแล้ว', 'ok'],
+  cancelled: ['ยกเลิกรอบแล้ว', 'neutral']
+};
+const DV_SHARE_BASE = 1842500000;
+const DV_INT_BASE = 268400000;
+const dvBytes = s => new TextEncoder().encode(String(s || '').trim()).length;
+const dvStamp = () => {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+};
+const dvWhen = ts => {
+  const m = String(ts || '').match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/);
+  return m ? m[3] + '/' + m[2] + '/' + (Number(m[1]) + 543) + (m[4] ? ' ' + m[4] + ':' + m[5] + ' น.' : '') : '—';
+};
+const dvUser = () => window.LOGIN_USER && window.LOGIN_USER.name || 'มนตรี ศรีสุข';
+// รอบของปีที่ผ่านมา (ข้อมูลสาธิต) — เก็บร่วมกันระหว่างแท็บ
+window.DV_ROUNDS = window.DV_ROUNDS || [{
+  no: 'DVP680412',
+  year: String(clBE() - 2),
+  kind: 'div',
+  rate: 4.5,
+  base: 1760200000,
+  amount: 79209000,
+  status: 'confirmed',
+  confirmedBy: 'ประภา ศรีวงศ์',
+  confirmedAt: clBE() - 543 - 1 + '-03-14 10:20',
+  used: true,
+  diffCount: 0
+}, {
+  no: 'DVP680413',
+  year: String(clBE() - 2),
+  kind: 'reb',
+  rate: 9.5,
+  base: 251900000,
+  amount: 23930500,
+  status: 'confirmed',
+  confirmedBy: 'ประภา ศรีวงศ์',
+  confirmedAt: clBE() - 543 - 1 + '-03-14 10:25',
+  used: true,
+  diffCount: 3
+}];
 function DividendProcessRunPage({
   onToast
 }) {
@@ -447,317 +476,168 @@ function DividendProcessRunPage({
     useState
   } = React;
   const audit = clAudit();
+  const [tab, setTab] = useState('run');
   const [year, setYear] = useState(String(clBE() - 1));
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [divRate, setDivRate] = useState('4.75');
-  const [rebRate, setRebRate] = useState('10.00');
+  const fy = dvFiscal(year);
+  const [kind, setKind] = useState('');
+  const [rate, setRate] = useState('');
   const [source, setSource] = useState('ประมวลจากข้อมูลปัจจุบัน');
   const [setAffil, setSetAffil] = useState(true);
-  const [result, setResultState] = useState(null);
-  const [summary, setSummary] = useState(null);
-  // รอบปันผล: null (ยังไม่คำนวณ) | 'PREVIEW' (รอบทดลอง) | 'CONFIRMED' (ยืนยันแล้ว) | 'CANCELLED' (ยกเลิกแล้ว)
-  // BR-PRC-116 [ข้อเสนอ BA] · ขั้น "ผ่านรายการ" เป็นการนำผลไปใช้ต่อ ทำได้หลังยืนยันรอบเท่านั้น
-  const [round, setRound] = useState(null);
-  const [roundInfo, setRoundInfo] = useState(null);
-  const [postResult, setPostResult] = useState(null);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [postOpen, setPostOpen] = useState(null);
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const [cancelAsk, setCancelAsk] = useState(false);
-  const [cancelReason, setCancelReason] = useState('');
-  const [cancelErr, setCancelErr] = useState('');
-  // ช่องเงื่อนไขเดิมเรียก setResult(null) เมื่อแก้ค่า → ถ้าเป็นรอบทดลองให้ถือว่าผลเก่าใช้ไม่ได้ ต้องคำนวณตรวจดูใหม่
-  const setResult = v => {
-    setResultState(v);
-    if (v === null) {
-      setSummary(null);
-      setRound(r => r === 'PREVIEW' ? null : r);
-    }
+  const [err, setErr] = useState('');
+  const [result, setResult] = useState(null);
+  const [rounds, setRounds] = useState(() => window.DV_ROUNDS);
+  const [ask, setAsk] = useState(null);
+  const [why, setWhy] = useState('');
+  const [askErr, setAskErr] = useState('');
+  const save = next => {
+    window.DV_ROUNDS = next;
+    setRounds(next);
   };
-  const roundUsed = !!(roundInfo && roundInfo.used);
+  const yearRounds = rounds.filter(r => r.year === year);
+  const live = k => yearRounds.find(r => r.kind === k && r.status !== 'cancelled');
+  const kindName = k => (DV_KINDS.find(x => x[0] === k) || [])[1] || '';
   const compute = () => {
-    const steps = [{
+    const isDiv = kind === 'div';
+    const base = isDiv ? DV_SHARE_BASE : DV_INT_BASE;
+    const amt = base * Number(rate) / 100;
+    const steps = [isDiv ? {
       label: 'คำนวณปันผลตามทุนเรือนหุ้น',
       total: 8420,
       failed: 6,
       refPrefix: 'DIV-',
       reason: ['ไม่พบยอดหุ้นสะสมของสมาชิก', 'สมาชิกลาออกก่อนวันปิดบัญชี']
-    }, {
-      label: 'คำนวณเฉลี่ยคืนตามดอกเบี้ยที่ชำระ',
+    } : {
+      label: 'คำนวณเฉลี่ยคืนตามดอกเบี้ยที่ชำระ (สองวิธีคิด)',
       total: 5311,
       failed: 4,
       refPrefix: 'RBT-',
       reason: ['ไม่พบดอกเบี้ยที่ชำระในปีบัญชี', 'สัญญาอยู่ในสถานะดำเนินคดี']
     }];
     if (setAffil) steps.push({
-      label: 'ตั้งสังกัดปันผล',
+      label: 'ตั้งสังกัด' + kindName(kind),
       total: 8420,
       failed: 3,
       refPrefix: 'AFF-',
       reason: 'ไม่พบรหัสสังกัดของสมาชิก'
     });
-    // ขั้น "ผ่านรายการปันผลเข้าทะเบียน" / "ผ่านรายการโดยไม่คำนวณ" ย้ายเป็นปุ่มแยกหลังยืนยันรอบ (postRound ด้านล่าง)
-    const shareBase = 1842500000,
-      intBase = 268400000;
-    const divAmt = shareBase * Number(divRate) / 100;
-    const rebAmt = intBase * Number(rebRate) / 100;
-    setSummary([{
-      label: 'ทุนเรือนหุ้นเฉลี่ยที่ใช้คิดปันผล',
-      value: shareBase
-    }, {
-      label: `ยอดปันผลรวม (${dvPct(divRate)})`,
-      value: divAmt
-    }, {
-      label: 'ดอกเบี้ยเงินกู้รับที่ใช้คิดเฉลี่ยคืน',
-      value: intBase
-    }, {
-      label: `ยอดเฉลี่ยคืนรวม (${dvPct(rebRate)})`,
-      value: rebAmt
-    }, {
-      label: 'รวมจัดสรรปันผล–เฉลี่ยคืน',
-      value: divAmt + rebAmt
-    }]);
     const r = clRun({
       no: `DVP${year.slice(-2)}${String(Math.floor(Math.random() * 9000) + 1000)}`,
       steps
     });
     setResult(r);
-    // คำนวณตรวจดู = รอบทดลอง ยังไม่มีผลกับทะเบียน (BR-PRC-116 ข้อ (1) [ข้อเสนอ BA])
-    setRound('PREVIEW');
-    setRoundInfo({ no: r.no, year, divRate, rebRate, grand: divAmt + rebAmt, failed: r.failed, total: r.total, previewBy: (window.LOGIN_USER && window.LOGIN_USER.name) || '—', previewAt: dvNow(), used: null });
-    audit && audit.log && audit.log({
-      action: 'process',
-      module: 'ประมวลผลและจัดเก็บ — ประมวลปันผล',
-      target: `ปีปันผล ${year}`,
-      summary: `${r.no} · คำนวณตรวจดู (รอบทดลอง ยังไม่มีผลกับทะเบียน) · ปันผล ${dvPct(divRate)} · เฉลี่ยคืน ${dvPct(rebRate)} · ${r.total} เคส · ไม่ผ่าน ${r.failed}`
-    });
-    onToast && onToast(`คำนวณตรวจดูปันผล–เฉลี่ยคืน ปี ${year} เรียบร้อยแล้ว (รอบทดลอง ยังไม่มีผลกับทะเบียน)`);
-  };
-
-  // ยืนยันรอบ: PREVIEW → CONFIRMED · ตรึงอัตรา/ผลที่ตรวจดูไว้ · บันทึกผู้ยืนยัน-เวลา (AC-REQ-246-31 (ก) [ข้อสมมติ ทีมตัดสิน 2026-11-16])
-  // ไม่มีขั้นลงนาม และไม่บังคับผู้ยืนยัน ≠ ผู้สั่งคำนวณ · ไม่ทำจำนวนรายผลต่าง R1/R2 (ต้นแบบยังไม่มีรายงานผลต่าง)
-  const confirmRound = () => {
-    setConfirmOpen(false);
-    const who = (window.LOGIN_USER && window.LOGIN_USER.name) || '—';
-    const at = dvNow();
-    setRound('CONFIRMED');
-    setRoundInfo(ri => ({ ...ri, confirmedBy: who, confirmedAt: at }));
-    audit && audit.log && audit.log({
-      action: 'process',
-      module: 'ประมวลผลและจัดเก็บ — ประมวลปันผล',
-      target: `ปีปันผล ${roundInfo.year}`,
-      summary: `${roundInfo.no} · ยืนยันรอบ · ปันผล ${dvPct(roundInfo.divRate)} · เฉลี่ยคืน ${dvPct(roundInfo.rebRate)} · ไม่ผ่าน ${roundInfo.failed}`
-    });
-    onToast && onToast(`ยืนยันรอบปันผล–เฉลี่ยคืน ปี ${roundInfo.year} แล้ว`);
-  };
-  // ผ่านรายการเข้าทะเบียน = นำผลของรอบไปใช้ต่อ → ทำได้หลังยืนยันรอบเท่านั้น และหลังจากนี้ยกเลิกรอบไม่ได้ (BR-PRC-116 ข้อ (2)(3))
-  const postRound = kind => {
-    setPostOpen(null);
-    if (round !== 'CONFIRMED' || roundUsed) return;
-    const noCalc = kind === 'postNoCalc';
-    const label = noCalc ? 'ผ่านรายการโดยไม่คำนวณ' : 'ผ่านรายการปันผลเข้าทะเบียน';
-    const r = clRun({
-      no: `DVP${String(roundInfo.year).slice(-2)}${String(Math.floor(Math.random() * 9000) + 1000)}`,
-      steps: [noCalc ? { label, total: 8420, failed: 0 } : {
-        label,
-        total: 8420,
-        failed: 2,
-        refPrefix: 'DIV-',
-        reason: 'ทะเบียนสมาชิกถูกล็อกโดยผู้ใช้อื่น'
-      }]
-    });
-    setPostResult(r);
-    setRoundInfo(ri => ({ ...ri, used: { label, at: dvNow() } }));
-    audit && audit.log && audit.log({
-      action: 'process',
-      module: 'ประมวลผลและจัดเก็บ — ประมวลปันผล',
-      target: `ปีปันผล ${roundInfo.year}`,
-      summary: `${roundInfo.no} · ${label} · ${r.total} เคส · ไม่ผ่าน ${r.failed} · รอบนี้ยกเลิกไม่ได้แล้ว`
-    });
-    onToast && onToast(`${label} เรียบร้อยแล้ว — รอบนี้ถูกนำไปใช้ต่อแล้ว ยกเลิกรอบไม่ได้`);
-  };
-  // ยกเลิกรอบ: CONFIRMED → CANCELLED ได้เมื่อยังไม่ผ่านรายการ · ต้องระบุเหตุผล (AC-REQ-246-31 (ข) · BR-PRC-116 ข้อ (1)(3))
-  // ยังไม่ตรวจสิทธิ์ผู้ยกเลิก (ROLE-PRC-18 ผูกตอนติดตั้ง [รอยืนยัน — ตั้งตอนติดตั้ง/UAT] · ต้นแบบนี้ยังไม่มีระบบสิทธิ์)
-  const askCancel = () => {
-    if (roundUsed) return;
-    if (!cancelReason.trim()) { setCancelErr('กรุณาระบุเหตุผลที่ยกเลิกรอบ'); return; }
-    setCancelErr('');
-    setCancelAsk(true);
-  };
-  const cancelRound = () => {
-    setCancelAsk(false);
-    if (round !== 'CONFIRMED' || roundUsed) return;
-    const who = (window.LOGIN_USER && window.LOGIN_USER.name) || '—';
-    const at = dvNow();
-    setRound('CANCELLED');
-    setRoundInfo(ri => ({ ...ri, cancelledBy: who, cancelledAt: at, cancelReason: cancelReason.trim() }));
-    setCancelOpen(false);
-    audit && audit.log && audit.log({
-      action: 'process',
-      module: 'ประมวลผลและจัดเก็บ — ประมวลปันผล',
-      target: `ปีปันผล ${roundInfo.year}`,
-      summary: `${roundInfo.no} · ยกเลิกรอบ · เหตุผล: ${cancelReason.trim()}`
-    });
-    onToast && onToast(`ยกเลิกรอบปันผล–เฉลี่ยคืน ปี ${roundInfo.year} แล้ว — ผลของรอบนี้ไม่ใช้จ่าย`);
-  };
-
-  const dvJob = useDvJob(onToast);
-  // [บั๊กยกเลิกรอบ] แผงยกเลิกรอบเคยอยู่ท้ายหน้า (ใต้ตารางสรุป) กดแล้วผู้ใช้มองไม่เห็น → ย้ายขึ้นใต้แถบสถานะรอบ + เลื่อนมาให้เห็น + โฟกัสช่องเหตุผล
-  const cancelBoxRef = React.useRef(null);
-  React.useEffect(() => {
-    const el = cancelBoxRef.current;
-    if (cancelOpen && el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [cancelOpen]);
-  // จำลอง: "ประมวลจากข้อมูลสิ้นปีบัญชี" ใช้เวลานานจนหมดเวลา (Timeout)
-  const run = () => {
-    if (round === 'CONFIRMED') return; // รอบที่ยืนยันแล้วต้องยกเลิกรอบก่อนจึงคำนวณใหม่ได้
-    setResult(null); setSummary(null); setPostResult(null); setCancelOpen(false); setCancelReason(''); setCancelErr('');
-    dvJob.start(compute, source === 'ประมวลจากข้อมูลสิ้นปีบัญชี', 8420);
-  };
-  // \u2500\u2500 \u0E41\u0E1C\u0E07\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E23\u0E2D\u0E1A / \u0E02\u0E31\u0E49\u0E19\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23 / \u0E41\u0E1C\u0E07\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A (\u0E41\u0E2A\u0E14\u0E07\u0E15\u0E32\u0E21\u0E2A\u0E16\u0E32\u0E19\u0E30\u0E02\u0E2D\u0E07\u0E23\u0E2D\u0E1A) \u2500\u2500
-  const h = React.createElement;
-  const ri = roundInfo;
-  const boxStyle = (bg, bd) => ({ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 16px', borderRadius: 8, marginTop: 12, fontSize: 13.5, lineHeight: 1.7, background: bg, border: '1px solid ' + bd });
-  const rateText = ri ? `\u0E1B\u0E31\u0E19\u0E1C\u0E25 ${dvPct(ri.divRate)} \u00B7 \u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19 ${dvPct(ri.rebRate)}` : '';
-  let roundPanel = null;
-  if (round === 'PREVIEW') {
-    roundPanel = h('div', { className: 'dn-status-alert warn', role: 'status', style: { marginTop: 12 } }, h(Icon, { name: 'info', size: 15 }),
-      h('span', null, h('b', null, '\u0E23\u0E2D\u0E1A\u0E17\u0E14\u0E25\u0E2D\u0E07 \u2014 \u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E1C\u0E25\u0E01\u0E31\u0E1A\u0E17\u0E30\u0E40\u0E1A\u0E35\u0E22\u0E19'), ' \u0E15\u0E23\u0E27\u0E08\u0E1C\u0E25\u0E14\u0E49\u0E32\u0E19\u0E25\u0E48\u0E32\u0E07\u0E41\u0E25\u0E49\u0E27\u0E01\u0E14 \u201C\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E23\u0E2D\u0E1A\u201D \u0E40\u0E21\u0E37\u0E48\u0E2D\u0E1E\u0E23\u0E49\u0E2D\u0E21 \u00B7 \u0E16\u0E49\u0E32\u0E41\u0E01\u0E49\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02 \u0E15\u0E49\u0E2D\u0E07\u0E04\u0E33\u0E19\u0E27\u0E13\u0E15\u0E23\u0E27\u0E08\u0E14\u0E39\u0E43\u0E2B\u0E21\u0E48'));
-  } else if (round === 'CONFIRMED' && ri) {
-    roundPanel = h('div', { role: 'status', style: boxStyle('#f6ffed', '#b7eb8f') }, h(Icon, { name: 'check', size: 15 }),
-      h('div', null,
-        h('div', null, h('b', null, '\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E23\u0E2D\u0E1A\u0E41\u0E25\u0E49\u0E27'), ` \u2014 \u0E1B\u0E35 ${ri.year} \u00B7 ${rateText} \u00B7 \u0E1C\u0E39\u0E49\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19 ${ri.confirmedBy} \u00B7 ${ri.confirmedAt}`),
-        roundUsed
-          ? h('div', null, h('b', null, '\u0E16\u0E39\u0E01\u0E19\u0E33\u0E44\u0E1B\u0E43\u0E0A\u0E49\u0E15\u0E48\u0E2D\u0E41\u0E25\u0E49\u0E27'), ` (${ri.used.label} \u0E40\u0E21\u0E37\u0E48\u0E2D ${ri.used.at}) \u2014 \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49`)
-          : h('div', null, '\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E16\u0E39\u0E01\u0E19\u0E33\u0E44\u0E1B\u0E43\u0E0A\u0E49\u0E15\u0E48\u0E2D \u2014 \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A\u0E44\u0E14\u0E49 \u0E15\u0E23\u0E32\u0E1A\u0E17\u0E35\u0E48\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E40\u0E02\u0E49\u0E32\u0E17\u0E30\u0E40\u0E1A\u0E35\u0E22\u0E19 \u00B7 \u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E14\u0E49\u0E32\u0E19\u0E25\u0E48\u0E32\u0E07\u0E16\u0E39\u0E01\u0E25\u0E47\u0E2D\u0E01\u0E44\u0E27\u0E49')));
-  } else if (round === 'CANCELLED' && ri) {
-    roundPanel = h('div', { role: 'status', style: boxStyle('#fff2f0', '#ffccc7') }, h(Icon, { name: 'info', size: 15 }),
-      h('div', null,
-        h('div', null, h('b', null, '\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A\u0E41\u0E25\u0E49\u0E27 \u2014 \u0E1C\u0E25\u0E02\u0E2D\u0E07\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49\u0E44\u0E21\u0E48\u0E43\u0E0A\u0E49\u0E08\u0E48\u0E32\u0E22'), ` \u00B7 \u0E1B\u0E35 ${ri.year} \u00B7 ${rateText}`),
-        h('div', null, `\u0E1C\u0E39\u0E49\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01 ${ri.cancelledBy} \u00B7 ${ri.cancelledAt} \u00B7 \u0E40\u0E2B\u0E15\u0E38\u0E1C\u0E25: ${ri.cancelReason}`),
-        h('div', null, '\u0E04\u0E33\u0E19\u0E27\u0E13\u0E15\u0E23\u0E27\u0E08\u0E14\u0E39\u0E43\u0E2B\u0E21\u0E48\u0E44\u0E14\u0E49')));
-  }
-  const postPanel = round === 'CONFIRMED' ? h(ClSec, { title: '\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E40\u0E02\u0E49\u0E32\u0E17\u0E30\u0E40\u0E1A\u0E35\u0E22\u0E19', style: { marginTop: 12 },
-    hint: '\u0E17\u0E33\u0E44\u0E14\u0E49\u0E2B\u0E25\u0E31\u0E07\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E23\u0E2D\u0E1A\u0E41\u0E25\u0E49\u0E27\u0E40\u0E17\u0E48\u0E32\u0E19\u0E31\u0E49\u0E19 \u00B7 \u0E40\u0E21\u0E37\u0E48\u0E2D\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E41\u0E25\u0E49\u0E27\u0E08\u0E30\u0E16\u0E37\u0E2D\u0E27\u0E48\u0E32\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49\u0E16\u0E39\u0E01\u0E19\u0E33\u0E44\u0E1B\u0E43\u0E0A\u0E49\u0E15\u0E48\u0E2D \u0E41\u0E25\u0E30\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E2D\u0E35\u0E01' },
-    h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10, alignItems: 'flex-start' } },
-      h('div', null,
-        h('button', { className: 'btn primary sm', disabled: roundUsed || dvJob.busy, onClick: () => setPostOpen('post') }, '\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E1B\u0E31\u0E19\u0E1C\u0E25')),
-      h('div', null,
-        h('button', { className: 'btn sm', disabled: roundUsed || dvJob.busy, onClick: () => setPostOpen('postNoCalc') }, '\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E42\u0E14\u0E22\u0E44\u0E21\u0E48\u0E04\u0E33\u0E19\u0E27\u0E13'),
-        h('div', { className: 'muted', style: { fontSize: 12, marginTop: 4 } }, '\u0E43\u0E0A\u0E49\u0E40\u0E21\u0E37\u0E48\u0E2D\u0E04\u0E33\u0E19\u0E27\u0E13\u0E44\u0E27\u0E49\u0E41\u0E25\u0E49\u0E27 \u0E15\u0E49\u0E2D\u0E07\u0E01\u0E32\u0E23\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E40\u0E14\u0E35\u0E22\u0E27')))) : null;
-  const cancelPanel = (cancelOpen && round === 'CONFIRMED' && !roundUsed && ri) ? h(ClSec, { title: '\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A', style: { marginTop: 12 },
-    hint: '\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E44\u0E14\u0E49\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E23\u0E2D\u0E1A\u0E17\u0E35\u0E48\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E16\u0E39\u0E01\u0E19\u0E33\u0E44\u0E1B\u0E43\u0E0A\u0E49\u0E15\u0E48\u0E2D \u00B7 \u0E1C\u0E25\u0E02\u0E2D\u0E07\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49\u0E08\u0E30\u0E44\u0E21\u0E48\u0E43\u0E0A\u0E49\u0E08\u0E48\u0E32\u0E22 \u0E41\u0E25\u0E30\u0E04\u0E33\u0E19\u0E27\u0E13\u0E15\u0E23\u0E27\u0E08\u0E14\u0E39\u0E43\u0E2B\u0E21\u0E48\u0E44\u0E14\u0E49' },
-    h('div', { style: { marginTop: 10, fontSize: 13.5, lineHeight: 1.7 } }, `\u0E23\u0E2D\u0E1A \u0E1B\u0E35 ${ri.year} \u00B7 ${rateText} \u00B7 \u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E42\u0E14\u0E22 ${ri.confirmedBy} \u00B7 ${ri.confirmedAt} \u00B7 \u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E16\u0E39\u0E01\u0E19\u0E33\u0E44\u0E1B\u0E43\u0E0A\u0E49\u0E15\u0E48\u0E2D`),
-    h('div', { style: { marginTop: 10, maxWidth: 640 } },
-      h('div', { style: { fontSize: 13, marginBottom: 4 } }, '\u0E40\u0E2B\u0E15\u0E38\u0E1C\u0E25\u0E17\u0E35\u0E48\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A ', h('span', { style: { color: 'var(--error, #ff4d4f)' } }, '*')),
-      h('textarea', { className: 'l2-input', rows: 3, autoFocus: true, value: cancelReason, style: { width: '100%', height: 'auto', resize: 'vertical' },
-        onChange: e => { setCancelReason(e.target.value); setCancelErr(''); } })),
-    cancelErr && h('div', { className: 'sr-error', role: 'alert', style: { marginTop: 8 } }, h(Icon, { name: 'info', size: 14 }), ' ', cancelErr),
-    h('div', { style: { display: 'flex', gap: 8, marginTop: 12 } },
-      h('button', { className: 'btn danger sm', onClick: askCancel }, '\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A'),
-      h('button', { className: 'btn sm', onClick: () => { setCancelOpen(false); setCancelErr(''); } }, '\u0E1B\u0E34\u0E14'))) : null;
-  // ข้อความบอกขั้นต่อไป — ให้ผู้ใช้รู้เสมอว่าปุ่มไหนกดได้/ถูกล็อกเพราะอะไร (ไม่ปล่อยให้ปุ่มเทาโดยไม่บอกเหตุ)
-  const stepText = dvJob.busy ? 'กำลังคำนวณ — ปุ่มอื่นกดได้เมื่อคำนวณเสร็จ (หรือกด “หยุดประมวลผล”)'
-    : round === 'PREVIEW' ? 'ขั้นต่อไป: ตรวจผลด้านล่าง แล้วกด “ยืนยันรอบ” · “ยกเลิกรอบ” ใช้ได้หลังยืนยันรอบแล้ว · ถ้าแก้เงื่อนไขต้องคำนวณตรวจดูใหม่'
-    : round === 'CONFIRMED' && !roundUsed ? 'ขั้นต่อไป: กด “ผ่านรายการ” ที่ส่วนด้านล่าง หรือกด “ยกเลิกรอบ” ที่ปุ่มด้านบนของหน้า (จะมีช่องกรอกเหตุผลขึ้นใต้แถบสีเขียวนี้) · “คำนวณตรวจดู” และ “ล้างข้อมูล” ถูกล็อกจนกว่าจะยกเลิกรอบ'
-    : round === 'CONFIRMED' ? 'รอบนี้ผ่านรายการแล้ว — ยกเลิกรอบ ล้างข้อมูล และคำนวณใหม่ในหน้านี้ไม่ได้อีก'
-    : round === 'CANCELLED' ? 'ขั้นต่อไป: กด “คำนวณตรวจดู” เพื่อเริ่มรอบใหม่ได้'
-    : 'ขั้นตอน: กด “คำนวณตรวจดู” → “ยืนยันรอบ” → “ผ่านรายการ” (หรือ “ยกเลิกรอบ” ถ้ายังไม่ผ่านรายการ) · ปุ่มที่ยังกดไม่ได้จะเป็นสีเทาจนถึงขั้นของมัน';
-  const stepHint = h('div', { 'data-step-hint': 'y', className: 'muted', style: { fontSize: 12.5, lineHeight: 1.6, marginTop: 10 } }, stepText);
-  const cancelBox = cancelPanel ? h('div', { ref: cancelBoxRef }, cancelPanel) : null;
-  const dvModals = ri ? [
-    confirmOpen && h(DvRoundConfirm, { key: 'cf', next: true, title: '\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E23\u0E2D\u0E1A\u0E1B\u0E31\u0E19\u0E1C\u0E25\u2013\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19', subtitle: `\u0E1B\u0E35 ${ri.year} \u00B7 ${ri.no}`,
-      detail: `${rateText}\n\u0E23\u0E27\u0E21\u0E08\u0E31\u0E14\u0E2A\u0E23\u0E23 ${clMoney(ri.grand)} \u0E1A\u0E32\u0E17 \u00B7 \u0E21\u0E35\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E44\u0E21\u0E48\u0E1C\u0E48\u0E32\u0E19 ${ri.failed} \u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\n\u0E2B\u0E25\u0E31\u0E07\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19 \u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E02\u0E2D\u0E07\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49\u0E08\u0E30\u0E16\u0E39\u0E01\u0E25\u0E47\u0E2D\u0E01 \u0E41\u0E25\u0E30\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E40\u0E02\u0E49\u0E32\u0E17\u0E30\u0E40\u0E1A\u0E35\u0E22\u0E19\u0E44\u0E14\u0E49\n\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A\u0E44\u0E14\u0E49 \u0E15\u0E23\u0E32\u0E1A\u0E17\u0E35\u0E48\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23`,
-      cancelLabel: '\u0E01\u0E25\u0E31\u0E1A\u0E44\u0E1B\u0E15\u0E23\u0E27\u0E08', confirmLabel: '\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E23\u0E2D\u0E1A', onCancel: () => setConfirmOpen(false), onConfirm: confirmRound }),
-    postOpen && h(DvRoundConfirm, { key: 'pt', next: true, title: '\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E40\u0E02\u0E49\u0E32\u0E17\u0E30\u0E40\u0E1A\u0E35\u0E22\u0E19', subtitle: `\u0E1B\u0E35 ${ri.year} \u00B7 ${ri.no}`,
-      detail: `${postOpen === 'postNoCalc' ? '\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E42\u0E14\u0E22\u0E44\u0E21\u0E48\u0E04\u0E33\u0E19\u0E27\u0E13' : '\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E1B\u0E31\u0E19\u0E1C\u0E25'}\n\u0E40\u0E21\u0E37\u0E48\u0E2D\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E41\u0E25\u0E49\u0E27 \u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49\u0E08\u0E30\u0E16\u0E37\u0E2D\u0E27\u0E48\u0E32\u0E16\u0E39\u0E01\u0E19\u0E33\u0E44\u0E1B\u0E43\u0E0A\u0E49\u0E15\u0E48\u0E2D \u0E41\u0E25\u0E30\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E2D\u0E35\u0E01`,
-      cancelLabel: '\u0E01\u0E25\u0E31\u0E1A\u0E44\u0E1B\u0E01\u0E48\u0E2D\u0E19', confirmLabel: '\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23', onCancel: () => setPostOpen(null), onConfirm: () => postRound(postOpen) }),
-    cancelAsk && h(DvRoundConfirm, { key: 'cc', next: false, title: '\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A', subtitle: `\u0E1B\u0E35 ${ri.year} \u00B7 ${ri.no}`,
-      detail: `${rateText}\n\u0E40\u0E2B\u0E15\u0E38\u0E1C\u0E25: ${cancelReason.trim()}\n\u0E1C\u0E25\u0E02\u0E2D\u0E07\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49\u0E08\u0E30\u0E44\u0E21\u0E48\u0E43\u0E0A\u0E49\u0E08\u0E48\u0E32\u0E22 \u0E41\u0E25\u0E30\u0E04\u0E33\u0E19\u0E27\u0E13\u0E15\u0E23\u0E27\u0E08\u0E14\u0E39\u0E43\u0E2B\u0E21\u0E48\u0E44\u0E14\u0E49`,
-      cancelLabel: '\u0E01\u0E25\u0E31\u0E1A\u0E44\u0E1B\u0E41\u0E01\u0E49\u0E44\u0E02', confirmLabel: '\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A', onCancel: () => setCancelAsk(false), onConfirm: cancelRound })
-  ] : null;
-  // ตัวอย่างผลรายสมาชิก (ข้อมูลสาธิตของต้นแบบ) — คิดจากอัตราที่ใช้ในรอบนี้ · ใช้ดูว่าแต่ละรายได้/ไม่ได้ และสถานะตามรอบ
-  const demoPanel = (ri && summary) ? (() => {
-    const dr = Number(ri.divRate) || 0, rr = Number(ri.rebRate) || 0;
-    const rows = DV_DEMO_MEMBERS.map(m => ({ m, div: m.noDiv ? 0 : m.shares * dr / 100, reb: m.noReb ? 0 : m.interest * rr / 100 }));
-    const sumDiv = rows.reduce((a, r) => a + r.div, 0), sumReb = rows.reduce((a, r) => a + r.reb, 0);
-    const statusOf = r => {
-      if (round === 'CANCELLED') return { t: 'ยกเลิกรอบ — ไม่ใช้จ่าย', pill: 'neutral' };
-      if (r.div === 0 && r.reb === 0) return { t: 'ไม่มียอดเข้าทะเบียน', pill: 'neutral' };
-      if (round === 'CONFIRMED' && roundUsed) return { t: ri.used.label === 'ผ่านรายการโดยไม่คำนวณ' ? 'ผ่านรายการโดยไม่คำนวณแล้ว' : 'ผ่านรายการเข้าทะเบียนแล้ว', pill: 'ok' };
-      if (round === 'CONFIRMED') return { t: 'ยืนยันรอบแล้ว — รอผ่านรายการ', pill: 'ok' };
-      return { t: 'รอบทดลอง — ยังไม่มีผลกับทะเบียน', pill: 'warn' };
+    const old = live(kind);
+    const rec = {
+      no: r.no,
+      year,
+      kind,
+      rate: Number(rate),
+      base,
+      amount: amt,
+      status: 'trial',
+      runBy: dvUser(),
+      runAt: dvStamp(),
+      used: false,
+      diffCount: kind === 'reb' ? 12 : 0,
+      held: kind === 'div' ? {
+        n: 14,
+        amt: 186450
+      } : {
+        n: 6,
+        amt: 21380
+      }
     };
-    const th = (t, num) => h('th', { className: num ? 'num' : undefined, style: { minWidth: num ? 120 : 110 } }, t);
-    const cell = (amt, why) => amt > 0 ? clMoney(amt) : h('span', { style: { color: 'var(--error, #ff4d4f)' } }, why ? 'ไม่ผ่าน — ' + why : '0.00');
-    return h(ClSec, { title: 'ตัวอย่างผลรายสมาชิก (ข้อมูลสาธิตของต้นแบบ)', style: { marginTop: 12 },
-      hint: `สมาชิกตัวอย่าง ${rows.length} ราย (ชื่อและตัวเลขเป็นค่าสมมติ ไม่ใช่ข้อมูลจริง) · คิดด้วยอัตราของรอบนี้: ${rateText} · เปลี่ยนอัตราแล้วคำนวณตรวจดูใหม่ ตัวเลขจะเปลี่ยนตาม` },
-      h('div', { className: 'table-wrap', style: { marginTop: 10, overflowX: 'auto' } },
-        h('table', { className: 'tbl', style: { fontSize: 12.5 } },
-          h('thead', null, h('tr', null, th('เลขสมาชิก'), th('ชื่อ'), th('ทุนเรือนหุ้นเฉลี่ย (บาท)', true), th('ดอกเบี้ยที่ชำระ (บาท)', true), th('ยอดปันผล (บาท)', true), th('ยอดเฉลี่ยคืน (บาท)', true), th('สถานะ'))),
-          h('tbody', null,
-            rows.map(r => { const st = statusOf(r); return h('tr', { key: r.m.code },
-              h('td', { className: 'mono' }, r.m.code), h('td', null, r.m.name),
-              h('td', { className: 'num mono' }, clMoney(r.m.shares)), h('td', { className: 'num mono' }, clMoney(r.m.interest)),
-              h('td', { className: 'num mono' }, cell(r.div, r.m.noDiv)), h('td', { className: 'num mono' }, cell(r.reb, r.m.noReb)),
-              h('td', null, h('span', { className: 'pill ' + st.pill }, st.t))); }),
-            h('tr', { style: { fontWeight: 700, background: 'var(--surface-muted, #FAFAFA)' } },
-              h('td', { colSpan: 4 }, 'รวมสมาชิกตัวอย่าง'), h('td', { className: 'num mono' }, clMoney(sumDiv)), h('td', { className: 'num mono' }, clMoney(sumReb)), h('td', null, ''))))));
-  })() : null;
+    // รอบทดลองเดิมของชนิดเดียวกันถูกแทนที่ (หนึ่งรอบต่อหนึ่งชนิด)
+    save([...rounds.filter(x => !(old && x.no === old.no && old.status === 'trial')), rec]);
+    audit && audit.log && audit.log({
+      action: 'process',
+      module: 'ประมวลผลและจัดเก็บ — ประมวลปันผล',
+      target: `ปีปันผล ${year} · ${kindName(kind)}`,
+      summary: `${r.no} · รอบทดลอง · ${kindName(kind)} ${dvPct(rate)}`
+    });
+    onToast && onToast(`ประมวล${kindName(kind)} ปี ${year} เป็นรอบทดลองแล้ว`);
+  };
+  const dvJob = useDvJob(onToast);
+  const run = () => {
+    setResult(null);
+    const n = String(rate).trim();
+    const e = !kind ? 'กรุณาเลือกชนิดรอบ (ปันผล หรือ เฉลี่ยคืน)' : !n ? 'กรุณาระบุอัตรา' + kindName(kind) : !/^\d+(\.\d{1,2})?$/.test(n) || Number(n) <= 0 || Number(n) > 100 ? 'อัตรา' + kindName(kind) + 'ต้องมากกว่า 0 ไม่เกิน 100 และมีทศนิยมไม่เกิน 2 ตำแหน่ง' : live(kind) && live(kind).status === 'confirmed' ? 'ปี ' + year + ' มีรอบ' + kindName(kind) + 'ที่ยืนยันแล้ว — ต้องยกเลิกรอบเดิมก่อนจึงประมวลใหม่ได้' : '';
+    setErr(e);
+    if (e) return;
+    dvJob.start(compute, source === 'ประมวลจากข้อมูลสิ้นปีบัญชี', kind === 'div' ? 8420 : 5311);
+  };
+  const doConfirm = r => {
+    save(rounds.map(x => x.no === r.no ? {
+      ...x,
+      status: 'confirmed',
+      confirmedBy: dvUser(),
+      confirmedAt: dvStamp()
+    } : x));
+    setAsk(null);
+    onToast && onToast('ยืนยันรอบ' + kindName(r.kind) + ' ' + r.no + ' แล้ว');
+  };
+  const doCancel = r => {
+    if (!why.trim()) return setAskErr('กรุณาระบุเหตุผลที่ยกเลิกรอบ');
+    if (dvBytes(why) > 765) return setAskErr('เหตุผลยาวเกินที่กำหนด (ไม่เกิน 255 ตัวอักษรไทย หรือ 765 ตัวอักษรอังกฤษหรือตัวเลข)');
+    save(rounds.map(x => x.no === r.no ? {
+      ...x,
+      status: 'cancelled',
+      cancelledBy: dvUser(),
+      cancelledAt: dvStamp(),
+      cancelWhy: why.trim()
+    } : x));
+    setAsk(null);
+    onToast && onToast('ยกเลิกรอบ ' + r.no + ' แล้ว');
+  };
+  const openCancel = r => {
+    setWhy('');
+    setAskErr('');
+    setAsk({
+      r,
+      act: r.used ? 'used' : 'cancel'
+    });
+  };
+  const sorted = yearRounds.slice().sort((a, b) => a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : (a.runAt || a.confirmedAt) < (b.runAt || b.confirmedAt) ? 1 : -1);
+  const heldTotal = yearRounds.filter(r => r.status !== 'cancelled' && r.held).reduce((s, r) => s + r.held.amt, 0);
+  const heldN = yearRounds.filter(r => r.status !== 'cancelled' && r.held).reduce((s, r) => s + r.held.n, 0);
   return /*#__PURE__*/React.createElement("div", {
     "data-screen-label": "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1B\u0E31\u0E19\u0E1C\u0E25"
-  },/*#__PURE__*/React.createElement(ClHead, {
+  }, /*#__PURE__*/React.createElement(ClHead, {
     icon: "shares",
     title: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1B\u0E31\u0E19\u0E1C\u0E25",
-    subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E31\u0E19\u0E1C\u0E25\u2013\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19 \u2014 \u0E04\u0E33\u0E19\u0E27\u0E13\u0E41\u0E25\u0E30\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E1B\u0E31\u0E19\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E1B\u0E35",
-    actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
-      className: "btn primary sm",
-      onClick: run,
-    disabled: dvJob.busy || round === 'CONFIRMED',
-      title: round === 'CONFIRMED' ? '\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E41\u0E25\u0E49\u0E27 \u2014 \u0E15\u0E49\u0E2D\u0E07\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A\u0E01\u0E48\u0E2D\u0E19\u0E08\u0E36\u0E07\u0E08\u0E30\u0E04\u0E33\u0E19\u0E27\u0E13\u0E43\u0E2B\u0E21\u0E48\u0E44\u0E14\u0E49' : undefined
-    }, /*#__PURE__*/React.createElement(Icon, {
-      name: "check",
-      size: 13
-    }), " \u0E04\u0E33\u0E19\u0E27\u0E13\u0E15\u0E23\u0E27\u0E08\u0E14\u0E39"), /*#__PURE__*/React.createElement("button", {
+    subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E31\u0E19\u0E1C\u0E25\u2013\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19 \u2014 \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1B\u0E31\u0E19\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19\u0E1B\u0E23\u0E30\u0E08\u0E33\u0E1B\u0E35 \u0E41\u0E22\u0E01\u0E2B\u0E19\u0E36\u0E48\u0E07\u0E23\u0E2D\u0E1A\u0E15\u0E48\u0E2D\u0E2B\u0E19\u0E36\u0E48\u0E07\u0E0A\u0E19\u0E34\u0E14",
+    actions: tab === 'run' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
       className: "btn sm",
-      onClick: () => setConfirmOpen(true),
-      disabled: round !== 'PREVIEW' || dvJob.busy,
-      title: round === 'PREVIEW' ? undefined : '\u0E15\u0E49\u0E2D\u0E07\u0E04\u0E33\u0E19\u0E27\u0E13\u0E15\u0E23\u0E27\u0E08\u0E14\u0E39\u0E01\u0E48\u0E2D\u0E19'
-    }, /*#__PURE__*/React.createElement(Icon, {
-      name: "check",
-      size: 13
-    }), " \u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E23\u0E2D\u0E1A"), /*#__PURE__*/React.createElement("button", {
-      className: "btn sm",
-      onClick: () => { setCancelOpen(o => !o); setCancelErr(''); },
-      disabled: round !== 'CONFIRMED' || roundUsed || dvJob.busy,
-      title: roundUsed ? '\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49\u0E16\u0E39\u0E01\u0E19\u0E33\u0E44\u0E1B\u0E43\u0E0A\u0E49\u0E15\u0E48\u0E2D\u0E41\u0E25\u0E49\u0E27 (\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E40\u0E02\u0E49\u0E32\u0E17\u0E30\u0E40\u0E1A\u0E35\u0E22\u0E19\u0E41\u0E25\u0E49\u0E27) \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49' : round === 'CONFIRMED' ? undefined : '\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A\u0E44\u0E14\u0E49\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E23\u0E2D\u0E1A\u0E17\u0E35\u0E48\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E41\u0E25\u0E49\u0E27\u0E41\u0E25\u0E30\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23'
-    }, /*#__PURE__*/React.createElement(Icon, {
-      name: "close",
-      size: 13
-    }), " \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A"), /*#__PURE__*/React.createElement("button", {
-      className: "btn sm",
-      disabled: round === 'CONFIRMED' || dvJob.busy, // \u0E25\u0E49\u0E32\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E23\u0E30\u0E2B\u0E27\u0E48\u0E32\u0E07\u0E01\u0E33\u0E25\u0E31\u0E07\u0E04\u0E33\u0E19\u0E27\u0E13
-      title: round === 'CONFIRMED' ? '\u0E23\u0E2D\u0E1A\u0E17\u0E35\u0E48\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E41\u0E25\u0E49\u0E27\u0E25\u0E49\u0E32\u0E07\u0E08\u0E32\u0E01\u0E2B\u0E19\u0E49\u0E32\u0E19\u0E35\u0E49\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49 \u2014 \u0E15\u0E49\u0E2D\u0E07\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A\u0E01\u0E48\u0E2D\u0E19' : dvJob.busy ? '\u0E01\u0E33\u0E25\u0E31\u0E07\u0E04\u0E33\u0E19\u0E27\u0E13 \u2014 \u0E01\u0E14 \u201C\u0E2B\u0E22\u0E38\u0E14\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u201D \u0E01\u0E48\u0E2D\u0E19\u0E08\u0E36\u0E07\u0E08\u0E30\u0E25\u0E49\u0E32\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E44\u0E14\u0E49' : undefined,
       onClick: () => {
         setResult(null);
-        setSummary(null);
-        setPostResult(null);
-        setRound(null);
-        setRoundInfo(null);
-        setCancelOpen(false);
+        setErr('');
+        setRate('');
+        setKind('');
       }
     }, /*#__PURE__*/React.createElement(Icon, {
       name: "refresh",
       size: 13
-    }), " \u0E25\u0E49\u0E32\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25"))
-  }), stepHint, roundPanel, cancelBox, /*#__PURE__*/React.createElement("fieldset", {
-    // \u0E23\u0E2D\u0E1A\u0E17\u0E35\u0E48\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E41\u0E25\u0E49\u0E27\u0E25\u0E47\u0E2D\u0E01\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E44\u0E27\u0E49 (\u0E15\u0E23\u0E36\u0E07\u0E04\u0E48\u0E32\u0E02\u0E2D\u0E07\u0E23\u0E2D\u0E1A) \u2014 \u0E41\u0E01\u0E49\u0E44\u0E14\u0E49\u0E2D\u0E35\u0E01\u0E40\u0E21\u0E37\u0E48\u0E2D\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A
-    disabled: round === 'CONFIRMED' || dvJob.busy, // ล็อกช่องเงื่อนไขระหว่างกำลังคำนวณด้วย
-    style: { border: 0, padding: 0, margin: 0, minWidth: 0 }
-  }, /*#__PURE__*/React.createElement(ClSec, {
-    title: "\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E1B\u0E31\u0E19\u0E1C\u0E25 \u2013 \u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19"
-  },/*#__PURE__*/React.createElement("div", {
+    }), " \u0E25\u0E49\u0E32\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25"), /*#__PURE__*/React.createElement("button", {
+      className: "btn primary sm",
+      onClick: run,
+      disabled: dvJob.busy
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "check",
+      size: 13
+    }), " \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25")) : null
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "lrq-inbox-tabs dv-tabs"
+  }, [['run', 'ประมวลรอบ'], ['assoc', 'ขั้นเงินสมาคม']].map(t => /*#__PURE__*/React.createElement("button", {
+    key: t[0],
+    className: 'lrq-itab' + (tab === t[0] ? ' active' : ''),
+    onClick: () => setTab(t[0])
+  }, t[1]))), tab === 'assoc' ? /*#__PURE__*/React.createElement(DvAssocPanel, {
+    year: year,
+    setYear: setYear,
+    rounds: rounds,
+    onToast: onToast
+  }) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(ClSec, {
+    title: "\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25"
+  }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
   }, /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E1B\u0E35\u0E1B\u0E31\u0E19\u0E1C\u0E25",
@@ -775,49 +655,44 @@ function DividendProcessRunPage({
     }
   })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E40\u0E23\u0E34\u0E48\u0E21\u0E1B\u0E35\u0E1A\u0E31\u0E0D\u0E0A\u0E35",
-    w: 180
-  }, /*#__PURE__*/React.createElement("input", {
-    className: "l2-input",
-    type: "date",
-    value: from,
-    onChange: e => {
-      setFrom(e.target.value);
-      setResult(null);
-    }
+    w: 170
+  }, /*#__PURE__*/React.createElement(ClRO, {
+    value: dvWhen(fy.from)
   })), /*#__PURE__*/React.createElement(PcClFld, {
     label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E2A\u0E34\u0E49\u0E19\u0E2A\u0E38\u0E14\u0E1B\u0E35\u0E1A\u0E31\u0E0D\u0E0A\u0E35",
-    w: 180
-  }, /*#__PURE__*/React.createElement("input", {
-    className: "l2-input",
-    type: "date",
-    value: to,
+    w: 170
+  }, /*#__PURE__*/React.createElement(ClRO, {
+    value: dvWhen(fy.to)
+  })), /*#__PURE__*/React.createElement(PcClFld, {
+    label: "\u0E0A\u0E19\u0E34\u0E14\u0E23\u0E2D\u0E1A",
+    w: 190,
+    required: true
+  }, /*#__PURE__*/React.createElement("select", {
+    className: "l2-select",
+    value: kind,
     onChange: e => {
-      setTo(e.target.value);
+      setKind(e.target.value);
+      setRate('');
+      setErr('');
       setResult(null);
     }
-  })), /*#__PURE__*/React.createElement(PcClFld, {
-    label: "% \u0E1B\u0E31\u0E19\u0E1C\u0E25",
-    w: 140,
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E0A\u0E19\u0E34\u0E14\u0E23\u0E2D\u0E1A"), DV_KINDS.map(k => /*#__PURE__*/React.createElement("option", {
+    key: k[0],
+    value: k[0]
+  }, k[1])))), /*#__PURE__*/React.createElement(PcClFld, {
+    label: '% ' + (kindName(kind) || 'อัตรา'),
+    w: 150,
     required: true
   }, /*#__PURE__*/React.createElement("input", {
     className: "l2-input",
-    value: divRate,
+    value: rate,
+    disabled: !kind,
+    placeholder: "0.00",
     onChange: e => {
-      setDivRate(e.target.value);
-      setResult(null);
-    },
-    style: {
-      textAlign: 'right'
-    }
-  })), /*#__PURE__*/React.createElement(PcClFld, {
-    label: "% \u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19",
-    w: 140,
-    required: true
-  }, /*#__PURE__*/React.createElement("input", {
-    className: "l2-input",
-    value: rebRate,
-    onChange: e => {
-      setRebRate(e.target.value);
+      setRate(e.target.value);
+      setErr('');
       setResult(null);
     },
     style: {
@@ -829,59 +704,724 @@ function DividendProcessRunPage({
   }, /*#__PURE__*/React.createElement("select", {
     className: "l2-select",
     value: source,
-    onChange: e => {
-      setSource(e.target.value);
-      setResult(null);
-    }
+    onChange: e => setSource(e.target.value)
   }, ['ประมวลจากข้อมูลปัจจุบัน', 'ประมวลจากข้อมูลสิ้นปีบัญชี', 'ประมวลจากข้อมูลที่ตั้งไว้'].map(o => /*#__PURE__*/React.createElement("option", {
     key: o
   }, o))))), /*#__PURE__*/React.createElement("div", {
+    className: "pmb-help"
+  }, "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E40\u0E23\u0E34\u0E48\u0E21/\u0E2A\u0E34\u0E49\u0E19\u0E2A\u0E38\u0E14\u0E1B\u0E35\u0E1A\u0E31\u0E0D\u0E0A\u0E35\u0E15\u0E32\u0E21\u0E17\u0E35\u0E48\u0E1C\u0E39\u0E49\u0E14\u0E39\u0E41\u0E25\u0E23\u0E30\u0E1A\u0E1A\u0E15\u0E31\u0E49\u0E07 (\u0E2D\u0E48\u0E32\u0E19\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E40\u0E14\u0E35\u0E22\u0E27) \xB7 \u0E2D\u0E31\u0E15\u0E23\u0E32\u0E44\u0E21\u0E48\u0E21\u0E35\u0E04\u0E48\u0E32\u0E15\u0E31\u0E49\u0E07\u0E15\u0E49\u0E19 \xB7 \u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E0A\u0E19\u0E34\u0E14\u0E43\u0E14\u0E44\u0E14\u0E49\u0E23\u0E2D\u0E1A\u0E02\u0E2D\u0E07\u0E0A\u0E19\u0E34\u0E14\u0E19\u0E31\u0E49\u0E19\u0E2B\u0E19\u0E36\u0E48\u0E07\u0E23\u0E2D\u0E1A (\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E0B\u0E49\u0E33\u0E08\u0E30\u0E41\u0E17\u0E19\u0E23\u0E2D\u0E1A\u0E17\u0E14\u0E25\u0E2D\u0E07\u0E40\u0E14\u0E34\u0E21) \xB7 \u0E16\u0E49\u0E32\u0E1B\u0E34\u0E14\u0E2B\u0E19\u0E49\u0E32\u0E02\u0E13\u0E30\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25 \u0E07\u0E32\u0E19\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E17\u0E33\u0E15\u0E48\u0E2D\u0E08\u0E19\u0E08\u0E1A"), /*#__PURE__*/React.createElement("div", {
     style: {
-      marginTop: 14,
-      display: 'grid',
-      gap: 10
+      marginTop: 14
     }
   }, /*#__PURE__*/React.createElement(ClCheck, {
-    label: "\u0E15\u0E31\u0E49\u0E07\u0E2A\u0E31\u0E07\u0E01\u0E31\u0E14\u0E1B\u0E31\u0E19\u0E1C\u0E25",
+    label: 'ตั้งสังกัด' + (kindName(kind) || 'ปันผล'),
     checked: setAffil,
-    onChange: v => {
-      setSetAffil(v);
-      setResult(null);
-    }
-  })))), summary && /*#__PURE__*/React.createElement(ClSec, {
-    title: "\u0E2A\u0E23\u0E38\u0E1B\u0E22\u0E2D\u0E14\u0E08\u0E31\u0E14\u0E2A\u0E23\u0E23",
+    onChange: v => setSetAffil(v)
+  })), err && /*#__PURE__*/React.createElement("div", {
+    className: "sr-error",
+    role: "alert",
     style: {
       marginTop: 12
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 14
+  }), " ", err)), /*#__PURE__*/React.createElement(DvJobBanner, {
+    job: dvJob.job,
+    onStop: dvJob.stop,
+    onRetry: run
+  }), /*#__PURE__*/React.createElement(ClResult, {
+    result: result
+  }), /*#__PURE__*/React.createElement(ClSec, {
+    title: 'รอบประมวลของปี ' + year,
+    style: {
+      marginTop: 12
+    }
+  }, heldN > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "dn-status-alert warn",
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 15
+  }), /*#__PURE__*/React.createElement("span", null, "\u0E22\u0E2D\u0E14\u0E01\u0E31\u0E19\u0E44\u0E27\u0E49 (\u0E1B\u0E31\u0E19\u0E1C\u0E25/\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19\u0E02\u0E2D\u0E07\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01\u0E17\u0E35\u0E48\u0E16\u0E39\u0E01\u0E2D\u0E32\u0E22\u0E31\u0E14 \u2014 \u0E44\u0E21\u0E48\u0E08\u0E48\u0E32\u0E22\u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E08\u0E30\u0E1B\u0E25\u0E14) ", /*#__PURE__*/React.createElement("b", null, heldN), " \u0E23\u0E32\u0E22 \u0E23\u0E27\u0E21 ", /*#__PURE__*/React.createElement("b", {
+    className: "mono"
+  }, clMoney(heldTotal)), " \u0E1A\u0E32\u0E17")), /*#__PURE__*/React.createElement("div", {
     className: "table-wrap",
     style: {
-      marginTop: 10,
-      overflowX: 'auto'
+      marginTop: 10
     }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "table-scroll"
   }, /*#__PURE__*/React.createElement("table", {
     className: "tbl",
     style: {
-      fontSize: 12.5
+      minWidth: 1180
     }
-  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", {
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "\u0E40\u0E25\u0E02\u0E17\u0E35\u0E48\u0E23\u0E2D\u0E1A"), /*#__PURE__*/React.createElement("th", null, "\u0E0A\u0E19\u0E34\u0E14"), /*#__PURE__*/React.createElement("th", null, "\u0E2A\u0E16\u0E32\u0E19\u0E30"), /*#__PURE__*/React.createElement("th", {
     style: {
-      minWidth: 300
+      textAlign: 'right'
     }
-  }, "\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23"), /*#__PURE__*/React.createElement("th", {
-    className: "num",
+  }, "\u0E2D\u0E31\u0E15\u0E23\u0E32 (\u0E15\u0E23\u0E36\u0E07\u0E15\u0E2D\u0E19\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19)"), /*#__PURE__*/React.createElement("th", {
     style: {
-      minWidth: 180
+      textAlign: 'right'
     }
-  }, "\u0E08\u0E33\u0E19\u0E27\u0E19\u0E40\u0E07\u0E34\u0E19 (\u0E1A\u0E32\u0E17)"))), /*#__PURE__*/React.createElement("tbody", null, summary.map(s => /*#__PURE__*/React.createElement("tr", {
-    key: s.label
-  }, /*#__PURE__*/React.createElement("td", null, s.label), /*#__PURE__*/React.createElement("td", {
-    className: "num mono"
-  }, clMoney(s.value)))))))), demoPanel, postPanel, React.createElement(DvJobBanner, { job: dvJob.job, onStop: dvJob.stop, onRetry: run }), /*#__PURE__*/React.createElement(ClResult, {
-    result: result
-  }), postResult && h('div', { key: 'post-result' },
-    h('div', { style: { marginTop: 16, fontSize: 14, fontWeight: 600 } }, 'ผลการผ่านรายการเข้าทะเบียน'),
-    h(ClResult, { result: postResult })), dvModals);
+  }, "\u0E10\u0E32\u0E19\u0E17\u0E35\u0E48\u0E43\u0E0A\u0E49\u0E04\u0E34\u0E14 (\u0E1A\u0E32\u0E17)"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E22\u0E2D\u0E14\u0E23\u0E27\u0E21 (\u0E1A\u0E32\u0E17)"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E23\u0E32\u0E22\u0E1C\u0E25\u0E15\u0E48\u0E32\u0E07\u0E2A\u0E2D\u0E07\u0E27\u0E34\u0E18\u0E35"), /*#__PURE__*/React.createElement("th", null, "\u0E1C\u0E39\u0E49\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19 / \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      width: 220
+    }
+  }, "\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23"))), /*#__PURE__*/React.createElement("tbody", null, sorted.map(r => {
+    const st = DV_ST[r.status];
+    return /*#__PURE__*/React.createElement("tr", {
+      key: r.no
+    }, /*#__PURE__*/React.createElement("td", {
+      className: "mono"
+    }, r.no), /*#__PURE__*/React.createElement("td", null, kindName(r.kind)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+      className: 'pill ' + st[1]
+    }, st[0]), r.used && /*#__PURE__*/React.createElement("span", {
+      className: "pill neutral pmb-tag"
+    }, "\u0E19\u0E33\u0E44\u0E1B\u0E43\u0E0A\u0E49\u0E15\u0E48\u0E2D\u0E41\u0E25\u0E49\u0E27")), /*#__PURE__*/React.createElement("td", {
+      className: "mono",
+      style: {
+        textAlign: 'right'
+      }
+    }, dvPct(r.rate)), /*#__PURE__*/React.createElement("td", {
+      className: "mono",
+      style: {
+        textAlign: 'right'
+      }
+    }, clMoney(r.base)), /*#__PURE__*/React.createElement("td", {
+      className: "mono",
+      style: {
+        textAlign: 'right'
+      }
+    }, clMoney(r.amount)), /*#__PURE__*/React.createElement("td", {
+      className: "mono",
+      style: {
+        textAlign: 'right'
+      }
+    }, r.kind === 'reb' ? r.diffCount + ' ราย' : '—'), /*#__PURE__*/React.createElement("td", {
+      style: {
+        fontSize: 12
+      }
+    }, r.status === 'confirmed' ? r.confirmedBy + ' · ' + dvWhen(r.confirmedAt) : r.status === 'cancelled' ? r.cancelledBy + ' · ' + dvWhen(r.cancelledAt) + ' — ' + r.cancelWhy : /*#__PURE__*/React.createElement("span", {
+      className: "muted"
+    }, "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E42\u0E14\u0E22 ", r.runBy, " \xB7 ", dvWhen(r.runAt))), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        gap: 6
+      }
+    }, r.status === 'trial' && /*#__PURE__*/React.createElement("button", {
+      className: "btn primary sm",
+      onClick: () => setAsk({
+        r,
+        act: 'confirm'
+      })
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "check",
+      size: 12
+    }), " \u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E23\u0E2D\u0E1A"), r.status !== 'cancelled' && /*#__PURE__*/React.createElement("button", {
+      className: "btn danger sm",
+      onClick: () => openCancel(r)
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "close",
+      size: 12
+    }), " \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A"))));
+  }), !sorted.length && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    colSpan: 9,
+    className: "muted",
+    style: {
+      textAlign: 'center',
+      padding: '26px 0'
+    }
+  }, "\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E23\u0E2D\u0E1A\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E02\u0E2D\u0E07\u0E1B\u0E35\u0E19\u0E35\u0E49")))))), /*#__PURE__*/React.createElement("div", {
+    className: "pmb-help"
+  }, "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E23\u0E2D\u0E1A\u0E41\u0E25\u0E49\u0E27 \u0E23\u0E30\u0E1A\u0E1A\u0E15\u0E23\u0E36\u0E07\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E41\u0E25\u0E30\u0E10\u0E32\u0E19\u0E17\u0E35\u0E48\u0E43\u0E0A\u0E49\u0E04\u0E34\u0E14 \u0E1E\u0E23\u0E49\u0E2D\u0E21\u0E1C\u0E39\u0E49\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E41\u0E25\u0E30\u0E40\u0E27\u0E25\u0E32 \xB7 \u0E23\u0E2D\u0E1A\u0E17\u0E35\u0E48\u0E16\u0E39\u0E01\u0E19\u0E33\u0E44\u0E1B\u0E43\u0E0A\u0E49\u0E15\u0E48\u0E2D\u0E41\u0E25\u0E49\u0E27 (\u0E23\u0E27\u0E21\u0E2B\u0E25\u0E31\u0E07\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23) \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49 \u0E41\u0E25\u0E30\u0E44\u0E21\u0E48\u0E21\u0E35\u0E27\u0E34\u0E18\u0E35\u0E01\u0E25\u0E31\u0E1A\u0E1C\u0E25"))), ask && ask.act === 'confirm' && /*#__PURE__*/React.createElement(DvAsk, {
+    title: 'ยืนยันรอบ' + kindName(ask.r.kind) + ' ' + ask.r.no,
+    ok: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E23\u0E2D\u0E1A",
+    onOk: () => doConfirm(ask.r),
+    onCancel: () => setAsk(null)
+  }, "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E23\u0E2D\u0E1A", kindName(ask.r.kind), " \u0E1B\u0E35 ", ask.r.year, " \u0E2D\u0E31\u0E15\u0E23\u0E32 ", dvPct(ask.r.rate), " \u0E22\u0E2D\u0E14\u0E23\u0E27\u0E21 ", clMoney(ask.r.amount), " \u0E1A\u0E32\u0E17? \u0E40\u0E21\u0E37\u0E48\u0E2D\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19 \u0E23\u0E30\u0E1A\u0E1A\u0E15\u0E23\u0E36\u0E07\u0E04\u0E48\u0E32\u0E15\u0E31\u0E49\u0E07\u0E02\u0E2D\u0E07\u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49\u0E44\u0E27\u0E49", ask.r.kind === 'reb' && /*#__PURE__*/React.createElement("div", {
+    className: "muted",
+    style: {
+      marginTop: 8
+    }
+  }, "\u0E21\u0E35\u0E23\u0E32\u0E22\u0E1C\u0E25\u0E15\u0E48\u0E32\u0E07\u0E2A\u0E2D\u0E07\u0E27\u0E34\u0E18\u0E35\u0E04\u0E34\u0E14 ", ask.r.diffCount, " \u0E23\u0E32\u0E22 \u2014 \u0E15\u0E23\u0E27\u0E08\u0E14\u0E49\u0E27\u0E22\u0E21\u0E37\u0E2D\u0E43\u0E2B\u0E49\u0E40\u0E2A\u0E23\u0E47\u0E08\u0E01\u0E48\u0E2D\u0E19\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19 (\u0E2B\u0E25\u0E31\u0E07\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E08\u0E30\u0E44\u0E21\u0E48\u0E41\u0E2A\u0E14\u0E07\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E15\u0E23\u0E27\u0E08\u0E14\u0E49\u0E27\u0E22\u0E21\u0E37\u0E2D\u0E41\u0E25\u0E49\u0E27)")), ask && ask.act === 'used' && /*#__PURE__*/React.createElement(DvAsk, {
+    title: "\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49",
+    ok: "\u0E15\u0E01\u0E25\u0E07",
+    onOk: () => setAsk(null),
+    onCancel: () => setAsk(null)
+  }, "\u0E23\u0E2D\u0E1A ", ask.r.no, " \u0E16\u0E39\u0E01\u0E19\u0E33\u0E44\u0E1B\u0E43\u0E0A\u0E49\u0E15\u0E48\u0E2D\u0E41\u0E25\u0E49\u0E27 (\u0E23\u0E27\u0E21\u0E2B\u0E25\u0E31\u0E07\u0E1C\u0E48\u0E32\u0E19\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23) \u0E08\u0E36\u0E07\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49 \u0E41\u0E25\u0E30\u0E44\u0E21\u0E48\u0E21\u0E35\u0E27\u0E34\u0E18\u0E35\u0E01\u0E25\u0E31\u0E1A\u0E1C\u0E25"), ask && ask.act === 'cancel' && /*#__PURE__*/React.createElement(DvAsk, {
+    title: 'ยกเลิกรอบ ' + ask.r.no,
+    ok: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A",
+    danger: true,
+    onOk: () => doCancel(ask.r),
+    onCancel: () => setAsk(null)
+  }, /*#__PURE__*/React.createElement("div", null, "\u0E15\u0E23\u0E27\u0E08\u0E01\u0E48\u0E2D\u0E19\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01: \u0E23\u0E2D\u0E1A\u0E19\u0E35\u0E49\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E16\u0E39\u0E01\u0E19\u0E33\u0E44\u0E1B\u0E43\u0E0A\u0E49\u0E15\u0E48\u0E2D \xB7 \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E41\u0E25\u0E49\u0E27\u0E15\u0E49\u0E2D\u0E07\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E43\u0E2B\u0E21\u0E48"), /*#__PURE__*/React.createElement("label", {
+    className: "lt-modal-label",
+    style: {
+      marginTop: 12
+    }
+  }, "\u0E40\u0E2B\u0E15\u0E38\u0E1C\u0E25\u0E17\u0E35\u0E48\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E2D\u0E1A ", /*#__PURE__*/React.createElement("span", {
+    className: "cfg-required"
+  }, "*")), /*#__PURE__*/React.createElement("textarea", {
+    className: "cfg-input",
+    rows: 3,
+    value: why,
+    onChange: e => {
+      setWhy(e.target.value);
+      setAskErr('');
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "pmb-help"
+  }, "\u0E44\u0E21\u0E48\u0E40\u0E01\u0E34\u0E19 255 \u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23\u0E44\u0E17\u0E22 \u0E2B\u0E23\u0E37\u0E2D 765 \u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23\u0E2D\u0E31\u0E07\u0E01\u0E24\u0E29/\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02"), askErr && /*#__PURE__*/React.createElement("div", {
+    className: "sr-error",
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 14
+  }), " ", askErr)));
+}
+function DvAsk({
+  title,
+  ok,
+  danger,
+  onOk,
+  onCancel,
+  children
+}) {
+  return ReactDOM.createPortal(/*#__PURE__*/React.createElement("div", {
+    "data-pc-own": "1"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "modal-backdrop",
+    onClick: onCancel
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "modal-card",
+    role: "alertdialog",
+    "aria-modal": "true",
+    "aria-label": title,
+    style: {
+      width: 540,
+      maxWidth: '95vw'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "modal-head"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "gc-modal-ico"
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: danger ? 'info' : 'check'
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      minWidth: 0
+    }
+  }, /*#__PURE__*/React.createElement("h2", null, title)), /*#__PURE__*/React.createElement("button", {
+    className: "close-btn",
+    onClick: onCancel,
+    "aria-label": "\u0E1B\u0E34\u0E14"
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "close"
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "modal-body",
+    style: {
+      fontSize: 13,
+      lineHeight: 1.6
+    }
+  }, children), /*#__PURE__*/React.createElement("div", {
+    className: "dba-drawer-foot",
+    style: {
+      position: 'static'
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn",
+    onClick: onCancel
+  }, "\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01"), /*#__PURE__*/React.createElement("button", {
+    className: danger ? 'btn danger' : 'btn primary',
+    onClick: onOk
+  }, ok)))), document.body);
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  ขั้นเงินสมาคม (4 หน้า): นำเข้าไฟล์ยอดสมาคม · แตกยอดหัก · ติดตามยอดค้าง · ใบทวง
+//  ฐานหัก = ปันผล + เฉลี่ยคืน (ต้องยืนยันทั้งสองรอบ) · อายัดปันผล = ไม่หักจนกว่าจะปลด
+//  ระบบบันทึกการออกใบทวงและการชำระ แต่ไม่พิมพ์ใบทวง (ยังไม่มีแบบฟอร์ม)
+// ════════════════════════════════════════════════════════════════════
+const DV_ASSOC_FILE = [{
+  reg: '061402',
+  name: 'น.ส.วรรณี  ยิ้มบางอ้อ',
+  due: 280,
+  div: 1500,
+  reb: 400
+}, {
+  reg: '058935',
+  name: 'น.ส.ธัญญพร  เล้าจิรพงศ์',
+  due: 280,
+  div: 100,
+  reb: 0
+}, {
+  reg: '050017',
+  name: 'นางชลธิชา  จาเกาะ',
+  due: 280,
+  div: 900,
+  reb: 200,
+  frozen: true
+}, {
+  reg: '046106',
+  name: 'นายปรีชา  ยุติศรี',
+  due: 280,
+  div: 0,
+  reb: 0,
+  noResult: true
+}, {
+  reg: '051169',
+  name: 'น.ส.พรพิมล  ฝอยทอง',
+  due: 560,
+  div: 2350,
+  reb: 610
+}];
+const DV_ASSOC_TABS = [['import', 'นำเข้าไฟล์ยอดสมาคม'], ['split', 'แตกยอดหัก'], ['track', 'ติดตามยอดค้าง'], ['dun', 'ใบทวง']];
+function DvAssocPanel({
+  year,
+  setYear,
+  rounds,
+  onToast
+}) {
+  const {
+    useState
+  } = React;
+  const [sub, setSub] = useState('import');
+  const [st, setSt] = useState(() => window.DV_ASSOC_STATE && window.DV_ASSOC_STATE.year === year ? window.DV_ASSOC_STATE : {
+    year,
+    file: null,
+    split: null,
+    pays: {},
+    duns: []
+  });
+  const put = n => {
+    window.DV_ASSOC_STATE = n;
+    setSt(n);
+  };
+  const [msg, setMsg] = useState('');
+  const [pay, setPay] = useState(null);
+  const [payAmt, setPayAmt] = useState('');
+  const [payDate, setPayDate] = useState('');
+  const [payErr, setPayErr] = useState('');
+  const yr = rounds.filter(r => r.year === year);
+  const anyRound = yr.some(r => r.status !== 'cancelled');
+  const bothConfirmed = ['div', 'reb'].every(k => yr.some(r => r.kind === k && r.status === 'confirmed'));
+  const doImport = e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (!anyRound) return setMsg('ยังไม่มีรอบปันผลของปี ' + year + ' ที่ไม่ถูกยกเลิก — นำเข้าไฟล์ยอดสมาคมไม่ได้');
+    if (!/\.(xlsx|xls)$/i.test(f.name)) return setMsg('ไฟล์ต้องเป็น Excel (.xlsx หรือ .xls) 2 คอลัมน์: เลขสมาชิก และยอดที่ต้องหัก');
+    setMsg('');
+    put({
+      ...st,
+      year,
+      file: {
+        name: f.name,
+        at: dvStamp(),
+        by: dvUser(),
+        rows: DV_ASSOC_FILE
+      },
+      split: null,
+      pays: {},
+      duns: []
+    });
+    onToast && onToast('นำเข้าไฟล์ยอดสมาคม ' + DV_ASSOC_FILE.length + ' รายการแล้ว');
+  };
+  const doSplit = () => {
+    if (!st.file) return setMsg('กรุณานำเข้าไฟล์ยอดสมาคมก่อน');
+    if (!bothConfirmed) return setMsg('ต้องยืนยันทั้งรอบปันผลและรอบเฉลี่ยคืนของปี ' + year + ' ก่อน จึงแตกยอดหักได้');
+    setMsg('');
+    const rows = st.file.rows.map(r => {
+      const base = r.noResult ? 0 : r.div + r.reb;
+      const cut = r.frozen ? 0 : Math.min(base, r.due);
+      return {
+        ...r,
+        base,
+        cut,
+        owe: r.frozen ? 0 : r.due - cut,
+        net: base - cut,
+        note: r.frozen ? 'ปันผลถูกอายัด — ไม่หักจนกว่าจะปลด' : r.noResult ? 'ไม่มีผลปันผล ฐานหัก 0.00 — ปิดทันทีและออกใบทวงเต็มยอด' : r.due > base ? 'หักได้ไม่ครบ ส่งใบทวงส่วนที่ค้าง' : ''
+      };
+    });
+    put({
+      ...st,
+      split: {
+        at: dvStamp(),
+        by: dvUser(),
+        rows
+      }
+    });
+    onToast && onToast('แตกยอดหักเงินสมาคมแล้ว');
+  };
+  const owe = st.split ? st.split.rows.filter(r => r.owe > 0) : [];
+  const paid = reg => (st.pays[reg] || []).reduce((s, p) => s + p.amt, 0);
+  const left = r => Math.max(0, r.owe - paid(r.reg));
+  const dunOf = reg => st.duns.filter(d => d.reg === reg);
+  const issueDun = r => {
+    put({
+      ...st,
+      duns: [...st.duns, {
+        no: 'DUN' + year.slice(-2) + String(st.duns.length + 1).padStart(4, '0'),
+        reg: r.reg,
+        name: r.name,
+        amt: left(r),
+        at: dvStamp(),
+        by: dvUser()
+      }]
+    });
+    onToast && onToast('บันทึกการออกใบทวง ' + r.reg + ' แล้ว (ระบบไม่พิมพ์ใบทวง)');
+  };
+  const savePay = () => {
+    const a = Number(String(payAmt).replace(/,/g, ''));
+    if (!(a > 0)) return setPayErr('กรุณาระบุยอดที่ชำระ');
+    if (a > left(pay)) return setPayErr('ยอดชำระต้องไม่เกินยอดค้าง ' + clMoney(left(pay)) + ' บาท');
+    if (!payDate) return setPayErr('กรุณาระบุวันที่ชำระ');
+    put({
+      ...st,
+      pays: {
+        ...st.pays,
+        [pay.reg]: [...(st.pays[pay.reg] || []), {
+          amt: a,
+          date: payDate,
+          by: dvUser(),
+          at: dvStamp()
+        }]
+      }
+    });
+    setPay(null);
+  };
+  const money = v => /*#__PURE__*/React.createElement("td", {
+    className: "mono",
+    style: {
+      textAlign: 'right'
+    }
+  }, clMoney(v));
+  const gate = (ok, text) => !ok && /*#__PURE__*/React.createElement("div", {
+    className: "dn-status-alert warn",
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 15
+  }), /*#__PURE__*/React.createElement("span", null, text));
+  return /*#__PURE__*/React.createElement(ClSec, {
+    title: 'ขั้นเงินสมาคม · ปีปันผล ' + year
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "lrq-inbox-toolbar",
+    style: {
+      marginTop: 10,
+      marginBottom: 6
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "lrq-inbox-tabs"
+  }, DV_ASSOC_TABS.map((t, i) => /*#__PURE__*/React.createElement("button", {
+    key: t[0],
+    className: 'lrq-itab' + (sub === t[0] ? ' active' : ''),
+    onClick: () => {
+      setSub(t[0]);
+      setMsg('');
+    }
+  }, i + 1, ". ", t[1]))), /*#__PURE__*/React.createElement("span", {
+    className: "spacer"
+  }), /*#__PURE__*/React.createElement(PcClFld, {
+    label: "\u0E1B\u0E35\u0E1B\u0E31\u0E19\u0E1C\u0E25",
+    w: 120
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "l2-input",
+    value: year,
+    onChange: e => setYear(e.target.value),
+    style: {
+      textAlign: 'right'
+    }
+  }))), msg && /*#__PURE__*/React.createElement("div", {
+    className: "sr-error",
+    role: "alert",
+    style: {
+      marginTop: 8
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 14
+  }), " ", msg), sub === 'import' && /*#__PURE__*/React.createElement("div", null, gate(anyRound, 'ยังไม่มีรอบปันผลของปี ' + year + ' ที่ไม่ถูกยกเลิก — ต้องประมวลปันผลของปีนั้นก่อนจึงนำเข้าได้'), /*#__PURE__*/React.createElement("div", {
+    className: "dv-assoc-bar"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: 'btn primary sm' + (anyRound ? '' : ' disabled'),
+    style: anyRound ? undefined : {
+      pointerEvents: 'none',
+      opacity: .55
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "upload",
+    size: 13
+  }), " \u0E40\u0E25\u0E37\u0E2D\u0E01\u0E44\u0E1F\u0E25\u0E4C Excel", /*#__PURE__*/React.createElement("input", {
+    type: "file",
+    accept: ".xlsx,.xls",
+    hidden: true,
+    onChange: doImport
+  })), /*#__PURE__*/React.createElement("span", {
+    className: "muted"
+  }, "\u0E44\u0E1F\u0E25\u0E4C 2 \u0E04\u0E2D\u0E25\u0E31\u0E21\u0E19\u0E4C: \u0E40\u0E25\u0E02\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01 \xB7 \u0E22\u0E2D\u0E14\u0E17\u0E35\u0E48\u0E15\u0E49\u0E2D\u0E07\u0E2B\u0E31\u0E01 ", st.file && /*#__PURE__*/React.createElement(React.Fragment, null, " \u2014 \u0E19\u0E33\u0E40\u0E02\u0E49\u0E32 ", /*#__PURE__*/React.createElement("b", null, st.file.name), " \u0E42\u0E14\u0E22 ", st.file.by, " \xB7 ", dvWhen(st.file.at)))), /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap",
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "table-scroll"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "tbl"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "\u0E40\u0E25\u0E02\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01"), /*#__PURE__*/React.createElement("th", null, "\u0E0A\u0E37\u0E48\u0E2D-\u0E0A\u0E37\u0E48\u0E2D\u0E2A\u0E01\u0E38\u0E25"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E22\u0E2D\u0E14\u0E17\u0E35\u0E48\u0E15\u0E49\u0E2D\u0E07\u0E2B\u0E31\u0E01 (\u0E1A\u0E32\u0E17)"), /*#__PURE__*/React.createElement("th", null, "\u0E1C\u0E25\u0E15\u0E23\u0E27\u0E08\u0E44\u0E1F\u0E25\u0E4C"))), /*#__PURE__*/React.createElement("tbody", null, st.file ? st.file.rows.map(r => /*#__PURE__*/React.createElement("tr", {
+    key: r.reg
+  }, /*#__PURE__*/React.createElement("td", {
+    className: "mono"
+  }, r.reg), /*#__PURE__*/React.createElement("td", null, r.name), money(r.due), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+    className: "pill ok"
+  }, "\u0E1E\u0E1A\u0E43\u0E19\u0E17\u0E30\u0E40\u0E1A\u0E35\u0E22\u0E19\u0E2A\u0E21\u0E32\u0E04\u0E21")))) : /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    colSpan: 4,
+    className: "muted",
+    style: {
+      textAlign: 'center',
+      padding: '26px 0'
+    }
+  }, "\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E19\u0E33\u0E40\u0E02\u0E49\u0E32\u0E44\u0E1F\u0E25\u0E4C\u0E22\u0E2D\u0E14\u0E2A\u0E21\u0E32\u0E04\u0E21\u0E02\u0E2D\u0E07\u0E1B\u0E35\u0E19\u0E35\u0E49"))))))), sub === 'split' && /*#__PURE__*/React.createElement("div", null, gate(bothConfirmed, 'ฐานหัก = ปันผล + เฉลี่ยคืน — ต้องยืนยันทั้งรอบปันผลและรอบเฉลี่ยคืนของปี ' + year + ' ก่อน จึงแตกยอดหักได้'), /*#__PURE__*/React.createElement("div", {
+    className: "dv-assoc-bar"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn primary sm",
+    disabled: !st.file || !bothConfirmed,
+    onClick: doSplit
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "check",
+    size: 13
+  }), " \u0E41\u0E15\u0E01\u0E22\u0E2D\u0E14\u0E2B\u0E31\u0E01"), st.split && /*#__PURE__*/React.createElement("span", {
+    className: "muted"
+  }, "\u0E41\u0E15\u0E01\u0E22\u0E2D\u0E14\u0E42\u0E14\u0E22 ", st.split.by, " \xB7 ", dvWhen(st.split.at))), /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap",
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "table-scroll"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "tbl",
+    style: {
+      minWidth: 1100
+    }
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "\u0E40\u0E25\u0E02\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01"), /*#__PURE__*/React.createElement("th", null, "\u0E0A\u0E37\u0E48\u0E2D-\u0E0A\u0E37\u0E48\u0E2D\u0E2A\u0E01\u0E38\u0E25"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E1B\u0E31\u0E19\u0E1C\u0E25"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E10\u0E32\u0E19\u0E2B\u0E31\u0E01"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E22\u0E2D\u0E14\u0E2A\u0E21\u0E32\u0E04\u0E21"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E2B\u0E31\u0E01\u0E44\u0E14\u0E49"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E04\u0E49\u0E32\u0E07 (\u0E2A\u0E48\u0E07\u0E43\u0E1A\u0E17\u0E27\u0E07)"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E08\u0E48\u0E32\u0E22\u0E2A\u0E38\u0E17\u0E18\u0E34"), /*#__PURE__*/React.createElement("th", null, "\u0E2B\u0E21\u0E32\u0E22\u0E40\u0E2B\u0E15\u0E38"))), /*#__PURE__*/React.createElement("tbody", null, st.split ? st.split.rows.map(r => /*#__PURE__*/React.createElement("tr", {
+    key: r.reg
+  }, /*#__PURE__*/React.createElement("td", {
+    className: "mono"
+  }, r.reg), /*#__PURE__*/React.createElement("td", null, r.name), money(r.div), money(r.reb), money(r.base), money(r.due), money(r.cut), money(r.owe), money(r.net), /*#__PURE__*/React.createElement("td", {
+    style: {
+      fontSize: 12
+    }
+  }, r.frozen ? /*#__PURE__*/React.createElement("span", {
+    className: "pill neutral"
+  }, "\u0E2D\u0E32\u0E22\u0E31\u0E14") : null, " ", r.note))) : /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    colSpan: 10,
+    className: "muted",
+    style: {
+      textAlign: 'center',
+      padding: '26px 0'
+    }
+  }, "\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E41\u0E15\u0E01\u0E22\u0E2D\u0E14\u0E2B\u0E31\u0E01"))))))), sub === 'track' && /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap",
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "table-scroll"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "tbl",
+    style: {
+      minWidth: 1000
+    }
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "\u0E40\u0E25\u0E02\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01"), /*#__PURE__*/React.createElement("th", null, "\u0E0A\u0E37\u0E48\u0E2D-\u0E0A\u0E37\u0E48\u0E2D\u0E2A\u0E01\u0E38\u0E25"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E22\u0E2D\u0E14\u0E04\u0E49\u0E32\u0E07 (\u0E1A\u0E32\u0E17)"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E0A\u0E33\u0E23\u0E30\u0E41\u0E25\u0E49\u0E27"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E04\u0E07\u0E04\u0E49\u0E32\u0E07"), /*#__PURE__*/React.createElement("th", null, "\u0E2A\u0E16\u0E32\u0E19\u0E30"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      width: 260
+    }
+  }, "\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23"))), /*#__PURE__*/React.createElement("tbody", null, owe.map(r => {
+    const l = left(r);
+    const d = dunOf(r.reg).length;
+    return /*#__PURE__*/React.createElement("tr", {
+      key: r.reg
+    }, /*#__PURE__*/React.createElement("td", {
+      className: "mono"
+    }, r.reg), /*#__PURE__*/React.createElement("td", null, r.name), money(r.owe), money(paid(r.reg)), money(l), /*#__PURE__*/React.createElement("td", null, l === 0 ? /*#__PURE__*/React.createElement("span", {
+      className: "pill ok"
+    }, "\u0E0A\u0E33\u0E23\u0E30\u0E04\u0E23\u0E1A\u0E41\u0E25\u0E49\u0E27") : d ? /*#__PURE__*/React.createElement("span", {
+      className: "pill info"
+    }, "\u0E2D\u0E2D\u0E01\u0E43\u0E1A\u0E17\u0E27\u0E07\u0E41\u0E25\u0E49\u0E27 (", d, ")") : /*#__PURE__*/React.createElement("span", {
+      className: "pill warn"
+    }, "\u0E04\u0E49\u0E32\u0E07")), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        gap: 6
+      }
+    }, l > 0 && /*#__PURE__*/React.createElement("button", {
+      className: "btn sm",
+      onClick: () => issueDun(r)
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "send",
+      size: 12
+    }), " \u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E2D\u0E2D\u0E01\u0E43\u0E1A\u0E17\u0E27\u0E07"), l > 0 && /*#__PURE__*/React.createElement("button", {
+      className: "btn primary sm",
+      onClick: () => {
+        setPay(r);
+        setPayAmt('');
+        setPayDate('');
+        setPayErr('');
+      }
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "money",
+      size: 12
+    }), " \u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E01\u0E32\u0E23\u0E0A\u0E33\u0E23\u0E30"))));
+  }), !owe.length && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    colSpan: 7,
+    className: "muted",
+    style: {
+      textAlign: 'center',
+      padding: '26px 0'
+    }
+  }, st.split ? 'ไม่มียอดค้าง' : 'ยังไม่ได้แตกยอดหัก')))))), sub === 'dun' && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "dn-status-alert",
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 15
+  }), /*#__PURE__*/React.createElement("span", null, "\u0E23\u0E30\u0E1A\u0E1A\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E01\u0E32\u0E23\u0E2D\u0E2D\u0E01\u0E43\u0E1A\u0E17\u0E27\u0E07\u0E41\u0E25\u0E30\u0E01\u0E32\u0E23\u0E0A\u0E33\u0E23\u0E30 \u0E41\u0E15\u0E48\u0E44\u0E21\u0E48\u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E43\u0E1A\u0E17\u0E27\u0E07 (\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E41\u0E1A\u0E1A\u0E1F\u0E2D\u0E23\u0E4C\u0E21)")), /*#__PURE__*/React.createElement("div", {
+    className: "table-wrap",
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "table-scroll"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "tbl"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", null, "\u0E40\u0E25\u0E02\u0E17\u0E35\u0E48\u0E43\u0E1A\u0E17\u0E27\u0E07"), /*#__PURE__*/React.createElement("th", null, "\u0E40\u0E25\u0E02\u0E2A\u0E21\u0E32\u0E0A\u0E34\u0E01"), /*#__PURE__*/React.createElement("th", null, "\u0E0A\u0E37\u0E48\u0E2D-\u0E0A\u0E37\u0E48\u0E2D\u0E2A\u0E01\u0E38\u0E25"), /*#__PURE__*/React.createElement("th", {
+    style: {
+      textAlign: 'right'
+    }
+  }, "\u0E22\u0E2D\u0E14\u0E17\u0E27\u0E07 (\u0E1A\u0E32\u0E17)"), /*#__PURE__*/React.createElement("th", null, "\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E42\u0E14\u0E22"), /*#__PURE__*/React.createElement("th", null, "\u0E40\u0E27\u0E25\u0E32"))), /*#__PURE__*/React.createElement("tbody", null, st.duns.map(d => /*#__PURE__*/React.createElement("tr", {
+    key: d.no
+  }, /*#__PURE__*/React.createElement("td", {
+    className: "mono"
+  }, d.no), /*#__PURE__*/React.createElement("td", {
+    className: "mono"
+  }, d.reg), /*#__PURE__*/React.createElement("td", null, d.name), money(d.amt), /*#__PURE__*/React.createElement("td", null, d.by), /*#__PURE__*/React.createElement("td", {
+    className: "mono"
+  }, dvWhen(d.at)))), !st.duns.length && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    colSpan: 6,
+    className: "muted",
+    style: {
+      textAlign: 'center',
+      padding: '26px 0'
+    }
+  }, "\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E01\u0E32\u0E23\u0E2D\u0E2D\u0E01\u0E43\u0E1A\u0E17\u0E27\u0E07"))))))), pay && /*#__PURE__*/React.createElement(DvAsk, {
+    title: 'บันทึกการชำระ · ' + pay.reg,
+    ok: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E01\u0E32\u0E23\u0E0A\u0E33\u0E23\u0E30",
+    onOk: savePay,
+    onCancel: () => setPay(null)
+  }, /*#__PURE__*/React.createElement("div", null, pay.name, " \xB7 \u0E04\u0E07\u0E04\u0E49\u0E32\u0E07 ", clMoney(left(pay)), " \u0E1A\u0E32\u0E17"), /*#__PURE__*/React.createElement("div", {
+    className: "icr-strip",
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement(PcClFld, {
+    label: "\u0E22\u0E2D\u0E14\u0E17\u0E35\u0E48\u0E0A\u0E33\u0E23\u0E30 (\u0E1A\u0E32\u0E17)",
+    w: 170,
+    required: true
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "l2-input",
+    style: {
+      textAlign: 'right'
+    },
+    value: payAmt,
+    onChange: e => {
+      setPayAmt(e.target.value);
+      setPayErr('');
+    },
+    placeholder: "0.00"
+  })), /*#__PURE__*/React.createElement(PcClFld, {
+    label: "\u0E27\u0E31\u0E19\u0E17\u0E35\u0E48\u0E0A\u0E33\u0E23\u0E30",
+    w: 170,
+    required: true
+  }, /*#__PURE__*/React.createElement("input", {
+    className: "l2-input",
+    type: "date",
+    value: payDate,
+    onChange: e => {
+      setPayDate(e.target.value);
+      setPayErr('');
+    }
+  }))), payErr && /*#__PURE__*/React.createElement("div", {
+    className: "sr-error",
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 14
+  }), " ", payErr)));
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -935,22 +1475,22 @@ function DividendKeySetupPage({
   // จำลอง: เงื่อนไข "ล้างคีย์…" ใช้เวลานานจนหมดเวลา (Timeout)
   const run = () => { setResult(null); dvJob.start(compute, cond.startsWith('ล้าง'), 42376); };
   return /*#__PURE__*/React.createElement("div", {
-    "data-screen-label": "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32\u0E04\u0E35\u0E22\u0E4C\u0E1B\u0E31\u0E19\u0E1C\u0E25\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19"
+    "data-screen-label": "ประมวลตั้งค่าคีย์ปันผลเฉลี่ยคืน"
   }, /*#__PURE__*/React.createElement(ClHead, {
     icon: "shares",
-    title: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32\u0E04\u0E35\u0E22\u0E4C\u0E1B\u0E31\u0E19\u0E1C\u0E25\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19",
-    subtitle: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A \xB7 \u0E1B\u0E31\u0E19\u0E1C\u0E25\u2013\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19 \u2014 \u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32\u0E04\u0E35\u0E22\u0E4C\u0E1B\u0E31\u0E19\u0E1C\u0E25\u0E41\u0E25\u0E30\u0E40\u0E09\u0E25\u0E35\u0E48\u0E22\u0E04\u0E37\u0E19\u0E22\u0E01\u0E21\u0E32\u0E02\u0E2D\u0E07\u0E41\u0E15\u0E48\u0E25\u0E30\u0E1B\u0E35",
+    title: "ประมวลตั้งค่าคีย์ปันผลเฉลี่ยคืน",
+    subtitle: "ประมวลผลและจัดเก็บ \xB7 ปันผล\u2013เฉลี่ยคืน \u2014 ตั้งค่าคีย์ปันผลและเฉลี่ยคืนยกมาของแต่ละปี",
     actions: /*#__PURE__*/React.createElement(ClRunBtn, {
-      label: "\u0E1B\u0E23\u0E30\u0E21\u0E27\u0E25",
+      label: "ประมวล",
       onClick: run,
       disabled: dvJob.busy
     })
   }), /*#__PURE__*/React.createElement(ClSec, {
-    title: "\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E01\u0E32\u0E23\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32\u0E04\u0E35\u0E22\u0E4C"
+    title: "เงื่อนไขการตั้งค่าคีย์"
   }, /*#__PURE__*/React.createElement("div", {
     className: "icr-strip"
   }, /*#__PURE__*/React.createElement(PcClFld, {
-    label: "\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02",
+    label: "เงื่อนไข",
     w: 280,
     required: true
   }, /*#__PURE__*/React.createElement("select", {
@@ -963,7 +1503,7 @@ function DividendKeySetupPage({
   }, DV_KEY_CONDS.map(o => /*#__PURE__*/React.createElement("option", {
     key: o
   }, o)))), /*#__PURE__*/React.createElement(PcClFld, {
-    label: "\u0E1B\u0E35\u0E1B\u0E31\u0E19\u0E1C\u0E25",
+    label: "ปีปันผล",
     w: 150,
     required: true
   }, /*#__PURE__*/React.createElement("select", {
@@ -976,7 +1516,7 @@ function DividendKeySetupPage({
   }, years.map(y => /*#__PURE__*/React.createElement("option", {
     key: y
   }, y)))), /*#__PURE__*/React.createElement(PcClFld, {
-    label: "\u0E1B\u0E35\u0E15\u0E31\u0E49\u0E07\u0E15\u0E49\u0E19",
+    label: "ปีตั้งต้น",
     w: 150,
     required: true
   }, /*#__PURE__*/React.createElement("select", {
@@ -990,7 +1530,7 @@ function DividendKeySetupPage({
   }, years.map(y => /*#__PURE__*/React.createElement("option", {
     key: y
   }, y)))), /*#__PURE__*/React.createElement(PcClFld, {
-    label: "\u0E1C\u0E39\u0E49\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23",
+    label: "ผู้ทำรายการ",
     w: 180
   }, /*#__PURE__*/React.createElement(ClRO, {
     value: (window.LOGIN_USER && window.LOGIN_USER.name) || '—'

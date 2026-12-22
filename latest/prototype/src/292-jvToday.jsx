@@ -86,11 +86,7 @@ if (!document.getElementById('jv-layout-style')) {
     + '.jv-row-del svg { display: block; }'
     + '.jv-list-search .search { min-width: 0; }'
     + '.jv-list-search select.cfg-input { flex: 0 1 180px; width: auto; min-width: 0; height: 32px; }'
-    + '.jv-list-search .btn { height: 32px; justify-content: center; min-width: 78px; }'
-    + '.modal-card.jv-vmodal { width: min(1160px, 95vw) !important; max-width: 95vw !important; max-height: 92vh; display: flex; flex-direction: column; padding: 0; }'
-    + '.modal-card.jv-vmodal .jv-vmodal-body { overflow-x: hidden; }'
-    + '.jv-vmodal .jv-radios { display: flex; flex-wrap: wrap; gap: 6px; }'
-    + '.jv-vmodal .jv-radio { white-space: nowrap; flex: 0 0 auto; }';
+    + '.jv-list-search .btn { height: 32px; justify-content: center; min-width: 78px; }';
   document.head.appendChild(st);
 }
 
@@ -511,7 +507,7 @@ function DailyJournalWorkspace({ onToast }) {
                   <JvField label="ประเภท Voucher" required>
                     <select className="cfg-input" value={cur.vtype} disabled={locked}
                             onChange={e => { const v = e.target.value; setCur(c => ({ ...c, vtype: v, id: window.jvNextNo(list, c.docDate, v) })); }}>
-                      {window.JV_TYPES.map(o => <option key={o.v} value={o.v}>{o.v} — {o.l}</option>)}
+                      {(window.jvTypesActive ? window.jvTypesActive(cur.vtype) : window.JV_TYPES).map(o => <option key={o.v} value={o.v}>{o.v} — {o.l}{o.book ? ' · ' + o.book : ''}</option>)}
                     </select>
                   </JvField>
                   <JvField label="ประเภทเงิน" required>

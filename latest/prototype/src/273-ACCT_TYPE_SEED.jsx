@@ -76,23 +76,6 @@ function AcctTypeModal({ mode, draft0, existing, onClose, onSubmit }) {
               <div className="bud-fld-hint">รหัสประจำประเภทบัญชี (ตัวเลขหรือตัวอักษร ไม่เกิน 8 ตัว)</div>
             </div>
 
-            {/* สถานะใช้งาน */}
-            <div className="bud-fld">
-              <label className="lt-modal-label">สถานะใช้งาน</label>
-              <div className="ac-status-pick">
-                <button type="button"
-                        className={"ac-status-opt" + (enabled ? ' active' : '')}
-                        onClick={() => setEnabled(true)}>
-                  <span className="ac-dot ok" /> ใช้งาน
-                </button>
-                <button type="button"
-                        className={"ac-status-opt" + (!enabled ? ' active off' : '')}
-                        onClick={() => setEnabled(false)}>
-                  <span className="ac-dot off" /> ไม่ใช้งาน
-                </button>
-              </div>
-            </div>
-
             {/* ชื่อประเภทบัญชี */}
             <div className="bud-fld span2">
               <label className="lt-modal-label">ชื่อประเภทบัญชี <span className="cfg-required">*</span></label>
@@ -225,7 +208,7 @@ function AcctTypeConfigPage({ onToast }) {
   return (
     <div data-screen-label="หน้าค่าคงที่ประเภทบัญชี">
       <window.AcctCstHead title="ประเภทบัญชี" desc="กำหนดรหัสและชื่อประเภทบัญชีที่ใช้จัดกลุ่มบัญชีในงานบัญชี" addLabel="เพิ่มประเภทบัญชี"
-                          onAdd={() => setModal({ mode: 'add', rec: null })} onReset={resetSeed} />
+                          onAdd={() => setModal({ mode: 'add', rec: null })} />
 
       <div className="search-card">
         <window.AcctCstSearch placeholder="ค้นหารหัส, ชื่อประเภทบัญชี" onApply={setCstQuery} />
@@ -233,11 +216,11 @@ function AcctTypeConfigPage({ onToast }) {
           <table className="tbl" style={{ minWidth: 760 }}>
             <thead>
               <tr>
-                <th style={{ width: 150 }}>รหัสประเภทบัญชี</th>
+                <th style={{ width: 150 }}>รหัส</th>
                 <th style={{ minWidth: 280 }}>ชื่อประเภทบัญชี</th>
                 <th className="center" style={{ width: 110 }}>สถานะ</th>
                 <th className="center" style={{ width: 100 }}>ใช้งาน</th>
-                <th className="center" style={{ width: 120 }}>จัดการ</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th><th className="center" style={{ width: 120 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
@@ -255,11 +238,12 @@ function AcctTypeConfigPage({ onToast }) {
                           'ประเภทบัญชีนี้จะไม่แสดงเป็นตัวเลือกในการทำรายการบัญชี ข้อมูลเดิมยังคงอยู่', 'ปิดการใช้งานประเภทบัญชี',
                           { effectOn: 'ประเภทบัญชีนี้จะแสดงเป็นตัวเลือกในการทำรายการบัญชีอีกครั้ง' })} />
                   </td>
-                  <td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', rec: c })} /></td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติประเภทบัญชี" module="บัญชี — ค่าคงที่ประเภทบัญชี" code={c.code} name={c.name} />}</td>
+<td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', rec: c })} /></td>
                 </tr>
               ))}
               {cstShown.length === 0 && (
-                <tr><td colSpan="5" className="empty-state" style={{ padding: 28 }}>— ไม่พบประเภทบัญชีตามเงื่อนไข —</td></tr>
+                <tr><td colSpan="6" className="empty-state" style={{ padding: 28 }}>— ไม่พบประเภทบัญชีตามเงื่อนไข —</td></tr>
               )}
             </tbody>
           </table>

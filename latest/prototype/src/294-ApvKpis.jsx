@@ -120,9 +120,9 @@ function ApprovalPage({ onToast, onNav }) {
         </div>
         <div className="table-wrap" style={{ border: 0, overflowX: 'auto' }}>
           <table className="tbl" style={{ minWidth: 940 }}>
-            <thead><tr><th style={{ width: 130 }}>เลขที่</th><th style={{ width: 150 }}>ประเภทเอกสาร</th><th style={{ minWidth: 260 }}>รายละเอียด</th><th style={{ width: 150 }}>ผู้จัดทำ</th><th className="right" style={{ width: 120 }}>จำนวนเงิน</th><th className="center" style={{ width: 170 }}>ดำเนินการ</th></tr></thead>
+            <thead><tr><th style={{ width: 130 }}>เลขที่</th><th style={{ width: 150 }}>ประเภทเอกสาร</th><th style={{ minWidth: 260 }}>รายละเอียด</th><th style={{ width: 150 }}>ผู้จัดทำ</th><th className="right" style={{ width: 120 }}>จำนวนเงิน</th><th className="center" style={{ width: 70 }}>ประวัติ</th><th className="center" style={{ width: 170 }}>ดำเนินการ</th></tr></thead>
             <tbody>
-              {queue.length === 0 && <tr><td colSpan={6} className="center muted" style={{ padding: 28 }}>ไม่มีรายการรออนุมัติ</td></tr>}
+              {queue.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: 28 }}>ไม่มีรายการรออนุมัติ</td></tr>}
               {queue.map(x => (
                 <tr key={x.id}>
                   <td><button className="btn link sm" style={{ padding: 0 }} onClick={() => onNav && onNav(x.route)}>{x.id}</button><div className="muted mono" style={{ fontSize: 10.5 }}>{window.fmt.date(x.date)}</div></td>
@@ -130,7 +130,8 @@ function ApprovalPage({ onToast, onNav }) {
                   <td>{x.note || <span className="muted">—</span>}</td>
                   <td style={{ fontSize: 12 }}>{x.requester}</td>
                   <td className="right mono" style={{ fontWeight: 600 }}>{window.fmt.money(x.amount)}</td>
-                  <td className="center">
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติรายการ" module="บัญชี — อนุมัติรายการ" code={x.id} match={[x.id]} smp={"ส่งอนุมัติ " + x.doc} />}</td>
+<td className="center">
                     <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
                       <button className="btn danger sm" onClick={() => act(x, false)}>ตีกลับ</button>
                       <button className="btn primary sm" onClick={() => act(x, true)}><Icon name="check" size={12} /> อนุมัติ</button>
@@ -282,14 +283,103 @@ const SUBSYS_SEED = [
   { sys: 'ระบบการเงิน', event: 'รับ–จ่ายเงินเคาน์เตอร์', dr: '110101', cr: '420000', enabled: true, pending: 5, last: '2026-06-14' },
   { sys: 'ระบบสวัสดิการ', event: 'จ่ายเงินสงเคราะห์', dr: '530700', cr: '110111', enabled: false, pending: 0, last: '2026-05-30' },
 ];
+// เก็บค่าที่แก้ / เปิด-ปิดใช้งานไว้ในเครื่อง — รีเฟรชแล้วไม่หาย
+const SUBSYS_KEY = 'acct_subsys_v1';
+const subsysLoad = () => { try { const s = localStorage.getItem(SUBSYS_KEY); if (s) return JSON.parse(s); } catch (e) {} return SUBSYS_SEED.map(r => ({ ...r })); };
+const subsysSave = (l) => { try { localStorage.setItem(SUBSYS_KEY, JSON.stringify(l)); } catch (e) {} };
+const subsysAcctName = (c) => (c && window.coaAccountName) ? (window.coaAccountName(String(c)) || '') : (c && window.pcAcctName ? (window.pcAcctName(c) || '') : '');
+function SubsysAcctCell({ code }) {
+  const nm = subsysAcctName(code);
+  return <td className="map-acct-v"><span className="mono">{code || '—'}</span>{nm && <span className="map-acct-name">{nm}</span>}</td>;
+}
+function SubsysEditModal({ row0, validCodes, onClose, onSubmit }) {
+  const guard = window.useAcctCloseGuard ? window.useAcctCloseGuard(onClose) : { props: {}, requestClose: onClose, bar: null };
+  const [f, setF] = React.useState({ dr: row0.dr || '', cr: row0.cr || '' });
+  const [error, setError] = React.useState('');
+  const set = (k, v) => { setF(x => ({ ...x, [k]: v })); setError(''); };
+  const submit = (e) => {
+    e.preventDefault();
+    const dr = String(f.dr).trim(), cr = String(f.cr).trim();
+    if (!dr) { setError('กรุณาระบุบัญชีเดบิต'); return; }
+    if (!cr) { setError('กรุณาระบุบัญชีเครดิต'); return; }
+    if (dr === cr) { setError('บัญชีเดบิตและบัญชีเครดิตต้องไม่ใช่บัญชีเดียวกัน'); return; }
+    onSubmit({ dr, cr });
+  };
+  const fld = (k, label) => {
+    const nm = subsysAcctName(f[k]);
+    return (
+      <div className="bud-fld">
+        <label className="lt-modal-label">{label}<span className="cfg-required"> *</span></label>
+        <input className="cfg-input mono" list="subsys-acct-list" value={f[k]} onChange={e => set(k, e.target.value)} placeholder="เลือกจากผังบัญชี" />
+        {nm ? <div className="bud-fld-hint">{nm}</div>
+          : (f[k] && validCodes.size && !validCodes.has(String(f[k]).trim())) ? <div className="bud-fld-hint" style={{ color: 'var(--warning, #d48806)' }}>ยังไม่มีในผังบัญชี</div> : null}
+      </div>
+    );
+  };
+  return (
+    <>
+      <div className="modal-backdrop" />
+      <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 560 }} {...guard.props}>
+        <div className="modal-head">
+          <div className="gc-modal-ico"><Icon name="edit" /></div>
+          <div style={{ minWidth: 0 }}>
+            <h2>แก้ไขจุดเชื่อมโยง</h2>
+            <div className="muted" style={{ fontSize: 11 }}>{row0.sys} · {row0.event}</div>
+          </div>
+          <button className="close-btn" onClick={guard.requestClose} aria-label="ปิด"><Icon name="close" /></button>
+        </div>
+        <form className="modal-body" onSubmit={submit}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 12 }}>
+            {fld('dr', 'บัญชีเดบิต')}
+            {fld('cr', 'บัญชีเครดิต')}
+          </div>
+          {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
+          {guard.bar ? <div style={{ marginTop: 18 }}>{guard.bar}</div> : (
+            <div style={{ display: 'flex', gap: 8, marginTop: 18, justifyContent: 'flex-end' }}>
+              <button type="button" className="btn" onClick={guard.requestClose}>ยกเลิก</button>
+              <button type="submit" className="btn primary"><Icon name="check" /> บันทึก</button>
+            </div>
+          )}
+        </form>
+      </div>
+    </>
+  );
+}
 function SubsystemLinkPage({ onToast }) {
   const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
-  const [rows, setRows] = apvUseState(() => SUBSYS_SEED.map(r => ({ ...r })));
+  const [rows, setRowsRaw] = apvUseState(subsysLoad);
+  const setRows = (next) => { setRowsRaw(next); subsysSave(next); };
+  const [qIn, setQIn] = apvUseState('');
+  const [sysIn, setSysIn] = apvUseState('all');
+  const [flt, setFlt] = apvUseState({ q: '', sys: 'all' });
+  const [edit, setEdit] = apvUseState(null);
+  const systems = [...new Set(rows.map(r => r.sys))];
+  const postingAccts = React.useMemo(() => (window.coaFlatAccounts ? window.coaFlatAccounts() : []).filter(a => a.kind === 'posting' && a.enabled !== false), []);
+  const validCodes = React.useMemo(() => new Set(postingAccts.map(a => String(a.code))), [postingAccts]);
   const totPending = rows.reduce((s, r) => s + (r.enabled ? r.pending : 0), 0);
-  const toggle = (i) => setRows(rows.map((r, j) => j === i ? { ...r, enabled: !r.enabled } : r));
-  const postAll = () => { setRows(rows.map(r => r.enabled ? { ...r, pending: 0, last: new Date().toISOString().slice(0, 10) } : r)); onToast && onToast(`ส่งรายการเข้าบัญชีแล้ว ${totPending} รายการ`); audit.log && audit.log({ action: 'create', module: 'บัญชี — เชื่อมโยงระบบย่อย', target: `${totPending} รายการ`, summary: 'ประมวลผลส่งรายการระบบย่อยเข้าบัญชี' }); };
+  const keyOf = (r) => r.sys + ' · ' + r.event;
+  const toggle = (r0) => {
+    setRows(rows.map(r => r === r0 ? { ...r, enabled: !r.enabled } : r));
+    audit.log && audit.log({ action: 'update', module: 'บัญชี — เชื่อมโยงระบบย่อย', target: keyOf(r0), summary: (r0.enabled ? 'ปิด' : 'เปิด') + 'ใช้งานการเชื่อมโยง ' + keyOf(r0),
+      changes: [{ field: 'สถานะ', before: r0.enabled ? 'ใช้งาน' : 'ปิดใช้งาน', after: r0.enabled ? 'ปิดใช้งาน' : 'ใช้งาน' }] });
+  };
+  const saveEdit = (vals) => {
+    const r0 = edit;
+    const ch = [];
+    if (vals.dr !== r0.dr) ch.push({ field: 'บัญชีเดบิต', before: r0.dr, after: vals.dr });
+    if (vals.cr !== r0.cr) ch.push({ field: 'บัญชีเครดิต', before: r0.cr, after: vals.cr });
+    setRows(rows.map(r => r === r0 ? { ...r, ...vals } : r));
+    if (ch.length) audit.log && audit.log({ action: 'update', module: 'บัญชี — เชื่อมโยงระบบย่อย', target: keyOf(r0), summary: 'แก้ไขคู่บัญชีของการเชื่อมโยง ' + keyOf(r0), changes: ch });
+    setEdit(null);
+    if (window.acctSaved) window.acctSaved('บันทึกการแก้ไข “' + keyOf(r0) + '” เรียบร้อยแล้ว', onToast); else onToast && onToast('บันทึกการแก้ไขเรียบร้อยแล้ว');
+  };
+  const postAll = () => { setRows(rows.map(r => r.enabled ? { ...r, pending: 0, last: new Date().toISOString().slice(0, 10) } : r)); onToast && onToast(`ส่งรายการเข้าบัญชีแล้ว ${totPending} รายการ`); audit.log && audit.log({ action: 'create', module: 'บัญชี — เชื่อมโยงระบบย่อย', target: 'ส่งรายการเข้าบัญชี', summary: `ประมวลผลส่งรายการเข้าบัญชี ${totPending} รายการ` }); };
+  const shown = rows.filter(r => (flt.sys === 'all' || r.sys === flt.sys) && (!flt.q || window.acctCstMatch([r.sys, r.event, r.dr, r.cr, subsysAcctName(r.dr), subsysAcctName(r.cr)], flt.q)));
   return (
     <div data-screen-label="หน้าเชื่อมโยงระบบย่อย">
+      <datalist id="subsys-acct-list">
+        {postingAccts.map(a => <option key={a.code} value={a.code}>{a.code} — {a.name}</option>)}
+      </datalist>
       <div className="page-actions">
         <div>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>เชื่อมโยงระบบย่อย</h1>
@@ -312,40 +402,60 @@ function SubsystemLinkPage({ onToast }) {
         ))}
       </div>
 
-      <div className="search-card fbt-card" style={{ marginTop: 12 }}>
-        <div className="section-head" style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'nowrap' }}>
-          <span className="head-bar" /><h3>จุดเชื่อมโยงการลงบัญชี</h3>
-          <div className="head-actions" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
-            <span className="muted" style={{ fontSize: 11.5 }}>ทั้งหมด {rows.length} รายการ</span>
+      <div className="search-card" style={{ marginTop: 12 }}>
+        <div className="toolbar" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <div className="search" style={{ flex: '0 1 340px', width: 340, minWidth: 0, height: 32, boxSizing: 'border-box' }}>
+            <Icon name="search" size={14} />
+            <input value={qIn} onChange={(e) => setQIn(e.target.value)} style={{ height: 32, width: '100%', minWidth: 0 }}
+                   onKeyDown={(e) => { if (e.key === 'Enter') setFlt({ q: qIn.trim(), sys: sysIn }); }} placeholder="ค้นหาเหตุการณ์, รหัสหรือชื่อบัญชี" />
           </div>
+          <select className="filter-select" value={sysIn} onChange={e => setSysIn(e.target.value)} style={{ width: 200, height: 32 }}>
+            <option value="all">ทุกระบบย่อย</option>
+            {systems.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <button className="btn primary pa-tb-btn" onClick={() => setFlt({ q: qIn.trim(), sys: sysIn })}>ค้นหา</button>
+          <button className="btn pa-tb-btn" onClick={() => { setQIn(''); setSysIn('all'); setFlt({ q: '', sys: 'all' }); }}>รีเซ็ต</button>
         </div>
-        <div className="table-wrap" style={{ border: 0, overflowX: 'auto' }}>
-          <table className="tbl" style={{ minWidth: 900 }}>
-            <thead><tr><th style={{ width: 140 }}>ระบบย่อย</th><th style={{ minWidth: 200 }}>เหตุการณ์</th><th className="center" style={{ width: 130 }}>บัญชีเดบิต</th><th className="center" style={{ width: 130 }}>บัญชีเครดิต</th><th className="center" style={{ width: 100 }}>รอส่ง</th><th className="mono" style={{ width: 100 }}>ส่งล่าสุด</th><th className="center" style={{ width: 150 }}>สถานะ</th></tr></thead>
+        <div className="table-wrap"><div className="table-scroll">
+          <table className="tbl" style={{ minWidth: 1100 }}>
+            <thead><tr>
+              <th style={{ width: 130 }}>ระบบย่อย</th>
+              <th style={{ minWidth: 170 }}>เหตุการณ์</th>
+              <th style={{ width: 190 }}>บัญชีเดบิต</th>
+              <th style={{ width: 190 }}>บัญชีเครดิต</th>
+              <th className="center" style={{ width: 80 }}>รอส่ง</th>
+              <th style={{ width: 110 }}>ส่งล่าสุด</th>
+              <th className="center" style={{ width: 110 }}>สถานะ</th>
+              <th className="center" style={{ width: 80 }}>ใช้งาน</th>
+              <th className="center" style={{ width: 70 }}>ประวัติ</th>
+              <th className="center" style={{ width: 90 }}>จัดการ</th>
+            </tr></thead>
             <tbody>
-              {rows.map((r, i) => (
-                <tr key={i} style={r.enabled ? null : { opacity: .55, background: '#FAFAFA' }}>
+              {shown.length === 0 && <tr><td colSpan={10} className="empty-state" style={{ padding: 28 }}>— ไม่พบจุดเชื่อมโยงตามเงื่อนไข —</td></tr>}
+              {shown.map((r, i) => (
+                <tr key={keyOf(r)} className={r.enabled ? '' : 'dat-off'}>
                   <td style={{ fontWeight: 600 }}>{r.sys}</td>
                   <td>{r.event}</td>
-                  <td className="center mono" title={window.pcAcctName ? window.pcAcctName(r.dr) : ''}>{r.dr}</td>
-                  <td className="center mono" title={window.pcAcctName ? window.pcAcctName(r.cr) : ''}>{r.cr}</td>
+                  <SubsysAcctCell code={r.dr} />
+                  <SubsysAcctCell code={r.cr} />
                   <td className="center">{r.enabled && r.pending ? <span className="chip warning">{r.pending}</span> : <span className="muted">—</span>}</td>
                   <td className="mono" style={{ fontSize: 11.5 }}>{window.fmt.date(r.last)}</td>
+                  <td className="center"><window.ConstStatusPill on={r.enabled} /></td>
                   <td className="center">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                      <window.ConstSwitch on={r.enabled}
-                        onClick={() => window.depConfirmOff(r.enabled, r.sys + ' · ' + r.event, () => toggle(i),
-                          'เหตุการณ์นี้จะไม่ส่งรายการเข้าระบบบัญชี', 'ปิดการใช้งานการเชื่อมโยง',
-                          { effectOn: 'เหตุการณ์นี้จะส่งรายการเข้าระบบบัญชีอีกครั้ง' })} />
-                      <window.ConstStatusPill on={r.enabled} />
-                    </span>
+                    <window.ConstSwitch on={r.enabled}
+                      onClick={() => window.depConfirmOff(r.enabled, keyOf(r), () => toggle(r),
+                        'เหตุการณ์นี้จะไม่ส่งรายการเข้าระบบบัญชี', 'ปิดการใช้งานการเชื่อมโยง',
+                        { effectOn: 'เหตุการณ์นี้จะส่งรายการเข้าระบบบัญชีอีกครั้ง' })} />
                   </td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติการเชื่อมโยง" module="บัญชี — เชื่อมโยงระบบย่อย" code={keyOf(r)} match={[keyOf(r)]} smp="ตั้งค่าการเชื่อมโยงระบบย่อย" />}</td>
+                  <td className="center"><window.AcctCstEditBtn onClick={() => setEdit(r)} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </div></div>
       </div>
+      {edit && <SubsysEditModal row0={edit} validCodes={validCodes} onClose={() => setEdit(null)} onSubmit={saveEdit} />}
     </div>
   );
 }
@@ -383,7 +493,9 @@ const IO_HISTORY = [
   { ts: '2026-06-08 14:48', job: 'ส่งออก บัญชีแยกประเภท', fmt: 'XLSX', by: 'สุนิสา ทองแท้', status: 'ok', rows: 1860 },
 ];
 function DataIOPage({ onToast }) {
-  const [histOpen, setHistOpen] = React.useState(false);
+  const audit = React.useContext(window.AuditContext || React.createContext({ log: () => {} }));
+  // บันทึกประวัติการนำเข้า / ส่งออก — ดูได้จากปุ่ม "ประวัติ" ด้านบน
+  const ioLog = (action, target, summary) => { audit.log && audit.log({ action, module: 'บัญชี — นำเข้า / ส่งออกข้อมูล', target, summary }); };
   return (
     <div data-screen-label="หน้านำเข้าส่งออกข้อมูล">
       <div className="page-actions">
@@ -403,7 +515,7 @@ function DataIOPage({ onToast }) {
                 <div style={{ minWidth: 0, flex: 1 }}><div className="io-name">{t.l}</div><div className="muted" style={{ fontSize: 11 }}>{t.note}</div></div>
                 <div style={{ display: 'flex', gap: 4, flex: '0 1 auto' }}>
                   <button className="btn text sm" onClick={() => onToast && onToast(`ดาวน์โหลดเทมเพลต ${t.l}`)}><Icon name="download" size={13} /> เทมเพลต {t.fmt}</button>
-                  <button className="btn sm" onClick={() => onToast && onToast(`เลือกไฟล์เพื่อนำเข้า ${t.l}`)}>นำเข้า</button>
+                  <button className="btn sm" onClick={() => { ioLog('create', t.l, `นำเข้าข้อมูล ${t.l} (${t.fmt})`); onToast && onToast(`เลือกไฟล์เพื่อนำเข้า ${t.l}`); }}>นำเข้า</button>
                 </div>
               </div>
             ))}
@@ -417,7 +529,7 @@ function DataIOPage({ onToast }) {
                 <div className="io-ic"><Icon name="report" size={15} /></div>
                 <div style={{ minWidth: 0, flex: 1 }}><div className="io-name">{r.l}</div></div>
                 <div style={{ display: 'flex', gap: 4 }}>
-                  {['Excel', 'CSV', 'PDF'].map(f => <button key={f} className="btn sm" onClick={() => onToast && onToast(`ส่งออก ${r.l} เป็น ${f}`)}>{f}</button>)}
+                  {['Excel', 'CSV', 'PDF'].map(f => <button key={f} className="btn sm" onClick={() => { ioLog('export', r.l, `ส่งออก ${r.l} เป็น ${f}`); onToast && onToast(`ส่งออก ${r.l} เป็น ${f}`); }}>{f}</button>)}
                 </div>
               </div>
             ))}
@@ -425,31 +537,6 @@ function DataIOPage({ onToast }) {
         </div>
       </div>
 
-      <div className="search-card fbt-card" style={{ marginTop: 16 }}>
-        <div className="detail-section-head" role="button" tabIndex={0} aria-expanded={histOpen}
-             onClick={() => setHistOpen(o => !o)} style={{ margin: 0, cursor: 'pointer', background: 'transparent', border: 0, padding: 0 }}>
-          <div className="sh-icon"><Icon name="history" /></div>
-          <div style={{ flex: 1, minWidth: 0 }}><div className="sh-title">ประวัติการนำเข้า / ส่งออก</div></div>
-          <span style={{ display: 'inline-flex', color: 'var(--text-muted)', transform: histOpen ? 'none' : 'rotate(-90deg)', transition: 'transform .15s ease' }}><Icon name="chevDown" size={14} /></span>
-        </div>
-        <div className="table-wrap" style={{ border: 0, overflowX: 'auto', marginTop: 12, display: histOpen ? '' : 'none' }}>
-        <table className="tbl" style={{ minWidth: 680 }}>
-          <thead><tr><th style={{ width: 150 }}>เวลา</th><th style={{ minWidth: 220 }}>งาน</th><th className="center" style={{ width: 80 }}>รูปแบบ</th><th className="center" style={{ width: 90 }}>จำนวนแถว</th><th style={{ width: 150 }}>ผู้ดำเนินการ</th><th className="center" style={{ width: 100 }}>สถานะ</th></tr></thead>
-          <tbody>
-            {IO_HISTORY.map((h, i) => (
-              <tr key={i}>
-                <td className="mono" style={{ fontSize: 11.5 }}>{h.ts}</td>
-                <td>{h.job}</td>
-                <td className="center"><span className="chip">{h.fmt}</span></td>
-                <td className="center mono">{h.rows}</td>
-                <td style={{ fontSize: 12 }}>{h.by}</td>
-                <td className="center">{h.status === 'ok' ? <span className="pill ok">สำเร็จ</span> : <span className="pill warn">มีคำเตือน</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        </div>
-      </div>
     </div>
   );
 }

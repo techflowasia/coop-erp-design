@@ -119,22 +119,26 @@
   };
 
   // ─── หน้าต่างพื้นฐาน ──────────────────────────────────────────────
+  // DS popup ฟอร์ม: M 560 · L 760 (ฟอร์มยาว/ตารางหลายคอลัมน์) · สูงไม่เกิน 85% ของจอ เนื้อหาเลื่อน หัว/ปุ่มอยู่กับที่ (2026-12-22)
   function Modal(p) {
-    return h('div', { 'data-pc-own': '1', style: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 900, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '48px 16px', overflowY: 'auto' }, onClick: p.onClose },
-      h('div', { role: 'dialog', 'aria-modal': 'true', 'aria-label': p.title, onClick: function (e) { e.stopPropagation(); }, style: { width: p.width || 560, maxWidth: '100%', background: '#fff', borderRadius: 8, boxShadow: '0 6px 24px rgba(0,0,0,.18)', overflow: 'hidden' } },
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, padding: '16px 20px', borderBottom: '1px solid ' + LINE } },
+    return h('div', { 'data-pc-own': '1', style: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }, onClick: p.onClose },
+      h('div', { role: 'dialog', 'aria-modal': 'true', 'aria-label': p.title, onClick: function (e) { e.stopPropagation(); }, style: { width: (p.width || 560) > 600 ? 760 : 560, maxWidth: '100%', maxHeight: '85vh', display: 'flex', flexDirection: 'column', background: '#fff', borderRadius: 8, boxShadow: '0 6px 24px rgba(0,0,0,.18)', overflow: 'hidden' } },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, padding: '16px 24px', borderBottom: '1px solid ' + LINE, flexShrink: 0 } },
           h('span', { style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 9999, background: SOFT, color: G } }, h(Ico, { d: p.icon || D_SEARCH_PLUS, s: 16 })),
           h('div', { style: { minWidth: 0 } },
             h('h2', { style: { margin: 0, fontSize: 16, fontWeight: 600, color: 'rgba(0,0,0,.88)' } }, p.title),
             p.sub ? h('div', { style: { fontSize: 12, color: 'rgba(0,0,0,.55)', marginTop: 2 } }, p.sub) : null),
           h('span', { style: { flex: 1 } }),
           h('button', { type: 'button', onClick: p.onClose, 'aria-label': 'ปิด', title: 'ปิด', style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, border: 'none', background: 'transparent', borderRadius: 4, color: 'rgba(0,0,0,.45)', cursor: 'pointer', flexShrink: 0 } }, h(Ico, { d: D_CLOSE, s: 16 }))),
-        p.children,
-        p.footer || null));
+        h('div', { style: { flex: '1 1 auto', overflowY: 'auto', minHeight: 0 } }, p.children),
+        p.footer ? h('div', { style: { flexShrink: 0 } }, p.footer) : null));
   }
 
+  // ชื่อปุ่มยืนยันในหน้าต่างเพิ่ม = ไอคอนถูก + "สร้าง" + ชื่อเมนู (มาจาก addLabel ของหน้า) 2026-12-14
+  var CreateLabelCtx = React.createContext('');
   function FormShell(p) {
     var isEdit = !!p.rec;
+    var createLabel = React.useContext(CreateLabelCtx) || ('สร้าง' + p.entity);
     var st = React.useState(function () { return p.init(); }); var f = st[0], setF = st[1];
     var rs = React.useState(''); var reason = rs[0], setReason = rs[1];
     var es = React.useState(''); var err = es[0], setErr = es[1];
@@ -162,13 +166,13 @@
     };
     return h(Modal, {
       title: (isEdit ? 'แก้ไข' : 'เพิ่ม') + p.entity, sub: isEdit ? p.recLabel : p.hint, width: p.width, icon: isEdit ? D_EDIT : D_SEARCH_PLUS, onClose: tryClose,
-      footer: h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '14px 20px', borderTop: '1px solid ' + LINE, background: '#fafafa' } },
+      footer: h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '12px 24px', borderTop: '1px solid ' + LINE, background: '#fafafa' } },
         asking ? h(window.PcUnsavedModal, { onKeep: function () { setAsking(false); }, onClose: function () { setAsking(false); p.onClose(); } }) : null,
         // ปุ่ม "ยกเลิก" ท้ายแบบฟอร์ม → ถาม "ทิ้งการแก้ไข?" ทุกครั้ง (2026-12-10) · × / Esc / คลิกนอกหน้าต่าง ถามเมื่อมีการเปลี่ยนแปลง
         h('button', { type: 'button', 'data-pc-own': '1', style: btnStyle(false), onClick: function () { if (window.PcUnsavedModal) setAsking(true); else p.onClose(); } }, 'ยกเลิก'),
-        h('button', { type: 'button', style: Object.assign(btnStyle(true), busy ? { opacity: .6, cursor: 'not-allowed' } : {}), disabled: busy, onClick: submit }, isEdit ? 'บันทึกการแก้ไข' : 'บันทึก'))
+        h('button', { type: 'button', style: Object.assign(btnStyle(true), busy ? { opacity: .6, cursor: 'not-allowed' } : {}), disabled: busy, onClick: submit }, isEdit ? 'บันทึกการแก้ไข' : [window.Icon ? h(window.Icon, { key: 'i', name: 'check', size: 14 }) : null, createLabel]))
     },
-      h('div', { style: { padding: 20, display: 'grid', gap: 14 } },
+      h('div', { style: { padding: 24, display: 'grid', gap: 14 } },
         isEdit && p.rec.updatedAt ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: '1px solid #1677ff', borderRadius: 4, background: '#e6f4ff', fontSize: 12.5, color: 'rgba(0,0,0,.65)', lineHeight: 1.5 } }, h(Ico, { d: D_INFO, s: 13 }), h('span', null, 'บันทึกล่าสุดโดย ', h('b', null, p.rec.updatedBy || p.rec.createdBy), ' เมื่อ ', h('b', null, when(p.rec.updatedAt)))) : null,
         p.fields(f, set, isEdit),
         isEdit && p.needReason ? Fld('เหตุผลการแก้ไข', true,
@@ -210,8 +214,8 @@
 
   // ─── ยืนยันเปิด/ปิดใช้งาน · แจ้งผล (ใช้ของระบบ ถ้าไม่มีใช้แบบสำรอง) ─────
   function Confirm(p) {
-    if (window.ToggleConfirmModal) {
-      return h(window.ToggleConfirmModal, { next: p.next, title: p.title, subtitle: p.subtitle, detail: p.detail, onCancel: p.onCancel, onConfirm: p.onConfirm });
+    if (window.PcToggleConfirm || window.ToggleConfirmModal) {
+      return h(window.PcToggleConfirm || window.ToggleConfirmModal, { next: p.next, title: p.title, subtitle: p.subtitle, detail: p.detail, onCancel: p.onCancel, onConfirm: p.onConfirm });
     }
     return h(Modal, { title: p.title, sub: p.subtitle, width: 460, icon: D_INFO, onClose: p.onCancel,
       footer: h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '14px 20px', borderTop: '1px solid ' + LINE, background: '#fafafa' } },
@@ -220,7 +224,7 @@
       h('div', { style: { padding: 20, fontSize: 13, lineHeight: 1.6 } }, p.detail));
   }
   function Done(p) {
-    if (window.StatusModal) return h(window.StatusModal, { variant: 'success', title: p.title, detail: p.detail, onClose: p.onClose });
+    if (window.PcStatusDone || window.StatusModal) return h(window.PcStatusDone || window.StatusModal, { variant: 'success', title: p.title, detail: p.detail, onClose: p.onClose });
     return h(Modal, { title: p.title, width: 420, icon: D_INFO, onClose: p.onClose,
       footer: h('div', { style: { display: 'flex', justifyContent: 'flex-end', padding: '14px 20px', borderTop: '1px solid ' + LINE } }, h('button', { type: 'button', style: btnStyle(true), onClick: p.onClose }, 'ตกลง')) },
       h('div', { style: { padding: 20, fontSize: 13 } }, p.detail));
@@ -311,7 +315,7 @@
 
     // ----- เนื้อหาตามสถานะ -----
     var body;
-    var box = function (children) { return h('div', { className: 'ds-card', style: { background: '#fff', border: '1px solid #f0f0f0', borderRadius: 8, boxShadow: '0 1px 2px rgba(0,0,0,.05)', overflow: 'hidden', marginTop: 16 } }, children); };
+    var box = function (children) { return h('div', { className: 'ds-card', style: { background: '#fff', border: '1px solid #f0f0f0', borderRadius: 8, boxShadow: '0 1px 2px rgba(0,0,0,.05)', overflow: 'hidden', marginTop: 12 } }, children); };
     if (!perms.view) {
       body = box(h('div', { role: 'alert', style: { padding: '56px 24px', textAlign: 'center' } },
         h('div', { style: { fontSize: 15, fontWeight: 700, color: 'rgba(0,0,0,.88)' } }, NO_PERM)));
@@ -410,9 +414,11 @@
 
     var histRows = showHist ? hist.filter(function (x) { return x.targetId === showHist.id; }) : [];
     return h('div', { 'data-screen-label': cfg.title, 'data-pcp-page': cfg.key },
-      head, body, notes,
+      head,
+      perms.view && window.PcConstBanner ? h(window.PcConstBanner, { label: cfg.title + 'ทั้งหมด', total: rows.length, on: cfg.toggle ? rows.filter(function (r) { return r.status === 'ACTIVE'; }).length : null, icon: 'database' }) : null,
+      body, notes,
       done ? h(Done, { title: done.title, detail: done.detail, onClose: function () { setDone(null); } }) : null,
-      form ? h(cfg.Form, { rec: form.rec, list: rows, onClose: function () { setForm(null); }, onSave: doSave }) : null,
+      form ? h(CreateLabelCtx.Provider, { value: String(cfg.addLabel || '').replace(/^เพิ่ม/, 'สร้าง') }, h(cfg.Form, { rec: form.rec, list: rows, onClose: function () { setForm(null); }, onSave: doSave })) : null,
       confirm ? h(Confirm, { next: confirm.next, title: (confirm.next ? 'เปิด' : 'ปิด') + 'การใช้งาน' + cfg.entity, subtitle: cfg.label(confirm.rec),
         detail: h(React.Fragment, null, 'ยืนยันการ' + (confirm.next ? 'เปิด' : 'ปิด') + 'ใช้งาน ' + cfg.label(confirm.rec),
           !confirm.next && cfg.lastWarn && cfg.lastWarn(confirm.rec, rows) ? h('span', { role: 'alert', style: { display: 'block', marginTop: 10, padding: '8px 12px', border: '1px solid #ffe58f', background: '#fffbe6', borderRadius: 4, fontSize: 12.5, color: '#874d00', lineHeight: 1.5 } }, cfg.lastWarn(confirm.rec, rows)) : null), onCancel: function () { setConfirm(null); }, onConfirm: applyToggle }) : null,
@@ -420,6 +426,7 @@
         rows: histRows.map(function (x) { return { at: x.at, by: x.by, kind: /^เพิ่ม/.test(x.action) ? 'create' : 'edit', action: x.action, eff: showHist.effDate, summary: x.summary + (x.reason ? ' · เหตุผล: ' + x.reason : ''), changes: x.changes || [] }; }),
         onClose: function () { setShowHist(null); } }), document.body)
         : h(HistoryModal, { label: cfg.label(showHist), rows: histRows, onClose: function () { setShowHist(null); } })) : null,
+      blockMsg && window.PcPopAlert ? h(window.PcPopAlert, { layout: 'left', tone: 'danger', glyph: 'alert', title: 'ยังแก้ไขขั้นของชนิดนี้ไม่ได้', detail: blockMsg, onClose: function () { setBlockMsg(''); }, buttons: [{ label: 'ปิด', onClick: function () { setBlockMsg(''); }, focus: true }] }) :
       blockMsg ? h(Modal, { title: 'ยังแก้ไขขั้นของชนิดนี้ไม่ได้', width: 480, icon: D_INFO, onClose: function () { setBlockMsg(''); },
         footer: h('div', { style: { display: 'flex', justifyContent: 'flex-end', padding: '14px 20px', borderTop: '1px solid ' + LINE } }, h('button', { type: 'button', style: btnStyle(true), onClick: function () { setBlockMsg(''); } }, 'ตกลง')) },
         h('div', { role: 'alert', style: { padding: 20, fontSize: 13, lineHeight: 1.6 } }, blockMsg)) : null);
@@ -479,7 +486,8 @@
         return h(React.Fragment, null,
           Fld('ประเภทการสมัคร', !isEdit, isEdit ? h('input', { id: 'pcp-ef-type', style: RO, readOnly: true, value: applyName(rec.applyCode) }) : optSelect('pcp-ef-type', f.applyCode, opts, function (v) { set('applyCode', v); }),
             isEdit ? 'แก้ไม่ได้ — ถ้าผิดให้เพิ่มชุดใหม่แล้วปิดแถวเดิม' : 'เลือกได้เฉพาะประเภทที่เปิดใช้งานในหน้า “ประเภทการสมัคร”', 'pcp-ef-type'),
-          Fld('กลุ่มสมาชิก', false, h('input', { id: 'pcp-ef-grp', style: RO, readOnly: true, value: 'ทุกกลุ่ม (เว้นว่าง)' }), 'รายการกลุ่มสมาชิกและการแยกอัตราตามกลุ่ม รอผู้ว่าจ้างตัดสิน — รอบแรกเว้นว่าง', 'pcp-ef-grp'),
+          // K-39: ตัดช่องอ่านอย่างเดียว “กลุ่มสมาชิก” ออกจากฟอร์ม
+          false && Fld('กลุ่มสมาชิก', false, h('input', { id: 'pcp-ef-grp', style: RO, readOnly: true, value: 'ทุกกลุ่ม (เว้นว่าง)' }), 'รายการกลุ่มสมาชิกและการแยกอัตราตามกลุ่ม รอผู้ว่าจ้างตัดสิน — รอบแรกเว้นว่าง', 'pcp-ef-grp'),
           h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } },
             Fld('วันที่มีผล', true, dateInput('pcp-ef-date', f.effDate, function (v) { set('effDate', v); }), isEdit ? 'ต้องยังเป็นวันที่ในอนาคต และไม่ซ้ำกับชุดอื่นของประเภทเดียวกัน' : null, 'pcp-ef-date'),
             Fld('จำนวนเงิน (บาท)', true, h('input', { id: 'pcp-ef-amt', style: Object.assign({}, INP, { textAlign: 'right' }), inputMode: 'decimal', value: f.amount, placeholder: '0.00', onChange: function (e) { set('amount', e.target.value); } }), 'ช่องว่าง ≠ 0.00 · ถ้าไม่เก็บค่าธรรมเนียมให้ตั้งเป็น 0.00', 'pcp-ef-amt')),
@@ -510,10 +518,10 @@
     label: function (r) { return applyName(r.applyCode) + ' · มีผล ' + fmtD(r.effDate); },
     cols: [
       { label: 'ประเภทการสมัคร', render: function (r) { return h('b', null, applyName(r.applyCode)); } },
+      // คอลัมน์ "กลุ่มสมาชิก" (K-39) และ "ผู้ตั้งล่าสุด" เอาออกตามผู้ใช้ 22 ธ.ค. 2569 — ผู้ตั้งดูได้ในประวัติ
       { label: 'วันที่มีผล', th: { width: 110 }, render: function (r) { return fmtD(r.effDate); } },
       { label: 'จำนวนเงิน (บาท)', th: { width: 130, textAlign: 'right' }, td: { textAlign: 'right' }, render: function (r) { return money(r.amount); } },
-      { label: 'เลขที่ประกาศ', th: { width: 140 }, render: function (r) { return r.annNo || h('span', { style: { color: 'rgba(0,0,0,.35)' } }, '—'); } },
-      { label: 'ผู้ตั้งล่าสุด', th: { width: 120 }, render: function (r) { return r.createdBy; } }
+      { label: 'เลขที่ประกาศ', th: { width: 140 }, render: function (r) { return r.annNo || h('span', { style: { color: 'rgba(0,0,0,.35)' } }, '—'); } }
     ],
     toRecord: function (d, old) { return { applyCode: old ? old.applyCode : d.applyCode, group: '', amount: Number(String(d.amount).replace(/,/g, '')), effDate: parseD(d.effDate), annNo: d.annNo.trim() }; },
     createSummary: function (r) { return 'เพิ่มอัตราค่าธรรมเนียมแรกเข้า · ' + applyName(r.applyCode) + ' · วันที่มีผล ' + fmtD(r.effDate); },
@@ -832,6 +840,11 @@
   // ─── คอมโพเนนต์หน้า + ลงทะเบียน route ──────────────────────────────
   var mk = function (cfg) { return function (props) { return h(PcpPage, { cfg: cfg, onToast: props && props.onToast }); }; };
   window.EntryFeeRatePage = mk(ENTRY_CFG);
+  // ให้หน้าประเภทการสมัครตรวจว่ามีอัตราอ้างอยู่ก่อนปิดใช้งาน (นับทุกสถานะ)
+  window.pcEntryFeeRefs = function (code) {
+    var l = load(ENTRY_CFG.key, null); if (!l || !l.length) l = ENTRY_CFG.seed();
+    return l.filter(function (r) { return r.applyCode === code; }).sort(ENTRY_CFG.sort).map(function (r) { return 'มีผล ' + fmtD(r.effDate) + ' · ' + money(r.amount) + ' บาท' + (r.status === 'ACTIVE' ? '' : ' (ปิดใช้งาน)'); });
+  };
   window.DebtorClassRulePage = mk(DEBTOR_CFG);
   window.CancelStaffLevelPage = mk(CANCEL_CFG);
   window.PeriodCloseStepPage = mk(CLOSE_CFG);

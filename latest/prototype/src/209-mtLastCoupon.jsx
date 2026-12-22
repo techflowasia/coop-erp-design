@@ -302,10 +302,11 @@ function MaturityProcessPage({ onToast }) {
               <th className="right" style={{ width: 115 }}>ดอกเบี้ยงวดสุดท้าย</th>
               <th className="right" style={{ width: 120 }}>ยอดรับ</th>
               <th className="center" style={{ width: 100 }}>สถานะ</th>
+              <th className="center" style={{ width: 70 }}>ประวัติ</th>
               <th className="center" style={{ width: 184 }}>จัดการ</th>
             </tr></thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan="8" className="empty-state" style={{ padding: 28 }}>— ไม่มีรายการครบกำหนดตามเงื่อนไข —</td></tr>}
+              {rows.length === 0 && <tr><td colSpan="9" className="empty-state" style={{ padding: 28 }}>— ไม่มีรายการครบกำหนดตามเงื่อนไข —</td></tr>}
               {rows.map(p => {
                 const principal = p.status === 'matured' && p.redeem ? p.redeem.principal : mtPrincipalLeft(p, rets);
                 const coupon = p.redeem ? p.redeem.coupon : mtCouponOf(p, rets);
@@ -319,6 +320,7 @@ function MaturityProcessPage({ onToast }) {
                     <td className="right mono">{fmt.money(coupon, 2)}</td>
                     <td className="right mono"><b>{fmt.money(p.redeem ? p.redeem.net : principal + coupon, 2)}</b></td>
                     <td className="center">{p.status === 'matured' ? <span className="pill neutral">ครบกำหนด</span> : <span className="pill ok">ถือครอง</span>}</td>
+                    <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติรายการลงทุน" module={['การเงินการลงทุน — ประมวลผลครบกำหนด', 'การเงินการลงทุน — รับผลตอบแทน', 'การเงินการลงทุน — บันทึกการลงทุน']} code={p.id} name={p.securityName} match={[p.id]} smp={'บันทึกการลงทุน ' + p.id} />}</td>
                     <td className="center">
                       {p.status === 'matured'
                         ? <span className="mono" style={{ fontSize: 12 }} title="ใบสำคัญรับ">{(p.redeem && p.redeem.jvId) || '—'}</span>
