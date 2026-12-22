@@ -28,9 +28,31 @@ function ivtLoad() {
 }
 // รองรับข้อมูลเก่าใน localStorage ที่ยังไม่มีฟิลด์ใหม่
 const ivtNormalize = (r) => ({ valuationMode: 'value', needTerm: false, termUnits: [],
+  detailType: ((window.IV_ASSET_TYPE_SEED || []).find(x => x.code === r.code) || {}).detailType || 'BASIC',
   principalInstallment: !!((window.IV_ASSET_TYPE_SEED || []).find(x => x.code === r.code) || {}).principalInstallment, ...r });
 function ivtSaveLS(list) { try { localStorage.setItem('invest_asset_types', JSON.stringify(list)); } catch (e) {} }
 
+// ชนิดรายละเอียดของประเภท (ตรง DB DETAIL_TYPE) — กำหนดหน้าจอกรอกตอนบันทึกการลงทุน (DEC-870 ข้อ 4)
+const IVT_DETAIL_TYPES = [
+  { v: 'BASIC', l: 'พื้นฐาน' }, { v: 'LOAN', l: 'เงินกู้' }, { v: 'DEPOSIT', l: 'เงินฝาก' }, { v: 'SHARE', l: 'หุ้นสหกรณ์' },
+  { v: 'BOND', l: 'พันธบัตร' }, { v: 'DEBENTURE', l: 'หุ้นกู้' }, { v: 'STOCK', l: 'หุ้นสามัญ' }, { v: 'FUND', l: 'กองทุน' },
+];
+const ivtDetailLabel = (v) => (IVT_DETAIL_TYPES.find(x => x.v === v) || {}).l || v || '—';
+// กลุ่มสินทรัพย์ให้เลือก: เฉพาะที่เปิดใช้งานและไม่ถูกลบ (ถ้ามีเมนูกลุ่มสินทรัพย์) + ค่าเดิมที่บันทึกไว้แต่ปิดแล้ว แสดง "(ปิดใช้งาน)" เลือกใหม่ไม่ได้ (DEC-302)
+const ivtGroupOpts = (cur) => {
+  const rows = window.ivxAssetGroupRows ? window.ivxAssetGroupRows() : null;
+  if (!rows) return window.IV_ASSET_GROUPS.map(g => ({ v: g, l: g }));
+  const out = rows.filter(r => r.enabled !== false).map(r => ({ v: r.name, l: r.name }));
+  if (cur && !out.some(o => o.v === cur)) out.push({ v: cur, l: cur + ' (ปิดใช้งาน)' });
+  return out;
+};
+// สูตรตัดจำหน่ายให้เลือก: เฉพาะชนิด "ตัดจำหน่าย" ที่เปิดใช้งาน + ค่าเดิมที่ปิดแล้วแสดง "(ปิดใช้งาน)"
+const ivtFormulaOpts = (cur) => {
+  const rows = window.ivxFormulas ? window.ivxFormulas() : [];
+  const out = rows.filter(r => r.enabled !== false && r.type === 'AMORTIZATION').map(r => ({ v: r.code, l: r.code + ' · ' + r.name }));
+  if (cur && !out.some(o => o.v === cur)) { const r = rows.find(x => x.code === cur); out.push({ v: cur, l: (r ? r.code + ' · ' + r.name : cur) + ' (ปิดใช้งาน)' }); }
+  return out;
+};
 const ivRiskPill = (risk) => {
   const r = window.IV_RISK[risk];
   return <span className={"pill " + (r ? r.pill : 'neutral')}>{risk}</span>;
@@ -170,7 +192,18 @@ function IvtDetail({ record, onBack, onSave, startEditing }) {
   const dirty = editing && JSON.stringify(draft) !== JSON.stringify(record);
 
   const cur = editing ? draft : record;
+  const [notice, setNotice] = useState('');
   const set = (k, v) => { setDraft(d => ({ ...d, [k]: v })); if (k === 'name') setErr(''); };
+  // จำนวนรายการลงทุนที่ใช้ประเภทนี้ — ล็อกชนิดรายละเอียดเมื่อมี (DEC-870 ข้อ 4)
+  const usedCount = window.ivPortRefsText(p => p.assetTypeCode === record.code).length;
+  // เปลี่ยนชนิดรายละเอียดจากพันธบัตร/หุ้นกู้เป็นชนิดอื่นขณะติ๊กทยอยคืนเงินต้น → เอาติ๊กออกให้เองและแจ้งผู้ใช้
+  const setDetail = (v) => {
+    setDraft(d => {
+      const n = { ...d, detailType: v };
+      if (d.principalInstallment && !window.ivCanSetPrincipalInstallment(n)) { n.principalInstallment = false; setNotice('ชนิดนี้ไม่รองรับการทยอยคืนเงินต้น ระบบยกเลิกการติ๊กให้แล้ว'); }
+      return n;
+    });
+  };
   const modes = window.IV_VALUATION_MODES;
   const mode = modes[cur.valuationMode] || modes.value;
   const units = cur.termUnits || [];
@@ -179,14 +212,14 @@ function IvtDetail({ record, onBack, onSave, startEditing }) {
     set('termUnits', window.IV_TERM_UNITS.filter(x => next.includes(x)));
   };
 
-  const IVT_LABELS = { name: 'ชื่อประเภทสินทรัพย์', group: 'กลุ่มสินทรัพย์', risk: 'ระดับความเสี่ยง', valuationMode: 'บันทึกการลงทุนแบบ',
+  const IVT_LABELS = { name: 'ชื่อประเภทสินทรัพย์', group: 'กลุ่มสินทรัพย์', risk: 'ระดับความเสี่ยง', valuationMode: 'บันทึกการลงทุนแบบ', detailType: 'ชนิดรายละเอียด', formulaCode: 'สูตรตัดจำหน่าย',
     countLimit: 'นับรวมวงเงินลงทุนประจำปี', needMaturity: 'ต้องบันทึกวันครบกำหนด', needRate: 'ต้องบันทึกอัตราดอกเบี้ย',
     needMarketValue: 'ต้องบันทึกมูลค่าตลาด', needTerm: 'กำหนดระยะเวลา/อายุตราสาร', termUnits: 'หน่วยระยะเวลา', principalInstallment: 'รองรับการทยอยคืนเงินต้น', note: 'หมายเหตุ' };
   const canInst = window.ivCanSetPrincipalInstallment(cur);   // ติ๊กได้เฉพาะพันธบัตร/หุ้นกู้ (รอบ 10)
-  const fmtV = (k, v) => k === 'valuationMode' ? (modes[v] || modes.value).label : typeof v === 'boolean' ? (v ? 'ใช่' : 'ไม่ใช่')
+  const fmtV = (k, v) => k === 'valuationMode' ? (modes[v] || modes.value).label : k === 'detailType' ? ivtDetailLabel(v) : k === 'formulaCode' ? (v || '— ไม่ระบุ —') : typeof v === 'boolean' ? (v ? 'ใช่' : 'ไม่ใช่')
     : Array.isArray(v) ? (v.length ? v.join(' / ') : 'ทุกหน่วย') : v;
-  const startEdit = () => { setDraft(record); setErr(''); setEditing(true); };
-  const cancel    = () => { setDraft(record); setErr(''); setEditing(false); };
+  const startEdit = () => { setDraft(record); setErr(''); setNotice(''); setEditing(true); };
+  const cancel    = () => { setDraft(record); setErr(''); setNotice(''); setEditing(false); };
   const askCancel = () => { if (dirty) setAskLeave('cancel'); else cancel(); };
   const askBack   = () => { if (dirty) setAskLeave('back'); else onBack(); };
   const requestSave = () => {
@@ -195,6 +228,9 @@ function IvtDetail({ record, onBack, onSave, startEditing }) {
       const used = window.ivPortRefsText(p => p.assetTypeCode === record.code);
       if (used.length) return setErr('เปลี่ยนรูปแบบการบันทึกไม่ได้ เพราะมีรายการลงทุนใช้ประเภทนี้อยู่ ' + used.length + ' รายการ (เช่น ' + used[0].replace('รายการลงทุน ', '') + ')');
     }
+    if (!(draft.group || '').trim()) return setErr('กรุณาเลือกกลุ่มสินทรัพย์');
+    if ((draft.detailType || 'BASIC') !== (record.detailType || 'BASIC') && usedCount) return setErr('แก้ชนิดรายละเอียดไม่ได้ เพราะมีรายการลงทุนใช้ประเภทนี้อยู่ ' + usedCount + ' รายการ');
+    if (draft.needTerm && !(draft.termUnits || []).length) return setErr('ต้องเลือกหน่วยระยะเวลาอย่างน้อย 1 หน่วย (วัน เดือน หรือ ปี) เมื่อกำหนดระยะเวลา/อายุตราสาร');
     setAskSave(ivDiff(record, { ...draft, name: draft.name.trim() }, IVT_LABELS, fmtV));
   };
   const save = () => {
@@ -257,6 +293,11 @@ function IvtDetail({ record, onBack, onSave, startEditing }) {
         )}
       </div>
 
+      {notice && (
+        <div className="dat-warn" style={{ marginBottom: 8 }}>
+          <Icon name="info" size={14} /><span>{notice}</span>
+        </div>
+      )}
       {!cur.countLimit && (
         <div className="dat-warn">
           <Icon name="info" size={14} />
@@ -271,8 +312,21 @@ function IvtDetail({ record, onBack, onSave, startEditing }) {
               <IvtRow label="กลุ่มสินทรัพย์">
                 {editing
                   ? <select className="l2-select" style={{ maxWidth: 210 }} value={cur.group} onChange={(e) => set('group', e.target.value)}>
-                      {window.IV_ASSET_GROUPS.map(g => <option key={g} value={g}>{g}</option>)}</select>
+                      {ivtGroupOpts(record.group).map(o => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
                   : <IvtVal>{cur.group}</IvtVal>}
+              </IvtRow>
+              <IvtRow label="ชนิดรายละเอียด" hint={usedCount ? 'แก้ชนิดรายละเอียดไม่ได้ เพราะมีรายการลงทุนใช้ประเภทนี้อยู่ ' + usedCount + ' รายการ' : 'ชนิดที่ใช้เลือกหน้าจอกรอกตอนบันทึกการลงทุน (พันธบัตร/หุ้นกู้ทยอยคืนเงินต้นได้)'}>
+                {editing
+                  ? <select className="l2-select" style={{ maxWidth: 210 }} value={cur.detailType || 'BASIC'} disabled={!!usedCount} title={usedCount ? 'แก้ชนิดรายละเอียดไม่ได้ เพราะมีรายการลงทุนใช้ประเภทนี้อยู่ ' + usedCount + ' รายการ' : undefined} onChange={(e) => setDetail(e.target.value)}>
+                      {IVT_DETAIL_TYPES.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
+                  : <IvtVal>{ivtDetailLabel(cur.detailType || 'BASIC')}</IvtVal>}
+              </IvtRow>
+              <IvtRow label="สูตรตัดจำหน่าย" hint="เลือกจากสูตรชนิดตัดจำหน่ายที่เปิดใช้งาน · ไม่บังคับ">
+                {editing
+                  ? <select className="l2-select" style={{ maxWidth: 210 }} value={cur.formulaCode || ''} onChange={(e) => set('formulaCode', e.target.value)}>
+                      <option value="">— ไม่ระบุ —</option>
+                      {ivtFormulaOpts(record.formulaCode).map(o => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
+                  : <IvtVal>{cur.formulaCode ? (ivtFormulaOpts(cur.formulaCode).find(o => o.v === cur.formulaCode) || {}).l || cur.formulaCode : <span className="muted">— ไม่ระบุ —</span>}</IvtVal>}
               </IvtRow>
               <IvtRow label="ระดับความเสี่ยง">
                 {editing
@@ -336,7 +390,8 @@ function IvtDetail({ record, onBack, onSave, startEditing }) {
 function IvtAddModal({ list, onClose, onCreate }) {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
-  const [group, setGroup] = useState(window.IV_ASSET_GROUPS[0]);
+  const groupOpts = ivtGroupOpts('');
+  const [group, setGroup] = useState((groupOpts[0] || {}).v || '');
   const [risk, setRisk] = useState('ปานกลาง');
   const [error, setError] = useState('');
   const submit = (e) => {
@@ -344,11 +399,13 @@ function IvtAddModal({ list, onClose, onCreate }) {
     if (!code.trim()) return setError('กรุณาระบุรหัสประเภทสินทรัพย์');
     if (!name.trim()) return setError('กรุณาระบุชื่อประเภทสินทรัพย์');
     if (list.some(r => String(r.code).toUpperCase() === code.trim().toUpperCase())) return setError('รหัสนี้ถูกใช้แล้ว');
+    if (!group) return setError('กรุณาเลือกกลุ่มสินทรัพย์');
+    // ประเภทใหม่เริ่มเป็น "ปิดใช้งาน" จนกว่าเจ้าหน้าที่ตั้งค่าครบและรหัสบัญชีของตราสารพร้อม แล้วเปิดเอง (DEC-870 ข้อ 2) · ค่าเริ่มต้น VALUE / BASIC
     onCreate({
       id: ivtUid(), code: code.trim().toUpperCase(), name: name.trim(), group, risk,
       countLimit: true, needMaturity: false, needRate: false, needMarketValue: false,
       valuationMode: 'value', needTerm: false, termUnits: [], detailType: 'BASIC', principalInstallment: false,
-      enabled: true, createdDate: ivtToday(), createdBy: IVT_USER, note: '',
+      enabled: false, createdDate: ivtToday(), createdBy: IVT_USER, note: '',
     });
   };
   return (
@@ -378,7 +435,7 @@ function IvtAddModal({ list, onClose, onCreate }) {
             <div>
               <label className="lt-modal-label">กลุ่มสินทรัพย์</label>
               <select className="cfg-input" value={group} onChange={(e) => setGroup(e.target.value)}>
-                {window.IV_ASSET_GROUPS.map(g => <option key={g} value={g}>{g}</option>)}
+                {groupOpts.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
               </select>
             </div>
             <div>
@@ -412,11 +469,14 @@ function InvestAssetTypeConfigPage({ onToast }) {
   const persist = (next) => { setList(next); ivtSaveLS(next); };
   const openRec = list.find(r => r.id === openId);
   const activeCount = list.filter(r => r.enabled).length;
-  // รายการที่อ้างประเภทนี้อยู่ (ทุกสถานะที่ยังไม่ถูกลบ): รายการลงทุน + แถววงเงินลงทุนประจำปี — ถ้ามี ห้ามปิด/ลบ
+  // ค่าคงที่เมนูอื่นที่อ้างประเภทนี้ (ทุกสถานะที่ยังไม่ถูกลบ): ตราสาร · รหัสบัญชีของตราสาร · แถวจัดสรรวงเงินประจำปี · อำนาจอนุมัติ — ถ้ามี ห้ามปิด/ลบ (DEC-487)
+  // รายการลงทุน (ธุรกรรม) ที่อ้างอยู่ไม่ขวางการปิด — รายการเดิมแสดง "(ปิดใช้งาน)" (DEC-302 · DEC-870 ข้อ 3)
   const typeRefs = (r) => {
     let lim = []; try { lim = JSON.parse(localStorage.getItem('invest_limits') || 'null') || window.IV_LIMIT_SEED || []; } catch (e) { lim = window.IV_LIMIT_SEED || []; }
-    return [...lim.filter(l => (l.breakdown || []).some(b => b.typeCode === r.code)).map(l => 'วงเงินลงทุนประจำปี ' + l.year),
-      ...window.ivPortRefsText(p => p.assetTypeCode === r.code)];
+    const ins = window.ivxInstruments ? window.ivxInstruments().filter(i => i.assetType === r.code).map(i => 'ตราสาร ' + i.code + ' · ' + i.name) : [];
+    const acc = window.ivxAcctCodes ? window.ivxAcctCodes().filter(a => a.assetType === r.code).map(a => 'รหัสบัญชีของตราสาร ' + a.name) : [];
+    const aut = window.ivxAuthorityRows ? window.ivxAuthorityRows().filter(a => (a.assetType || '') === r.code).map(a => 'ผู้มีอำนาจอนุมัติ ' + a.code + (a.note ? ' · ' + a.note : '')) : [];
+    return [...lim.filter(l => !l.deleted && (l.breakdown || []).some(b => b.typeCode === r.code)).map(l => 'วงเงินลงทุนประจำปี ' + l.year), ...ins, ...acc, ...aut];
   };
 
   const handleCreate = (rec) => {
@@ -424,7 +484,7 @@ function InvestAssetTypeConfigPage({ onToast }) {
     audit.log({ action: 'create', module: 'การเงินการลงทุน — ค่าคงที่ประเภทสินทรัพย์',
       target: `${rec.code} · ${rec.name}`, summary: `เพิ่มประเภทสินทรัพย์ลงทุน “${rec.name}”`,
       changes: [{ field: 'รหัส', before: '—', after: rec.code }] });
-    setAdding(false); onToast && onToast(`สร้างประเภทสินทรัพย์ “${rec.name}” เรียบร้อยแล้ว · เปิดใช้งานแล้ว ตั้งเงื่อนไขการบันทึกต่อได้ที่หน้านี้`);
+    setAdding(false); onToast && onToast(`สร้างประเภทสินทรัพย์ “${rec.name}” เรียบร้อยแล้ว · สถานะ “ปิดใช้งาน” จนกว่าจะตั้งค่าครบและกดเปิดเอง · ตั้งเงื่อนไขการบันทึกต่อได้ที่หน้านี้`);
     setStartEditing(true); setOpenId(rec.id);
   };
   const handleSave = (draft) => {
@@ -479,7 +539,7 @@ function InvestAssetTypeConfigPage({ onToast }) {
           count={shown.length} total={list.length} unit="ประเภท">
           <select className="filter-select" value={f.group} onChange={(e) => setF(s => ({ ...s, group: e.target.value }))}>
             <option value="">ทุกกลุ่ม</option>
-            {window.IV_ASSET_GROUPS.map(g => <option key={g} value={g}>{g} ({list.filter(r => r.group === g).length})</option>)}
+            {ivtGroupOpts('').map(o => <option key={o.v} value={o.v}>{o.l} ({list.filter(r => r.group === o.v).length})</option>)}
           </select>
           <select className="filter-select" value={f.status} onChange={(e) => setF(s => ({ ...s, status: e.target.value }))}>
             <option value="">ทุกสถานะ</option><option value="on">เปิดใช้งาน</option><option value="off">ปิดใช้งาน</option>
@@ -524,7 +584,7 @@ function InvestAssetTypeConfigPage({ onToast }) {
                     ? <span className="mono" style={{ fontSize: 11.5 }}>{(r.termUnits && r.termUnits.length) ? r.termUnits.join(' / ') : 'ทุกหน่วย'}</span>
                     : <span className="muted">—</span>}</td>
                   <td className="center">{r.principalInstallment ? <Icon name="check" size={14} /> : <span className="muted">—</span>}</td>
-                  <td className="center"><IvStatusSwitch on={r.enabled} name={r.code + ' · ' + r.name} onToggle={() => toggle(r)} usedBy={typeRefs(r)} /></td>
+                  <td className="center"><IvStatusSwitch on={r.enabled} name={r.code + ' · ' + r.name} onToggle={() => toggle(r)} usedBy={typeRefs(r)} effect="จะไม่แสดงเป็นตัวเลือกในหน้าบันทึกการลงทุน ข้อมูลเดิมยังคงอยู่" /></td>
                   <td className="center" onClick={(e) => e.stopPropagation()}>
                     <IvRowViewBtn onClick={() => { setStartEditing(false); setOpenId(r.id); }} />
                   </td>

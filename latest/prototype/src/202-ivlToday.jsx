@@ -227,7 +227,7 @@ function IvlDate({ value, onChange }) {
   if (T) return <T value={value} onChange={onChange} />;
   return <input className="cfg-input" type="date" value={value || ''} onChange={(e) => onChange(e.target.value)} />;
 }
-function IvlDetail({ record, onBack, onSave, onToast, startEditing }) {
+function IvlDetail({ record, onBack, onSave, onDelete, onToast, startEditing }) {
   const [editing, setEditing] = useState(!!startEditing && record.status !== 'ปิดปี');
   const [draft, setDraft] = useState(record);
   const [checking, setChecking] = useState(false);
@@ -268,14 +268,15 @@ function IvlDetail({ record, onBack, onSave, onToast, startEditing }) {
   };
   const requestSave = () => {
     // ── ตรวจก่อนบันทึก: ห้าม (บล็อก) / เตือน (แสดงในหน้าต่างยืนยัน) ──
+    // ตรวจทุกช่องตอนกดบันทึก — ข้อความตามกติกา (DEC-870 ข้อ 6)
     if (!(Number(draft.totalLimit) > 0)) return setErr('กรุณาระบุวงเงินลงทุนรวม (มากกว่า 0)');
     if ((draft.breakdown || []).some(b => Number(b.limit) < 0)) return setErr('วงเงินแต่ละประเภทต้องไม่ติดลบ');
     const alloc = ivlSum(draft.breakdown, 'limit');
     if (alloc > Number(draft.totalLimit)) return setErr('ยอดจัดสรรรวม (' + fmt.money(alloc, 2) + ') เกินวงเงินลงทุนรวม (' + fmt.money(draft.totalLimit, 2) + ') — ปรับก่อนบันทึก');
     if (draft.status === 'อนุมัติ' && record.status !== 'อนุมัติ') {
       // รอบ 6 (FND-4857): ผู้อนุมัติ = ผู้ใช้ที่ล็อกอินและกดบันทึก (อ่านอย่างเดียว) · ต้องไม่ใช่ผู้บันทึกร่าง
+      // DEC-870 ข้อ 6: อนุมัติต้องมีมติที่ประชุม (เลขที่ประชุมและวันที่ประชุม) · เอกสารประกาศไม่บังคับ
       if (!resoOf(draft).meetingNo || !resoOf(draft).meetingDate) return setErr('ตั้งสถานะ "อนุมัติ" ต้องบันทึกครั้งที่ประชุมและวันที่มีมติ');
-      if (!(draft.docRef || '').trim()) return setErr('ตั้งสถานะ "อนุมัติ" ต้องระบุเอกสารอ้างอิง');
       if (record.createdBy && record.createdBy === IVL_USER) return setErr('ผู้อนุมัติต้องไม่ใช่ผู้บันทึกร่าง (' + IVL_USER + ') — ให้ผู้ใช้อีกคนที่มีสิทธิ์อนุมัติเป็นผู้กดอนุมัติ');
     }
     if (record.status === 'ปิดปี' || (record.status === 'อนุมัติ' && draft.status === 'ร่าง')) return setErr('ย้อนสถานะ' + (record.status === 'ปิดปี' ? 'ปิดปี' : 'อนุมัติ') + 'กลับเป็นร่างไม่ได้');
@@ -290,14 +291,24 @@ function IvlDetail({ record, onBack, onSave, onToast, startEditing }) {
     });
     (record.breakdown || []).forEach(o => { if (!(draft.breakdown || []).some(b => b.typeCode === o.typeCode)) ch.push({ field: 'ลบแถววงเงิน ' + o.name, before: fmt.money(o.limit || 0, 2), after: '—' }); });
     if (draft.status === 'ปิดปี' && record.status !== 'ปิดปี') ch.push({ field: 'คำเตือน: ปิดปีแล้วแก้ไขไม่ได้และเปิดคืนไม่ได้', before: record.status, after: 'ปิดปี' });
+    // จัดสรรน้อยกว่าวงเงินรวมบันทึกได้ — แจ้งส่วนต่างที่ยังไม่ได้จัดสรรเพื่อทราบ (DEC-870 ข้อ 1)
+    if (alloc < Number(draft.totalLimit)) ch.push({ field: 'แจ้งเพื่อทราบ: ยอดจัดสรรรวมน้อยกว่าวงเงินรวม — ส่วนต่างที่ยังไม่ได้จัดสรร', before: fmt.money(draft.totalLimit, 2), after: fmt.money(Number(draft.totalLimit) - alloc, 2) + ' บาท' });
+    setSaveReason(''); setSaveReasonErr('');
     setAskSave(ch);
   };
+  const [saveReason, setSaveReason] = useState('');
+  const [saveReasonErr, setSaveReasonErr] = useState('');
+  const [askDelete, setAskDelete] = useState(false);
+  // แก้ไขหลังอนุมัติ (สถานะอนุมัติแล้วและยังคงอนุมัติ) ต้องระบุเหตุผลในหน้าต่างยืนยัน (DEC-870 ข้อ 6)
+  const needReason = record.status === 'อนุมัติ' && draft.status === 'อนุมัติ';
   const save = () => {
+    if (needReason && !saveReason.trim()) return setSaveReasonErr('กรุณาระบุเหตุผลที่แก้ไข');
     const ch = askSave || [];
     setAskSave(null);
-    const detail = ch.length ? ch.filter(c => !String(c.field).startsWith('คำเตือน')).map(c => c.field + ': ' + c.before + ' → ' + c.after).join(' · ') : 'ไม่มีการเปลี่ยนแปลงตัวเลข';
+    const detail = ch.length ? ch.filter(c => !/^(คำเตือน|แจ้งเพื่อทราบ)/.test(String(c.field))).map(c => c.field + ': ' + c.before + ' → ' + c.after).join(' · ') : 'ไม่มีการเปลี่ยนแปลงตัวเลข';
     const entry = { ts: ivlNow(), user: IVL_USER, action: draft.status !== record.status ? 'เปลี่ยนสถานะ' : 'แก้ไข',
-      detail: `วงเงินประจำปี ${draft.year} — ${detail}` };
+      detail: `วงเงินประจำปี ${draft.year} — ${detail}` + (needReason ? ' · เหตุผล: ' + saveReason.trim() : '') };
+    if (needReason && window.ivaLog) window.ivaLog({ action: 'EDIT', invId: '', summary: 'แก้ไขวงเงินลงทุนประจำปี ' + draft.year + ' หลังอนุมัติ', reason: saveReason.trim() });
     const becomingApproved = draft.status === 'อนุมัติ' && record.status !== 'อนุมัติ';
     onSave({ ...draft, ...(becomingApproved ? { approver: IVL_USER, approvedAt: ivlNow() } : {}), history: [entry, ...(draft.history || [])] });
     setEditing(false);
@@ -318,7 +329,14 @@ function IvlDetail({ record, onBack, onSave, onToast, startEditing }) {
                   <button className="btn primary sm" data-keep-top="" aria-disabled="true" title="ปิดปีแล้ว แก้ไขไม่ได้" style={{ opacity: .45, cursor: 'not-allowed' }}
                           onClick={() => onToast && onToast('ปีงบประมาณนี้ปิดปีแล้ว แก้ไขไม่ได้')}><Icon name="edit" /> แก้ไขข้อมูล</button>
                 </>
-              : <button className="btn primary sm" data-keep-top="" onClick={startEdit}><Icon name="edit" /> แก้ไขข้อมูล</button>}
+              : <>
+                  {/* ลบได้เฉพาะวงเงินสถานะ "ร่าง" ที่ไม่เคยอนุมัติและไม่มีมติอ้างอิง (ไม่นับประวัติ "ตั้งวงเงิน") — อนุมัติแล้วลบไม่ได้ (DEC-870 ข้อ 6) */}
+                  {record.status === 'ร่าง' && (() => { const r = record.resolution || {}; const hasReso = !!(r.meetingNo || r.meetingDate || r.agenda || r.detail);
+                    return hasReso
+                      ? <button className="btn sm" data-keep-top="" aria-disabled="true" title="มีมติอ้างอิงอยู่ ลบไม่ได้" style={{ opacity: .45, cursor: 'not-allowed' }} onClick={() => onToast && onToast('ลบไม่ได้ เพราะวงเงินนี้มีมติที่ประชุมอ้างอิงอยู่')}>ลบ</button>
+                      : <button className="btn sm" data-keep-top="" onClick={() => setAskDelete(true)}>ลบ</button>; })()}
+                  <button className="btn primary sm" data-keep-top="" onClick={startEdit}><Icon name="edit" /> แก้ไขข้อมูล</button>
+                </>}
           </>
         ) : (
           <>
@@ -334,7 +352,7 @@ function IvlDetail({ record, onBack, onSave, onToast, startEditing }) {
           <div style={{ minWidth: 0, flex: 1 }}>
             <h1 className="lt-head-title">วงเงินลงทุนประจำปี <span className="mono">{record.year}</span></h1>
             <div className="lt-head-meta">
-              <span className="mono">{record.id}</span><span className="dot" />
+              <span className="mono">{'LIM' + record.year}</span><span className="dot" />
               <span>ประกาศ {record.announceDate ? fmt.date(record.announceDate) : '—'}</span><span className="dot" />
               <span>{record.docRef || 'ยังไม่มีเอกสารอ้างอิง'}</span>
               {(record.resolution || {}).meetingNo && <><span className="dot" /><span>มติ {(record.resolution || {}).meetingNo}</span></>}
@@ -435,7 +453,7 @@ function IvlDetail({ record, onBack, onSave, onToast, startEditing }) {
         </div>
         {editing && allocated !== cur.totalLimit && (
           <div className="lt-list-foot muted" style={{ borderTop: '1px solid var(--divider)' }}>
-            <Icon name="info" size={12} /> ยอดจัดสรรรวม ({fmt.money(allocated, 2)}) {allocated > cur.totalLimit ? 'เกิน' : 'ยังไม่เท่ากับ'}วงเงินลงทุนรวม ({fmt.money(cur.totalLimit, 2)}) — ส่วนต่าง {fmt.money(Math.abs(cur.totalLimit - allocated), 2)} บาท
+            <Icon name="info" size={12} /> ยอดจัดสรรรวม ({fmt.money(allocated, 2)}) {allocated > cur.totalLimit ? 'เกินวงเงินลงทุนรวม (' + fmt.money(cur.totalLimit, 2) + ') — ส่วนต่าง ' + fmt.money(allocated - cur.totalLimit, 2) + ' บาท · บันทึกไม่ได้ ต้องปรับก่อน' : 'น้อยกว่าวงเงินลงทุนรวม (' + fmt.money(cur.totalLimit, 2) + ') — ส่วนต่างที่ยังไม่ได้จัดสรร ' + fmt.money(cur.totalLimit - allocated, 2) + ' บาท · แจ้งเพื่อทราบ บันทึกได้'}
           </div>
         )}
       </div>
@@ -460,7 +478,7 @@ function IvlDetail({ record, onBack, onSave, onToast, startEditing }) {
               {editing ? <select className="cfg-input" value={draft.status} onChange={(e) => setField('status', e.target.value)}>
                   {['ร่าง', 'อนุมัติ', 'ปิดปี'].filter(s => record.status === 'ร่าง' || s !== 'ร่าง').map(s => <option key={s} value={s}>{s === 'อนุมัติ' ? 'อนุมัติแล้ว' : s}</option>)}
                 </select> : <div className="dat-read">{ivlStatusPill(cur.status)}</div>}
-              {editing && <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>อนุมัติได้เมื่อมีเอกสารอ้างอิง และมติ (ครั้งที่/วันที่) · ผู้อนุมัติคือผู้ใช้ที่กดบันทึก และต้องไม่ใช่ผู้บันทึกร่าง · ปิดปีแล้วเปิดคืนไม่ได้</div>}</div>
+              {editing && <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>อนุมัติได้เมื่อมีมติที่ประชุม (ครั้งที่/วันที่) · เอกสารประกาศไม่บังคับ · ผู้อนุมัติคือผู้ใช้ที่กดบันทึก และต้องไม่ใช่ผู้บันทึกร่าง · ปิดปีแล้วเปิดคืนไม่ได้</div>}</div>
             <div className="dat-field"><label className="dat-label">ผู้อนุมัติ</label>
               {editing && draft.status === 'อนุมัติ' && record.status !== 'อนุมัติ'
                 ? <div className="dat-read">{IVL_USER} <span className="muted" style={{ fontSize: 11 }}>(ผู้ใช้ที่เข้าสู่ระบบ · วันเวลาอนุมัติตามเวลาระบบ)</span></div>
@@ -535,7 +553,52 @@ function IvlDetail({ record, onBack, onSave, onToast, startEditing }) {
           </div>
         </>
       )}
-      {askSave && <IvSaveConfirm subtitle={'วงเงินลงทุนประจำปี ' + draft.year} changes={askSave} onOk={save} onClose={() => setAskSave(null)} />}
+      {askSave && !needReason && <IvSaveConfirm subtitle={'วงเงินลงทุนประจำปี ' + draft.year} changes={askSave} onOk={save} onClose={() => setAskSave(null)} />}
+      {askSave && needReason && (
+        <>
+          <div className="modal-backdrop" onClick={() => setAskSave(null)} />
+          <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 560, maxHeight: '90vh', overflow: 'auto' }}>
+            <div className="modal-head">
+              <div className="gc-modal-ico"><Icon name="info" /></div>
+              <div style={{ minWidth: 0 }}><h2>บันทึกการเปลี่ยนแปลง?</h2><div className="muted" style={{ fontSize: 11 }}>วงเงินลงทุนประจำปี {draft.year} · แก้ไขหลังอนุมัติแล้ว</div></div>
+              <button className="close-btn" onClick={() => setAskSave(null)} aria-label="ปิด"><Icon name="close" /></button>
+            </div>
+            <div className="modal-body">
+              <div className="table-wrap"><table className="tbl">
+                <thead><tr><th>รายการ</th><th>ก่อนแก้</th><th>หลังแก้</th></tr></thead>
+                <tbody>{askSave.map((c, i) => <tr key={i}><td>{c.field}</td><td>{String(c.before)}</td><td><b>{String(c.after)}</b></td></tr>)}</tbody>
+              </table></div>
+              <label className="lt-modal-label" style={{ marginTop: 12 }}>เหตุผลที่แก้ไข<span className="cfg-required"> *</span></label>
+              <textarea className="cfg-input" rows={2} value={saveReason} onChange={(e) => { setSaveReason(e.target.value); setSaveReasonErr(''); }} />
+              <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>วงเงินนี้อนุมัติแล้ว การแก้ไขต้องมีเหตุผล ระบบเก็บประวัติ ใครแก้ เมื่อไร ค่าก่อนและหลัง พร้อมเหตุผล</div>
+              {saveReasonErr && <div className="dep-error" style={{ marginTop: 8 }}><Icon name="info" size={13} /> {saveReasonErr}</div>}
+              <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+                <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setAskSave(null)}>กลับไปแก้ไข</button>
+                <button type="button" className="btn primary" style={{ flex: 1, justifyContent: 'center' }} onClick={save}>ยืนยันบันทึก</button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+      {askDelete && (
+        <>
+          <div className="modal-backdrop" onClick={() => setAskDelete(false)} />
+          <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 460 }}>
+            <div className="modal-head">
+              <div className="gc-modal-ico"><Icon name="info" /></div>
+              <div style={{ minWidth: 0 }}><h2>ลบวงเงินลงทุนประจำปี {record.year}?</h2><div className="muted" style={{ fontSize: 11 }}>ร่างที่ยังไม่เคยอนุมัติและไม่มีมติอ้างอิง</div></div>
+              <button className="close-btn" onClick={() => setAskDelete(false)} aria-label="ปิด"><Icon name="close" /></button>
+            </div>
+            <div className="modal-body">
+              <div style={{ fontSize: 13, lineHeight: 1.6 }}>ลบแล้วจะไม่แสดงในรายการ และสร้างวงเงินของปี {record.year} ขึ้นใหม่ได้ · ประวัติการตั้งวงเงินที่ระบบจดไว้คงอยู่ ต้องการลบใช่หรือไม่</div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+                <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setAskDelete(false)}>ยกเลิก</button>
+                <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center', background: 'var(--danger)', color: '#fff', borderColor: 'var(--danger)' }} onClick={() => { setAskDelete(false); onDelete && onDelete(record); }}>ยืนยันลบ</button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
       {askLeave && <IvDiscardConfirm onKeep={() => setAskLeave(null)} onDiscard={() => { const w = askLeave; setAskLeave(null); cancel(); if (w === 'back') onBack(); }} />}
     </div>
   );
@@ -563,6 +626,13 @@ function InvestLimitConfigPage({ onToast }) {
       changes: [{ field: 'วงเงินลงทุนรวม', before: '—', after: fmt.money(draft.totalLimit, 2) }] });
     onToast && onToast(`บันทึกวงเงินลงทุนประจำปี ${draft.year} เรียบร้อยแล้ว`);
   };
+  // ลบวงเงินร่างที่ไม่เคยอนุมัติและไม่มีมติ — เอาแถวออกจากข้อมูลต้นแบบ (ของจริงลบแบบเก็บประวัติ ประวัติ "ตั้งวงเงิน" คงอยู่) เพื่อให้สร้างปีนั้นใหม่ได้
+  const handleDelete = (rec) => {
+    persist(list.filter(r => r.id !== rec.id));
+    audit.log({ action: 'delete', module: 'การเงินการลงทุน — ค่าคงที่วงเงินลงทุนประจำปี', target: `ปีงบประมาณ ${rec.year}`, summary: `ลบร่างวงเงินลงทุนประจำปี ${rec.year}` });
+    setOpenId(null); setStartEditing(false);
+    onToast && onToast(`ลบร่างวงเงินลงทุนประจำปี ${rec.year} แล้ว`);
+  };
   const handleCreate = (rec) => {
     persist([rec, ...list].sort((a, b) => b.year - a.year));
     audit.log({ action: 'create', module: 'การเงินการลงทุน — ค่าคงที่วงเงินลงทุนประจำปี',
@@ -572,7 +642,7 @@ function InvestLimitConfigPage({ onToast }) {
     setOpenId(rec.id);
   };
 
-  if (openRec) return <IvlDetail record={openRec} startEditing={startEditing} onBack={() => { setOpenId(null); setStartEditing(false); }} onSave={handleSave} onToast={onToast} />;
+  if (openRec) return <IvlDetail record={openRec} startEditing={startEditing} onBack={() => { setOpenId(null); setStartEditing(false); }} onSave={handleSave} onDelete={handleDelete} onToast={onToast} />;
 
   const curYear = Math.max(...list.map(r => r.year));
   const shown = list.filter(r => {

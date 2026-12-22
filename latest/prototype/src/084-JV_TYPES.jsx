@@ -11,6 +11,15 @@ window.JV_TYPES = [
   { v: 'PV',  l: 'ใบสำคัญจ่าย',          desc: 'รายการจ่าย / ใบสำคัญจ่าย',    tone: 'info' },
   { v: 'JV',  l: 'รายการทั่วไป',          desc: 'รายการบัญชีทั่วไป / ปรับปรุง', tone: 'neutral' },
 ];
+// ประเภท Voucher ผูกกับ “ประเภทสมุดรายวัน” — RV → สมุดรับเงิน (CR) · PV → สมุดจ่ายเงิน (CP) · JV → สมุดทั่วไป (JV)
+window.JV_TYPE_BOOK = { RV: 'CR', PV: 'CP', JV: 'JV' };
+window.jvTypesActive = (keep) => {
+  const books = window.acctJBookLoad ? window.acctJBookLoad() : (window.ACCT_JBOOK_SEED || []);
+  return window.JV_TYPES.map(t => {
+    const b = (books || []).find(x => String(x.code).toUpperCase() === window.JV_TYPE_BOOK[t.v]);
+    return { ...t, book: b ? b.name : '', on: b ? b.enabled !== false : true };
+  }).filter(t => t.on || t.v === keep);
+};
 window.jvTypeLabel = (v) => (window.JV_TYPES.find(t => t.v === v) || {}).l || v;
 window.jvTypeTone  = (v) => (window.JV_TYPES.find(t => t.v === v) || {}).tone || 'neutral';
 

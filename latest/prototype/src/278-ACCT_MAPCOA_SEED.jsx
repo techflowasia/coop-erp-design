@@ -281,7 +281,7 @@ function MapCoaPage({ onToast }) {
       </datalist>
       <window.AcctCstHead title="Map คู่บัญชี"
         desc="จับคู่บัญชีเงินต้น ดอกเบี้ย ดอกเบี้ยค้าง และภาษี ของแต่ละประเภทการทำรายการ เพื่อให้ระบบสร้างรายการบัญชีอัตโนมัติ"
-        addLabel="เพิ่มคู่บัญชี" onAdd={() => setModal({ mode: 'add', row: null })} onReset={resetSeed} />
+        addLabel="เพิ่มคู่บัญชี" onAdd={() => setModal({ mode: 'add', row: null })} />
 
       <div className="search-card">
         <div className="toolbar" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
@@ -308,12 +308,12 @@ function MapCoaPage({ onToast }) {
                 ))}
                 <th className="center" style={{ width: 110, minWidth: 110 }}>สถานะ</th>
                 <th className="center" style={{ width: 90, minWidth: 90 }}>ใช้งาน</th>
-                <th className="center" style={{ width: 120, minWidth: 120 }}>จัดการ</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th><th className="center" style={{ width: 120, minWidth: 120 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
               {pageRows.length === 0 && (
-                <tr><td colSpan={MAP_COLS.length + 4} className="empty-state" style={{ padding: 28 }}>— ไม่พบคู่บัญชีตามเงื่อนไข —</td></tr>
+                <tr><td colSpan={MAP_COLS.length + 5} className="empty-state" style={{ padding: 28 }}>— ไม่พบคู่บัญชีตามเงื่อนไข —</td></tr>
               )}
               {pageRows.map(r => (
                 <tr key={r._id} className={isOn(r) ? '' : 'dat-off'}>
@@ -333,7 +333,8 @@ function MapCoaPage({ onToast }) {
                   })}
                   <td className="center">{window.ConstStatusPill && <window.ConstStatusPill on={isOn(r)} />}</td>
                   <td className="center">{window.ConstSwitch && <window.ConstSwitch on={isOn(r)} onClick={() => toggleRow(r)} />}</td>
-                  <td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', row: r })} /></td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติคู่บัญชี" module="บัญชี — Map คู่บัญชี" code={rowKey(r)} match={[rowKey(r)]} smp="เพิ่มคู่บัญชี" />}</td>
+<td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', row: r })} /></td>
                 </tr>
               ))}
             </tbody>
@@ -365,3 +366,6 @@ function MapCoaPage({ onToast }) {
 
 window.acctMapCoaLoad = mapLoad;
 Object.assign(window, { MapCoaPage });
+
+// หัวตาราง Map คู่บัญชี — เอาเส้นสีฟ้าใต้หัวตารางออก (ใช้เส้นเทาแบบตารางอื่น)
+if (!document.getElementById('map-tbl-noblue')) { const st = document.createElement('style'); st.id = 'map-tbl-noblue'; st.textContent = '.map-tbl thead th { box-shadow: none !important; }'; document.head.appendChild(st); }

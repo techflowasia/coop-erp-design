@@ -157,45 +157,67 @@ function InvestLimitCheckPage({ onToast }) {
 
       {/* ทดลองคำนวณวงเงิน — เลือกประเภทแล้วเห็นวงเงินคงเหลือทันที · กรอกจำนวนเงินแล้วเปลี่ยนเป็น "หลังลงทุน" */}
       <div className="search-card" style={{ marginTop: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <b style={{ fontSize: 13.5, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ color: 'var(--primary)', display: 'inline-flex' }}><Icon name="money" size={16} /></span> ทดลองคำนวณวงเงิน</b>
-          <select className="filter-select" aria-label="ปีวงเงิน" value={year} onChange={(e) => setYear(Number(e.target.value))}>
-            {yearOpts.map(y => <option key={y} value={y}>ปี {y} (1 ม.ค. – 31 ธ.ค.)</option>)}
-          </select>
-          <select className="cfg-input" style={{ width: 220 }} aria-label="ประเภทสินทรัพย์" value={chkType} onChange={(e) => setChkType(e.target.value)}>
-            <option value="">— เลือกประเภทสินทรัพย์ —</option>
-            {window.ivAssetTypes().filter(a => a.enabled !== false).map(a => <option key={a.code} value={a.code}>{a.name}</option>)}
-          </select>
-          <select className="cfg-input" style={{ width: 200 }} aria-label="แหล่งเงิน" value={chkFund} onChange={(e) => setChkFund(e.target.value)}>
-            <option value="">— เลือกแหล่งเงิน —</option>
-            {window.ivFundTags().filter(f => f.enabled !== false).map(f => <option key={f.code} value={f.code}>{f.tag}</option>)}
-          </select>
-          <div className="lt-num-wrap">
-            <input className="cfg-input mono" type="number" min="0" inputMode="decimal" style={{ width: 240, maxWidth: 'none', textAlign: 'right' }}
-                   placeholder="จำนวนเงินที่จะลงทุน" value={chkAmt} onChange={(e) => setChkAmt(e.target.value)} />
-            <span className="lt-suffix">บาท</span>
-          </div>
-          {amt > 0 && (chk.typeRow || chk.fundRow) && (!chk.over
-            ? <span className="pill ok" style={{ height: 'auto', padding: '4px 10px' }}><Icon name="check" size={13} /> อยู่ในวงเงิน</span>
-            : <span className="pill bad" style={{ height: 'auto', padding: '4px 10px' }}><Icon name="info" size={13} /> คำเตือน: เกินวงเงิน</span>)}
-        </div>
+        <div className="dat-section-head is-bar" style={{ background: 'transparent', padding: '0 0 10px', border: 'none' }}><span className="head-bar" />
+          <div className="dat-section-title">ทดลองคำนวณวงเงิน</div></div>
+        {(() => {
+          const Fld = window.DatFieldLite || (({ label, children }) => <div><label className="lt-modal-label">{label}</label>{children}</div>);
+          return (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
+              <Fld label="ปีวงเงิน">
+                <select className="cfg-input" style={{ width: '100%' }} value={year} onChange={(e) => setYear(Number(e.target.value))}>
+                  {yearOpts.map(y => <option key={y} value={y}>ปี {y} (1 ม.ค. – 31 ธ.ค.)</option>)}
+                </select>
+              </Fld>
+              <Fld label="ประเภทสินทรัพย์">
+                <select className="cfg-input" style={{ width: '100%' }} value={chkType} onChange={(e) => setChkType(e.target.value)}>
+                  <option value="">— เลือกประเภทสินทรัพย์ —</option>
+                  {window.ivAssetTypes().filter(a => a.enabled !== false).map(a => <option key={a.code} value={a.code}>{a.name}</option>)}
+                </select>
+              </Fld>
+              <Fld label="แหล่งเงิน">
+                <select className="cfg-input" style={{ width: '100%' }} value={chkFund} onChange={(e) => setChkFund(e.target.value)}>
+                  <option value="">— เลือกแหล่งเงิน —</option>
+                  {window.ivFundTags().filter(f => f.enabled !== false).map(f => <option key={f.code} value={f.code}>{f.tag}</option>)}
+                </select>
+              </Fld>
+              <Fld label="จำนวนเงินที่จะลงทุน (บาท)">
+                <input className="cfg-input mono" type="number" min="0" inputMode="decimal" style={{ width: '100%', textAlign: 'right' }}
+                       placeholder="0.00" value={chkAmt} onChange={(e) => setChkAmt(e.target.value)} />
+              </Fld>
+            </div>
+          );
+        })()}
         {(chkType || chkFund) && (
-          <div style={{ marginTop: 10, padding: '8px 12px', background: 'var(--bg-subtle, #fafafa)', border: '1px solid var(--border, #eee)', borderRadius: 6 }}>
-            {!chk.limit && <div style={{ color: 'var(--warning)', fontSize: 12 }}>{chk.draft ? 'วงเงินปี ' + year + ' ยังไม่อนุมัติ — ตรวจตามประเภทไม่ได้' : 'ยังไม่มีวงเงินลงทุนประจำปี ' + year + ' — ตั้งได้ที่ค่าคงที่วงเงินลงทุนประจำปี'}</div>}
-            {chk.limit && chkType && chk.noTypeRow && <div style={{ color: 'var(--warning)', fontSize: 12 }}>ประเภทนี้ยังไม่มีแถววงเงินของปี {year} — เพิ่มได้ที่ค่าคงที่วงเงินลงทุนประจำปี</div>}
-            {chkFund && chk.noFund && <div style={{ color: 'var(--warning)', fontSize: 12 }}>แหล่งเงินนี้ไม่ได้ตั้งเพดานของปี {year} — ไม่ตรวจเพดานแหล่งเงิน</div>}
-            {[chk.typeRow, chk.fundRow, chk.totalRow].filter(Boolean).map(r => (
-              <div key={r.label} style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
-                {amt > 0 && <span className="pill neutral" style={{ height: 20 }}>หลังลงทุน</span>}
-                <span style={{ minWidth: 220 }}>{r.label}</span>
-                <span>วงเงิน/เพดาน <b className="mono">{m0(r.limit)}</b></span>
-                <span>ใช้ไป <b className="mono">{m0(r.used)}</b></span>
-                <span>คงเหลือ <b className="mono" style={{ color: r.remain < 0 ? 'var(--danger)' : 'var(--primary)' }}>{(r.remain < 0 ? '−' : '') + m0(Math.abs(r.remain))}</b></span>
-                {r.over > 0 && <span className="pill bad" style={{ height: 20 }}>เกิน {m0(r.over)}</span>}
-              </div>
-            ))}
-          </div>
+          <>
+            {!chk.limit && <div className="dat-warn" style={{ marginTop: 12 }}><Icon name="info" size={14} /><span>{chk.draft ? 'วงเงินปี ' + year + ' ยังไม่อนุมัติ — ตรวจตามประเภทไม่ได้' : 'ยังไม่มีวงเงินที่อนุมัติของปี ' + year}</span></div>}
+            {chk.limit && chkType && chk.noTypeRow && <div className="dat-warn" style={{ marginTop: 12 }}><Icon name="info" size={14} /><span>ประเภทนี้ยังไม่มีแถววงเงินของปี {year} — เพิ่มได้ที่ค่าคงที่วงเงินลงทุนประจำปี</span></div>}
+            {chkFund && chk.noFund && <div className="dat-warn" style={{ marginTop: 12 }}><Icon name="info" size={14} /><span>แหล่งเงินนี้ไม่ได้ตั้งเพดานของปี {year} — ไม่ตรวจเพดานแหล่งเงิน</span></div>}
+            {[chk.typeRow, chk.fundRow, chk.totalRow].some(Boolean) && (
+              <div className="table-wrap" style={{ marginTop: 12 }}><div className="table-scroll">
+                <table className="tbl" style={{ minWidth: 760 }}>
+                  <thead><tr>
+                    <th style={{ minWidth: 220 }}>รายการ</th>
+                    <th className="right" style={{ width: 160 }}>วงเงิน / เพดาน</th>
+                    <th className="right" style={{ width: 160 }}>ใช้ไป{amt > 0 ? ' (รวมยอดนี้)' : ''}</th>
+                    <th className="right" style={{ width: 160 }}>คงเหลือ</th>
+                    <th className="center" style={{ width: 150 }}>ผล</th>
+                  </tr></thead>
+                  <tbody>
+                    {[chk.typeRow, chk.fundRow, chk.totalRow].filter(Boolean).map(r => (
+                      <tr key={r.label}>
+                        <td>{r.label}</td>
+                        <td className="right mono">{m0(r.limit)}</td>
+                        <td className="right mono">{m0(amt > 0 ? r.after : r.used)}</td>
+                        <td className="right mono"><b style={{ color: r.remain < 0 ? 'var(--danger)' : 'var(--primary)' }}>{(r.remain < 0 ? '−' : '') + m0(Math.abs(r.remain))}</b></td>
+                        <td className="center">{r.over > 0 ? <span className="pill bad">เกิน {m0(r.over)}</span>
+                          : amt > 0 ? <span className="pill ok">อยู่ในวงเงิน</span> : <span className="muted">—</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div></div>
+            )}
+          </>
         )}
       </div>
 

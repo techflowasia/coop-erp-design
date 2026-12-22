@@ -219,7 +219,7 @@ window.acctSaved = function (title, onToast) {
   else if (onToast) onToast(title);
 };
 window.AcctCstEditBtn = ({ onClick }) => (
-  <button className="btn sm ex-row-btn" style={{ width: 84, justifyContent: 'center' }} onClick={onClick}>
+  <button className="btn sm ex-row-btn" style={{ justifyContent: 'center' }} onClick={onClick}>
     <Icon name="edit" size={13} /> แก้ไข
   </button>
 );
@@ -321,7 +321,7 @@ function AccountCategoryConfigPage({ onToast }) {
   return (
     <div data-screen-label="หน้าค่าคงที่หมวดบัญชี">
       <window.AcctCstHead title="หมวดบัญชี" desc="กำหนดหมวดบัญชีหลักของระบบ — รหัส ชื่อหมวด ประเภทหมวดบัญชี และลำดับการแสดงผล ซึ่งเมนู “ผังบัญชี” ใช้จัดกลุ่มบัญชี" addLabel="เพิ่มหมวดบัญชี"
-                          onAdd={() => setModal({ mode: 'add', cat: null })} onReset={resetSeed} />
+                          onAdd={() => setModal({ mode: 'add', cat: null })} />
 
       <div className="search-card">
         <window.AcctCstSearch placeholder="ค้นหารหัส, ชื่อหมวดบัญชี, ประเภท" onApply={setCstQuery} />
@@ -329,12 +329,12 @@ function AccountCategoryConfigPage({ onToast }) {
           <table className="tbl" style={{ minWidth: 760 }}>
             <thead>
               <tr>
-                <th style={{ width: 150 }}>รหัสหมวดบัญชี</th>
+                <th style={{ width: 150 }}>รหัส</th>
                 <th style={{ minWidth: 280 }}>ชื่อหมวดบัญชี</th>
                 <th style={{ width: 150 }}>ประเภทหมวดบัญชี</th>
                 <th className="center" style={{ width: 110 }}>สถานะ</th>
                 <th className="center" style={{ width: 100 }}>ใช้งาน</th>
-                <th className="center" style={{ width: 120 }}>จัดการ</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th><th className="center" style={{ width: 120 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
@@ -353,11 +353,12 @@ function AccountCategoryConfigPage({ onToast }) {
                             'หมวดบัญชีนี้จะไม่แสดงเป็นตัวเลือกในการทำรายการบัญชี ข้อมูลเดิมยังคงอยู่', 'ปิดการใช้งานหมวดบัญชี',
                             { effectOn: 'หมวดบัญชีนี้จะแสดงเป็นตัวเลือกในการทำรายการบัญชีอีกครั้ง' })} />
                   </td>
-                  <td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', cat: c })} /></td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติหมวดบัญชี" module="บัญชี — ค่าคงที่หมวดบัญชี" code={c.code} name={c.name} />}</td>
+<td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', cat: c })} /></td>
                 </tr>
               ))}
               {cstShown.length === 0 && (
-                <tr><td colSpan="6" className="empty-state" style={{ padding: 28 }}>— ไม่พบหมวดบัญชีตามเงื่อนไข —</td></tr>
+                <tr><td colSpan="7" className="empty-state" style={{ padding: 28 }}>— ไม่พบหมวดบัญชีตามเงื่อนไข —</td></tr>
               )}
             </tbody>
           </table>

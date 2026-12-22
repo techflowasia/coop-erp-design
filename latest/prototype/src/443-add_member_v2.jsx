@@ -100,7 +100,7 @@ function MemberFormPage({ members, onSave, onCancel }) {
   const set = (k, v) => setF(s => ({ ...s, [k]: v }));
   const setSpouse = (k, v) => setF(s => ({ ...s, spouse: { ...s.spouse, [k]: v } }));
 
-  const married = f.maritalStatus === 'สมรส';
+  const married = window.mnIsMarried(f.maritalStatus);
   const isSubsidiary = f.memberType === 'สมาชิกสมทบ';
 
   const amphoeOptions = useMemo(() => window.AMPHOES[f.province] || [], [f.province]);
@@ -312,7 +312,7 @@ function MemberFormPage({ members, onSave, onCancel }) {
               <MFReadonly value={f.birthDate ? fmt.ageYM(f.birthDate) : '—'} tag="คำนวณ" />
             </MFField>
             <MFField label="สถานภาพสมรส" required error={errors.maritalStatus}>
-              <MFSelect value={f.maritalStatus} onChange={(v) => { set('maritalStatus', v); checkField('maritalStatus', v); }} options={window.MARITAL_OPTIONS} placeholder="ระบุสถานภาพสมรส" />
+              <MFSelect value={f.maritalStatus} onChange={(v) => { set('maritalStatus', v); checkField('maritalStatus', v); }} options={window.MN_MARITAL_OPTIONS} placeholder="-- เลือก --" />
             </MFField>
           </div>
         </div>

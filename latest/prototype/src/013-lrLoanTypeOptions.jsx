@@ -235,7 +235,7 @@ window.LR_DEMO = {
     name: 'นายสมชาย ใจดี รักษ์ออม',
     unit: '0801 · กลุ่มงานบัญชีและงบประมาณ',
     phone: '081-234-5678',
-    memberStatus: 'ปกติ',
+    memberStatus: 'พนักงานปกติ',
     maritalStatus: 'สมรส (ชาย-หญิง)',
     spouse: 'นางมาลี ใจดี รักษ์ออม',
     birthDate: '1981-03-14',
@@ -453,7 +453,7 @@ window.LR_BLANK = {
   reqNo: '', productId: '', reqDate: '', payDate: '', receiveDate: '',
   amount: 0, purpose: '', prevDebt: 0,
   member: {
-    code: '', name: '', unit: '', phone: '', memberStatus: 'ปกติ',
+    code: '', name: '', unit: '', phone: '', memberStatus: 'พนักงานปกติ',
     maritalStatus: '', spouse: '', birthDate: '', retireDate: '', joinDate: '',
     shareCapital: 0, salary: 0, otherIncome: 0,
   },
@@ -491,7 +491,7 @@ window.lrApplyMemberToForm = (base, picked) => {
     code: picked.code,
     name: g ? g.name : picked.name,
     unit: g ? g.unit : (picked.dept || picked.department || base.member.unit),
-    memberStatus: 'ปกติ',
+    memberStatus: window.lrWorkStatusOf(picked.workStatus || (g && g.workStatus)),
     maritalStatus: g ? g.maritalStatus : base.member.maritalStatus,
     spouse: g ? g.spouse : base.member.spouse,
     birthDate: g ? g.birthDate : base.member.birthDate,
@@ -543,9 +543,21 @@ window.LR_DISBURSE_METHODS = [
 ];
 // ประเภทประกัน
 window.LR_INSURANCE_TYPES = ['ประกันชีวิต', 'ประกันหนีหนี้', 'ประกันอัคคีภัย'];
+// สถานะสมาชิก (ใบคำขอกู้ · บันทึกจ่ายเงินกู้พิเศษ · อนุมัติสินเชื่อ) — ดึงจาก "สถานะการทำงาน" ในทะเบียนสมาชิก
 window.LR_MEMBER_STATUS = [
-  { v: 'ปกติ', l: 'ปกติ' }, { v: 'ลาออก', l: 'ลาออก' }, { v: 'พ้นสภาพ', l: 'พ้นสภาพ' },
+  { v: 'พนักงานปกติ', l: 'พนักงานปกติ' },
+  { v: 'เกษียณ (ปกติ)', l: 'เกษียณ (ปกติ)' },
+  { v: 'เกษียณ (ก่อนกำหนด)', l: 'เกษียณ (ก่อนกำหนด)' },
 ];
+window.LR_MEMBER_STATUS_OK = ['พนักงานปกติ', 'เกษียณ (ปกติ)', 'เกษียณ (ก่อนกำหนด)', 'ปกติ'];
+// แปลงสถานะการทำงานจากทะเบียนสมาชิก → ตัวเลือกในใบคำขอ (ลาออก/ไล่ออก/พ้นสภาพ คงค่าเดิมไว้ให้ระบบเตือน)
+window.lrWorkStatusOf = (ws) => {
+  const s = String(ws || '').trim();
+  if (!s || s === 'ปกติ' || s === 'ปฏิบัติงาน' || s === 'ทำงาน' || s === 'พนักงานปกติ') return 'พนักงานปกติ';
+  if (/ก่อนกำหนด/.test(s)) return 'เกษียณ (ก่อนกำหนด)';
+  if (/เกษียณ/.test(s)) return 'เกษียณ (ปกติ)';
+  return s;
+};
 window.LR_PAY_SOURCE = [
   { v: 'salary', l: 'เงินเดือน' }, { v: 'dividend', l: 'เงินปันผล/เฉลี่ยคืน' }, { v: 'self', l: 'ชำระเอง' },
 ];
@@ -677,7 +689,7 @@ window.lrFromCrm = (req) => {
     base.member = {
       ...base.member,
       code: g.code, name: g.name, unit: g.unit, phone: base.member.phone,
-      memberStatus: 'ปกติ',
+      memberStatus: 'พนักงานปกติ',
       birthDate: g.birthDate, retireDate: g.retireDate, joinDate: g.joinDate,
       shareCapital: g.share ? g.share.capital : base.member.shareCapital,
       salary: g.salary || base.member.salary,

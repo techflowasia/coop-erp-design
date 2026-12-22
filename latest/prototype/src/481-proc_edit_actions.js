@@ -50,6 +50,12 @@
 
   // ยืนยันละทิ้ง (รูปแบบเดียวกับข้อกำหนดประเภทหุ้น)
   window.pcAskDiscard = onDiscard => {
+    // DS popup แบบ A (ไอคอนกลาง · 2 ปุ่มกว้างเท่ากัน) ขนาด S 420 — 2026-12-22
+    if (window.PcPopAlert) {
+      mount(h(window.PcPopAlert, { inline: true, layout: 'center', tone: 'warn', glyph: 'alert', title: 'ทิ้งการแก้ไข?', detail: 'หากออกจากหน้านี้ การเปลี่ยนแปลงล่าสุดจะไม่ถูกบันทึก', z: 1100, onClose: close,
+        buttons: [{ label: 'แก้ไขต่อ', onClick: close, focus: true }, { label: 'ยกเลิก', primary: true, onClick: () => { close(); onDiscard && onDiscard(); } }] }));
+      return;
+    }
     const M = window.ShDiscardModal;
     if (!M) {
       onDiscard && onDiscard();
@@ -65,6 +71,10 @@
   };
   // แจ้งบันทึกสำเร็จ
   window.pcShowSaved = detail => {
+    if (window.PcStatusDone) {
+      mount(h(window.PcStatusDone, { inline: true, title: 'บันทึกข้อมูลเรียบร้อยแล้ว', detail: detail || 'ระบบบันทึกข้อมูลเรียบร้อยแล้ว', onClose: close }));
+      return;
+    }
     const S = window.StatusModal;
     if (!S) return;
     mount(h(S, {
@@ -82,7 +92,8 @@
     heading,
     sub,
     rows,
-    onClose
+    onClose,
+    noEff
   }) {
     const G = '#237450';
     const items = rows.slice().reverse();
@@ -121,9 +132,9 @@
       "aria-label": heading || "ประวัติการเพิ่ม/แก้ไข" + (title || ''),
       onClick: e => e.stopPropagation(),
       style: {
-        width: 640,
+        width: 560, // DS ขนาด M
         maxWidth: '100%',
-        maxHeight: '86vh',
+        maxHeight: '85vh',
         display: 'flex',
         flexDirection: 'column',
         background: '#fff',
@@ -136,7 +147,7 @@
         display: 'flex',
         alignItems: 'center',
         gap: 12,
-        padding: '18px 20px',
+        padding: '16px 24px',
         borderBottom: '1px solid #f0f0f0'
       }
     }, h("span", {
@@ -192,7 +203,7 @@
     }))), h("div", {
       style: {
         overflow: 'auto',
-        padding: '4px 20px'
+        padding: '4px 24px'
       }
     }, items.length === 0 && h("div", {
       style: {
@@ -254,7 +265,7 @@
           fontSize: 14,
           color: 'rgba(0,0,0,.88)'
         }
-      }, r.action), h("span", {
+      }, r.action), noEff ? null : h("span", {
         style: {
           display: 'inline-flex',
           alignItems: 'center',
@@ -332,7 +343,8 @@
       style: {
         display: 'flex',
         justifyContent: 'flex-end',
-        padding: '12px 20px',
+        padding: '12px 24px',
+        background: '#fafafa',
         borderTop: '1px solid #f0f0f0'
       }
     }, h("button", {
@@ -501,4 +513,62 @@
     const s = tg.closest('button');
     if (s && !s.disabled && !s.closest('[data-pc-own]') && !s.closest('#pc-guard-root') && /^บันทึก/.test(s.textContent.trim())) watchSave(s);
   }, true);
+})();
+
+// ═════════════════════════════════════════════════════════════════
+//  DS popup ระบบประมวลผล (2026-12-22) — ขนาด S 420 · M 560 · L 760 · ปุ่มสูง 32 · ตัวอักษร 13 · ระยะปุ่ม 8 · ขอบซ้าย-ขวา 24
+//  • PcPopAlert   popup ไม่มีฟอร์ม (S): layout 'center' = ไอคอนกลาง (A) · 'left' = หัวชิดซ้าย (B)
+//                 2 ปุ่มกว้างเท่ากัน · 1 ปุ่ม: A อยู่กลาง กว้าง 160 · B เต็มความกว้าง · list = รายการแบบจุด (เลื่อนได้ สูงไม่เกิน 200)
+//  • PcToggleConfirm  แทน ToggleConfirmModal ในหน้าระบบประมวลผล (API เดิม + list/after) · ✓ เฉพาะปุ่ม "ยืนยัน"
+//  • PcStatusDone     แทน StatusModal (แจ้งบันทึกสำเร็จ แบบ A · ปุ่มเดียว "เสร็จสิ้น")
+// ═════════════════════════════════════════════════════════════════
+(function () {
+  if (typeof React === 'undefined') return;
+  var h = React.createElement, G = '#237450', LINE = '#f0f0f0';
+  window.PC_POP = { S: 420, M: 560, L: 760 };
+  function btn(primary, extra) {
+    return Object.assign({ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 32, padding: '0 16px', border: '1px solid ' + (primary ? G : '#d9d9d9'), background: primary ? G : '#fff', color: primary ? '#fff' : 'rgba(0,0,0,.88)', borderRadius: 4, fontFamily: 'inherit', fontSize: 13, cursor: 'pointer', boxSizing: 'border-box', whiteSpace: 'nowrap' }, extra || {});
+  }
+  window.pcPopBtn = btn;
+  var chk = function () { return h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 3, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: 'm4 12.5 5.5 5.5L20 7' })); };
+  var TONE = { ok: ['#eafef2', G], warn: ['#fffbe6', '#d48806'], danger: ['#fff1f0', '#cf1322'], info: ['#e6f4ff', '#1677ff'] };
+  var glyph = function (k) {
+    if (k === 'check') return h('path', { d: 'm4 12.5 5.5 5.5L20 7' });
+    return [h('circle', { key: 'c', cx: 12, cy: 12, r: 9, strokeWidth: 1.8 }), h('path', { key: 'a', d: 'M12 7v6' }), h('path', { key: 'b', d: 'M12 16.5v.5' })];
+  };
+  function PcPopAlert(p) {
+    var ref = React.useRef(p.onClose); ref.current = p.onClose;
+    React.useEffect(function () {
+      var k = function (e) { if (e.key === 'Escape' && ref.current) { e.stopPropagation(); ref.current(); } };
+      document.addEventListener('keydown', k, true); return function () { document.removeEventListener('keydown', k, true); };
+    }, []);
+    var t = TONE[p.tone || 'ok'], center = p.layout === 'center', bs = p.buttons || [], single = bs.length === 1;
+    var X = h('button', { key: 'x', type: 'button', 'aria-label': 'ปิด', title: 'ปิด', onClick: p.onClose, style: { position: center ? 'absolute' : 'static', top: 12, right: 12, width: 28, height: 28, border: 'none', background: 'transparent', borderRadius: 4, color: 'rgba(0,0,0,.45)', cursor: 'pointer', fontSize: 18, lineHeight: 1, flexShrink: 0 } }, '×');
+    var ico = function (sz) { return h('span', { style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: sz, height: sz, borderRadius: 9999, background: t[0], color: t[1], flexShrink: 0 } }, h('svg', { width: Math.round(sz / 2), height: Math.round(sz / 2), viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' }, glyph(p.glyph))); };
+    var row = h('div', { key: 'f', style: { display: 'flex', gap: 8, justifyContent: 'center', padding: center ? '20px 24px 24px' : '0 24px 24px' } },
+      bs.map(function (b, i) { return h('button', { key: i, type: 'button', autoFocus: !!b.focus, style: btn(b.primary, single ? (center ? { width: 160 } : { flex: 1 }) : { flex: 1 }), onClick: b.onClick }, b.check ? chk() : null, b.label); }));
+    var list = p.list && p.list.length ? h('ul', { style: { margin: '8px 0', padding: '0 0 0 18px', maxHeight: 200, overflowY: 'auto', lineHeight: 1.8, textAlign: 'left' } }, p.list.map(function (x, i) { return h('li', { key: i }, x); })) : null;
+    var card = center
+      ? [X, h('div', { key: 'b', style: { padding: '32px 24px 0', textAlign: 'center' } }, ico(56),
+          h('h2', { style: { margin: '16px 0 0', fontSize: 18, fontWeight: 700, color: 'rgba(0,0,0,.88)', lineHeight: 1.4 } }, p.title),
+          p.detail ? h('div', { style: { marginTop: 6, fontSize: 13, color: 'rgba(0,0,0,.6)', lineHeight: 1.6 } }, p.detail) : null, list), row]
+      : [h('div', { key: 'h', style: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: '16px 24px', borderBottom: '1px solid ' + LINE } }, ico(36),
+          h('div', { style: { flex: 1, minWidth: 0 } }, h('h2', { style: { margin: 0, fontSize: 16, fontWeight: 700, color: 'rgba(0,0,0,.88)', lineHeight: 1.4 } }, p.title),
+            p.sub ? h('div', { style: { fontSize: 12, color: 'rgba(0,0,0,.5)', marginTop: 2 } }, p.sub) : null), X),
+        h('div', { key: 'b', style: { padding: '16px 24px 20px', fontSize: 13, color: 'rgba(0,0,0,.75)', lineHeight: 1.7, whiteSpace: 'pre-line' } }, p.detail, list, p.after ? h('div', null, p.after) : null), row];
+    var el = (h('div', { 'data-pc-own': '1', style: { position: 'fixed', inset: 0, zIndex: p.z || 1000, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }, onClick: p.onClose },
+      h('div', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': p.title, onClick: function (e) { e.stopPropagation(); }, style: { position: 'relative', width: 420, maxWidth: '100%', maxHeight: '85vh', overflowY: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 6px 24px rgba(0,0,0,.18)' } }, card)));
+    return p.inline ? el : ReactDOM.createPortal(el, document.body);
+  }
+  window.PcPopAlert = PcPopAlert;
+  window.PcToggleConfirm = function PcToggleConfirm(p) {
+    var blocked = !!p.blocked, next = p.next !== false;
+    return h(PcPopAlert, { layout: 'left', tone: blocked ? 'danger' : next ? 'ok' : 'warn', glyph: next && !blocked ? 'check' : 'alert', title: p.title, sub: p.subtitle, detail: p.detail, list: p.list, after: p.after, onClose: p.onCancel,
+      buttons: blocked ? [{ label: p.cancelLabel || 'ปิด', onClick: p.onCancel, focus: true }]
+        : [{ label: p.cancelLabel || 'ยกเลิก', onClick: p.onCancel }, { label: p.confirmLabel || 'ยืนยัน', primary: true, check: true, onClick: p.onConfirm }] });
+  };
+  window.PcStatusDone = function PcStatusDone(p) {
+    return h(PcPopAlert, { layout: 'center', tone: 'ok', glyph: 'check', title: p.title, detail: p.detail, onClose: p.onClose, z: 1200, inline: p.inline,
+      buttons: [{ label: 'เสร็จสิ้น', primary: true, onClick: p.onClose, focus: true }] });
+  };
 })();

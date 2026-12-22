@@ -499,9 +499,9 @@ function LpAddModal({ list, templates = [], onClose, onCreate }) {
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}><Icon name="check" /> สร้างผลิตภัณฑ์</button>
+          <div className="cfg-mfoot">
+            <button type="button" className="btn" onClick={onClose}>ยกเลิก</button>
+            <button type="submit" className="btn primary"><Icon name="check" /> สร้างผลิตภัณฑ์</button>
           </div>
         </form>
       </div>
@@ -548,9 +548,9 @@ function LpSaveTemplateModal({ record, onClose, onSave }) {
           <div className="as-vat-note muted" style={{ marginTop: 12 }}>
             <Icon name="info" size={12} /> แม่แบบจะเก็บค่าตั้งทั้ง 7 แท็บ (ไม่รวมชื่อ/รหัส/ระยะเวลาโครงการ) — เลือกใช้ได้ในช่อง “เริ่มจาก” ตอนเพิ่มผลิตภัณฑ์ใหม่
           </div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
+          <div className="cfg-mfoot">
+            <button type="button" className="btn" onClick={onClose}>ยกเลิก</button>
+            <button type="submit" className="btn primary">
               <Icon name="check" /> บันทึกแม่แบบ
             </button>
           </div>
@@ -740,7 +740,7 @@ function LoanTypeConfigPage({ onToast }) {
     <div data-screen-label="หน้าค่าคงที่ประเภทเงินกู้">
       <div className="page-actions">
         <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ค่าคงที่ประเภทเงินกู้ (ผลิตภัณฑ์เงินกู้)</h1>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ประเภทเงินกู้ (ผลิตภัณฑ์เงินกู้)</h1>
           <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
             กำหนดประเภทเงินกู้แต่ละผลิตภัณฑ์ของสหกรณ์ — เปิด/ปิดการใช้งาน, ระบุระยะเวลาโครงการ และแก้ไขย้อนหลังได้พร้อมเก็บประวัติ
           </div>

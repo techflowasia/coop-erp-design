@@ -177,7 +177,7 @@ function CoaNodeModal({ mode, parent, level, allCodes, draft0, onClose, onSubmit
   const sideV = side || defSide;
   const titleMap = {
     'add-root': 'เพิ่มหมวดบัญชีหลัก (ระดับ 1)',
-    'add-child': `เพิ่มบัญชีย่อย (ระดับ ${level})`,
+    'add-child': 'เพิ่มบัญชีย่อยใต้ ' + (parent ? parent.code + ' · ' + parent.name : ''),
     'insert': `แทรกบัญชีระดับเดียวกัน (ระดับ ${level})`,
     'edit': 'แก้ไขบัญชี',
   };
@@ -324,7 +324,6 @@ function CoaRow({ node, level, expanded, forceOpen, q, seq, onToggle, onAct, onT
     <>
       <tr className={"bud-row coa-row lvl" + level + (node.enabled ? '' : ' is-off')}
           style={node.enabled ? null : { opacity: .55, background: '#FAFAFA' }}>
-        <td className="center mono coa-seq">{seq && seq[node.id]}</td>
         <td className="bud-name-cell">
           <div className="bud-name-wrap" style={{ paddingLeft: (level - 1) * 22, gap: 6 }}>
             {hasKids ? (
@@ -348,13 +347,16 @@ function CoaRow({ node, level, expanded, forceOpen, q, seq, onToggle, onAct, onT
         <td className="center">
           <window.ConstSwitch on={node.enabled} onClick={() => onToggleEnabled(node)} />
         </td>
-        <td className="center">
+        <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติผังบัญชี" module="บัญชี — ค่าคงที่ผังบัญชี" code={node.code} name={node.name} />}</td>
+<td className="center">
           <div style={{ display: 'inline-flex', gap: 6, justifyContent: 'center' }}>
-            {level < window.COA_MAX_LEVEL && (
-              <button className="btn sm ex-row-btn add" title="เพิ่มบัญชีย่อย" onClick={() => onAct('add-child', node, level + 1)}>
-                <Icon name="plus" size={13} /> บัญชีย่อย
-              </button>
-            )}
+            {/* ทุกแถวมีปุ่มเพิ่ม (ระดับสุดท้ายซ่อนไว้แต่กันที่) — ปุ่มแก้ไขตรงแนวเดียวกันทั้งคอลัมน์ */}
+            {/* เพิ่มบัญชีย่อยได้เฉพาะ "บัญชีคุม" — บัญชีลงรายการไม่มีปุ่มเพิ่ม (กันบัญชีที่มีรายการแล้วถูกเปลี่ยนเป็นบัญชีคุม) */}
+            <button className="btn sm ex-row-btn add" title="เพิ่มบัญชีย่อย" disabled={level >= window.COA_MAX_LEVEL || !isControl}
+                    style={level >= window.COA_MAX_LEVEL || !isControl ? { visibility: 'hidden' } : undefined}
+                    onClick={() => onAct('add-child', node, level + 1)}>
+              <Icon name="plus" size={13} /> เพิ่มบัญชีย่อย
+            </button>
             <button className="btn sm ex-row-btn" onClick={() => onAct('edit', node, level)}>
               <Icon name="edit" size={13} /> แก้ไข
             </button>
@@ -553,12 +555,11 @@ function ChartOfAccountsPage({ onToast }) {
             <table className="tbl bud-tbl coa-tbl" style={{ width: '100%', minWidth: 1000 }}>
               <thead>
                 <tr>
-                  <th className="center" style={{ width: 72 }}>ลำดับ</th>
                   <th style={{ minWidth: 0 }}>รหัส / ชื่อบัญชี</th>
                   <th className="center" style={{ width: 130 }}>ประเภท</th>
                   <th className="center" style={{ width: 150 }}>หมวดบัญชี</th>
                   <th className="center" style={{ width: 100 }}>ใช้งาน</th>
-                  <th className="center" style={{ width: 230 }}>จัดการ</th>
+                  <th className="center" style={{ width: 70 }}>ประวัติ</th><th className="center" style={{ width: 230 }}>จัดการ</th>
                 </tr>
               </thead>
               <tbody>

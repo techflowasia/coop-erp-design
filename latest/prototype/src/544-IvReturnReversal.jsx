@@ -12,6 +12,7 @@ function IvReturnReversalPage({ onToast }) {
   const [returns] = useState(window.ivLoadReturns);
   const [apvs, setApvs] = useState(window.ivaLoadApv);
   const [q, setQ] = useState('');
+  const [qD, setQD] = useState('');
   const [dlg, setDlg] = useState(null);       // { kind: 'ret'|'mov'|'withdraw', row }
   const refresh = () => setApvs(window.ivaLoadApv());
 
@@ -61,7 +62,7 @@ function IvReturnReversalPage({ onToast }) {
   const dRow = dlg && dlg.row;
 
   return (
-    <div data-screen-label="หน้ากลับรายการ/ยกเลิกรายการรับผลตอบแทน">
+    <div className="cfg-srch-std" data-screen-label="หน้ากลับรายการ/ยกเลิกรายการรับผลตอบแทน">
       <div className="page-actions dep-open-sticky">
         <div>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>กลับรายการ / ยกเลิกการรับผลตอบแทน</h1>
@@ -76,13 +77,9 @@ function IvReturnReversalPage({ onToast }) {
       </div>
 
       <div className="search-card" style={{ marginTop: 12 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-          <div className="dep-input" style={{ flex: '1 1 320px', minWidth: 300, height: 32, boxSizing: 'border-box', background: '#fff', borderRadius: 2 }}>
-            <Icon name="search" size={14} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาเลขที่งวด / เลขที่รายการ / ชื่อหลักทรัพย์…" />
-          </div>
-        </div>
-        <div className="pc-tabs" style={{ margin: '12px 0' }}>
+        <IvCfgToolbar q={qD} onQ={setQD} placeholder="ค้นหาเลขที่งวด / เลขที่รายการ / ชื่อหลักทรัพย์…"
+          onSearch={() => setQ(qD)} onReset={() => { setQD(''); setQ(''); }} />
+        <div className="pc-tabs" style={{ margin: '0 0 12px' }}>
           <button className={'pc-tab' + (tab === 'return' ? ' active' : '')} onClick={() => setTab('return')}>รับผลตอบแทน <span className="pc-tab-count">{recvRows.length}</span></button>
           <button className={'pc-tab' + (tab === 'movement' ? ' active' : '')} onClick={() => setTab('movement')}>ไถ่ถอน / ขาย <span className="pc-tab-count">{movRows.length}</span></button>
           <button className={'pc-tab' + (tab === 'requests' ? ' active' : '')} onClick={() => setTab('requests')}>คำขอที่ส่งแล้ว <span className="pc-tab-count">{reqRows.length}</span></button>
@@ -125,7 +122,7 @@ function IvReturnReversalPage({ onToast }) {
                       <td className="center">
                         {pd ? <span className="pill warn" title={pd.id}>รออนุมัติ</span>
                           : (prinNote || closedNote) ? <span className="muted" style={{ fontSize: 11.5 }}>{prinNote || closedNote}</span>
-                          : <button className="btn sm danger" onClick={() => setDlg({ kind: 'ret', row: r })}>ขอกลับรายการ</button>}
+                          : <button className="btn sm" style={{ color: 'var(--danger, #cf1322)', borderColor: '#ffa39e' }} onClick={() => setDlg({ kind: 'ret', row: r })}>ขอกลับรายการ</button>}
                       </td>
                     </tr>
                   );
@@ -161,7 +158,7 @@ function IvReturnReversalPage({ onToast }) {
                           : !isLatest ? <span className="muted" style={{ fontSize: 11.5 }}>ต้องกลับรายการที่ใหม่กว่าก่อน ({newer ? newer.label : ''})</span>
                           : laterRecv(t) ? <span className="muted" style={{ fontSize: 11.5 }}>ต้องกลับรายการรับผลตอบแทน {laterRecv(t).id} (รับเมื่อ {fmt.date(laterRecv(t).receivedDate)}) ที่เกิดหลังธุรกรรมนี้ก่อน</span>
                           : newBusy(t) ? <span className="muted" style={{ fontSize: 11.5 }}>กลับรายการฝากต่อไม่ได้ — {newBusy(t)} ต้องกลับรายการของรายการใหม่ก่อน</span>
-                          : <button className="btn sm danger" onClick={() => setDlg({ kind: 'mov', row: p, tx: t })}>ขอกลับรายการ</button>}
+                          : <button className="btn sm" style={{ color: 'var(--danger, #cf1322)', borderColor: '#ffa39e' }} onClick={() => setDlg({ kind: 'mov', row: p, tx: t })}>ขอกลับรายการ</button>}
                       </td>
                     </tr>
                   );

@@ -96,15 +96,18 @@
 
       const bar = (
         <div className="gcc-searchbar-row" key="lt-searchbar"
-             style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10,
+             style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: 10,
                       padding: '14px 16px 12px', borderBottom: '1px solid #f0f0f0' }}>
-          <div className="gcc-search-input" style={{ flex: '0 1 340px', minWidth: 300 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '0 1 340px', minWidth: 300 }}>
+            <span className="muted" style={{ fontSize: 12 }}>ค้นหา</span>
+            <div className="gcc-search-input" style={{ width: '100%', maxWidth: 'none' }}>
             <Icon name="search" size={14} />
             <input className="cfg-input" value={q} placeholder="ค้นหารหัส / ชื่อผลิตภัณฑ์"
               onChange={(e) => { setQ(e.target.value); setPage(1); }} />
           </div>
-          <button className="btn primary sm" onClick={() => setPage(1)}>ค้นหา</button>
-          <button className="btn sm" onClick={() => { setQ(''); setPage(1); }}>รีเซ็ต</button>
+          </div>
+          <button className="btn primary" onClick={() => setPage(1)}>ค้นหา</button>
+          <button className="btn" onClick={() => { setQ(''); setPage(1); }}>รีเซ็ต</button>
         </div>
       );
 

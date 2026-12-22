@@ -16,11 +16,26 @@ window.coaKindLabel = (v) => (window.COA_OPTS.kind.find(o => o.v === v) || {}).l
 
 window.COA_CODE_LEN = 6;       // รหัสบัญชี 6 หลัก
 window.COA_MAX_LEVEL = 6;      // รองรับ 5 ระดับขึ้นไป (ขยายได้ในอนาคต)
-window.COA_FISCAL_YEARS = [2569, 2568, 2567];
+// ปีงบประมาณของผังบัญชี — อ่านจากค่าคงที่ “ปีบัญชี” (ถ้ายังไม่มีใช้ค่าตั้งต้น)
+(function () {
+  const STATIC_YEARS = [2569, 2568, 2567];
+  Object.defineProperty(window, 'COA_FISCAL_YEARS', {
+    configurable: true,
+    get() {
+      const ys = (window.acctFiscalYears ? window.acctFiscalYears() : []).map(y => y.year);
+      if (!ys.length) return STATIC_YEARS;
+      if (!ys.includes(window.COA_CURRENT_YEAR)) ys.push(window.COA_CURRENT_YEAR);
+      return [...new Set(ys)].sort((a, b) => b - a);
+    },
+    set() {},
+  });
+})();
 window.COA_CURRENT_YEAR = 2569;
 
 // หมวดบัญชีจากหลักแรกของรหัส (เชื่อมกับค่าคงที่ "หมวดบัญชี")
 window.coaCatType = (code) => {
+  const cat = window.acctCatByCode ? window.acctCatByCode(code) : null;
+  if (cat && cat.type) return cat.type;
   const m = { '1': 'asset', '2': 'liability', '3': 'equity', '4': 'revenue', '5': 'expense' };
   return m[String(code)[0]] || 'asset';
 };
@@ -75,6 +90,10 @@ window.COA_SEED = _coaAssignIds([
         _coaN('210101', 'เงินรับฝากออมทรัพย์', '', 'posting'),
         _coaN('210102', 'เงินรับฝากออมทรัพย์พิเศษ', '', 'posting'),
         _coaN('210103', 'เงินรับฝากประจำ', '', 'posting'),
+        _coaN('214101', 'เงินรับฝากออมทรัพย์', '', 'posting'),
+        _coaN('214201', 'เงินรับฝากออมทรัพย์พิเศษ', '', 'posting'),
+        _coaN('214301', 'เงินรับฝากประจำ', '', 'posting'),
+        _coaN('214302', 'เงินรับฝากประจำสินเพิ่มพูน', '', 'posting'),
       ]),
       _coaN('210200', 'เจ้าหนี้และค่าใช้จ่ายค้างจ่าย', '', 'posting'),
       _coaN('29101', 'รายการค้างรับ', 'Receivable Clearing', 'posting'),

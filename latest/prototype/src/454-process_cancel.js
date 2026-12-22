@@ -9,26 +9,26 @@
 // ════════════════════════════════════════════════════════════════════
 
 window.CX_STAFF = [{
-  code: '90001',
-  name: 'เจ้าหน้าที่ตัวอย่าง ก',
+  code: '00512',
+  name: 'จีราพร ศรีสวัสดิ์',
   dept: 'ฝ่ายประมวลผลและจัดเก็บ',
   position: 'เจ้าหน้าที่ประมวลผล',
   level: 'อนุมัติยกเลิกได้ทุกประเภท'
 }, {
-  code: '90002',
-  name: 'เจ้าหน้าที่ตัวอย่าง ข',
+  code: '00738',
+  name: 'มนตรี ศรีสุข',
   dept: 'ฝ่ายการเงิน',
   position: 'หัวหน้าฝ่ายการเงิน',
   level: 'อนุมัติยกเลิกได้ทุกประเภท'
 }, {
-  code: '90003',
-  name: 'เจ้าหน้าที่ตัวอย่าง ค',
+  code: '01104',
+  name: 'สุพรรณี ธรรมรักษ์',
   dept: 'ฝ่ายสินเชื่อ',
   position: 'เจ้าหน้าที่สินเชื่อ',
   level: 'ยกเลิกเฉพาะงานสินเชื่อ'
 }, {
-  code: '90004',
-  name: 'เจ้าหน้าที่ตัวอย่าง ง',
+  code: '01288',
+  name: 'อนุรักษ์ พงษ์เจริญ',
   dept: 'ฝ่ายทะเบียนสมาชิก',
   position: 'เจ้าหน้าที่ทะเบียน',
   level: 'ยกเลิกเฉพาะงานทะเบียนและหุ้น'
@@ -52,10 +52,10 @@ const cxMember = (code, name, unit, shares) => ({
   unit,
   shares
 });
-const CX_M1 = cxMember('M-910001', 'สมาชิกตัวอย่าง ค', '00555 พนักงานการปฏิบัติงาน', 184500);
-const CX_M2 = cxMember('M-910002', 'สมาชิกตัวอย่าง ง', '00100 กองเกษียณ (ส่วนกลาง 1)', 96200);
-const CX_M3 = cxMember('M-910003', 'สมาชิกตัวอย่าง จ', '00311 ฝ่ายการเงิน', 142000);
-const CX_M4 = cxMember('M-910004', 'สมาชิกตัวอย่าง ฉ', '00100 กองเกษียณ (ส่วนภูมิภาค)', 78400);
+const CX_M1 = cxMember('059202', 'นายทองชัย ทั่วยะบัตร', '00555 พนักงานการปฏิบัติงาน', 184500);
+const CX_M2 = cxMember('019518', 'นางบุญชวน หิรัญวัฒนะ', '00100 กองเกษียณ (ส่วนกลาง 1)', 96200);
+const CX_M3 = cxMember('065980', 'นางสาวพิมพ์ใจ ธนวัฒน์', '00311 ฝ่ายการเงิน', 142000);
+const CX_M4 = cxMember('019741', 'นายประสิทธิ์ สุวรรณมาลี', '00100 กองเกษียณ (ส่วนภูมิภาค)', 78400);
 
 // ─── นิยาม 8 ประเภทการยกเลิก ─────────────────────────────────────────
 const CX_TYPES = {
@@ -63,10 +63,6 @@ const CX_TYPES = {
     icon: 'receipt',
     title: 'ยกเลิกใบเสร็จรับเงินรายเดือน',
     subtitle: 'ประมวลผลและจัดเก็บ · ยกเลิก — ยกเลิกใบเสร็จรับเงินที่ออกจากการเรียกเก็บประจำเดือน',
-    // ตัวเลือกเฉพาะประเภทนี้ (เรื่อง 10 ชุดที่ 2) · ถอยกลับ = ลบบรรทัดที่ขึ้นต้น reasonRequired / confirmCancel / confirmAmount
-    reasonRequired: true,   // เหตุผลเริ่มต้นว่าง ต้องเลือกก่อนกดยกเลิก · BR-PRC-028 · AC-REQ-287-3 `[ข้อเสนอ]`
-    confirmCancel: true,    // มีหน้าต่างยืนยันพร้อมผลกระทบก่อนยกเลิก · BR-PRC-028 · AC-REQ-287-2 `[ข้อเสนอ]`
-    confirmAmountLabel: 'ยอดรวมใบเสร็จ',  // ป้ายยอดเงินในหน้าต่างยืนยัน (ตรงป้ายในรายละเอียดของหน้านี้)
     unit: 'ใบเสร็จ',
     search: [{
       k: 'member',
@@ -200,7 +196,7 @@ const CX_TYPES = {
       member: CX_M1,
       amount: 12450,
       channel: 'หักเงินเดือน',
-      by: 'เจ้าหน้าที่ตัวอย่าง ก',
+      by: 'jeerana',
       status: 'ปกติ',
       items: [{
         code: 'SHR',
@@ -210,7 +206,7 @@ const CX_TYPES = {
         total: 2000
       }, {
         code: 'LON',
-        label: 'เงินกู้สามัญ LN-9-0301',
+        label: 'เงินกู้สามัญ ฉ68020327',
         principal: 7800,
         interest: 2150,
         total: 9950
@@ -231,7 +227,7 @@ const CX_TYPES = {
       member: CX_M2,
       amount: 7300,
       channel: 'หักเงินเดือน',
-      by: 'เจ้าหน้าที่ตัวอย่าง ก',
+      by: 'jeerana',
       status: 'ปกติ',
       items: [{
         code: 'SHR',
@@ -241,7 +237,7 @@ const CX_TYPES = {
         total: 1500
       }, {
         code: 'LON',
-        label: 'เงินกู้ฉุกเฉิน LN-9-0302',
+        label: 'เงินกู้ฉุกเฉิน ฉ69010044',
         principal: 5200,
         interest: 600,
         total: 5800
@@ -252,10 +248,6 @@ const CX_TYPES = {
     icon: 'shares',
     title: 'ยกเลิกถอนหุ้น',
     subtitle: 'ประมวลผลและจัดเก็บ · ยกเลิก — ยกเลิกรายการถอนหุ้น/ถอนหุ้นบางส่วนที่บันทึกไปแล้ว',
-    // ตัวเลือกเฉพาะประเภทนี้ (เรื่อง 10 ชุดที่ 2) · ถอยกลับ = ลบบรรทัดที่ขึ้นต้น reasonRequired / confirmCancel / confirmAmount
-    reasonRequired: true,   // เหตุผลเริ่มต้นว่าง ต้องเลือกก่อนกดยกเลิก · BR-PRC-028 · AC-REQ-287-3 `[ข้อเสนอ]`
-    confirmCancel: true,    // มีหน้าต่างยืนยันพร้อมผลกระทบก่อนยกเลิก · BR-PRC-028 · AC-REQ-287-2 `[ข้อเสนอ]`
-    confirmAmountLabel: 'ยอดถอน',  // ป้ายยอดเงินในหน้าต่างยืนยัน (ตรงป้ายในรายละเอียดของหน้านี้)
     unit: 'รายการ',
     search: [{
       k: 'member',
@@ -387,7 +379,7 @@ const CX_TYPES = {
       amount: 12000,
       toDebt: 4000,
       net: 8000,
-      by: 'เจ้าหน้าที่ตัวอย่าง ก',
+      by: 'jeerana',
       status: 'ปกติ',
       items: [{
         label: 'ทุนเรือนหุ้นคงเหลือ',
@@ -410,7 +402,7 @@ const CX_TYPES = {
       amount: 78400,
       toDebt: 0,
       net: 78400,
-      by: 'เจ้าหน้าที่ตัวอย่าง จ',
+      by: 'somsak',
       status: 'ปกติ',
       items: [{
         label: 'ทุนเรือนหุ้นคงเหลือ',
@@ -427,11 +419,6 @@ const CX_TYPES = {
     icon: 'user',
     title: 'ยกเลิกการลาออก',
     subtitle: 'ประมวลผลและจัดเก็บ · ยกเลิก — ยกเลิกใบลาออกและคืนสถานะการเป็นสมาชิก',
-    // ตัวเลือกเฉพาะประเภทนี้ (เรื่อง 10 ชุดที่ 2) · ถอยกลับ = ลบบรรทัดที่ขึ้นต้น reasonRequired / confirmCancel / confirmAmount
-    reasonRequired: true,   // เหตุผลเริ่มต้นว่าง ต้องเลือกก่อนกดยกเลิก · BR-PRC-028 · AC-REQ-287-3 `[ข้อเสนอ]`
-    confirmCancel: true,    // มีหน้าต่างยืนยันพร้อมผลกระทบก่อนยกเลิก · BR-PRC-028 · AC-REQ-287-2 `[ข้อเสนอ]`
-    confirmAmountLabel: 'ทุนเรือนหุ้นคืน',  // ป้ายยอดเงินในหน้าต่างยืนยัน (ตรงป้ายในรายละเอียดของหน้านี้)
-    confirmAmountKey: 'shareRefund',
     unit: 'ราย',
     search: [{
       k: 'member',
@@ -555,10 +542,10 @@ const CX_TYPES = {
       member: CX_M2,
       reason: 'ลาออกจากงาน',
       state: 'อนุมัติแล้ว',
-      approver: 'เจ้าหน้าที่ตัวอย่าง ข',
+      approver: 'มนตรี ศรีสุข',
       shareRefund: 96200,
       debtRemain: 0,
-      by: 'เจ้าหน้าที่ตัวอย่าง ก',
+      by: 'jeerana',
       status: 'ปกติ',
       items: [{
         label: 'สถานะการเป็นสมาชิก',
@@ -586,7 +573,7 @@ const CX_TYPES = {
       approver: '—',
       shareRefund: 78400,
       debtRemain: 154000,
-      by: 'เจ้าหน้าที่ตัวอย่าง จ',
+      by: 'somsak',
       status: 'ปกติ',
       items: [{
         label: 'สถานะการเป็นสมาชิก',
@@ -603,11 +590,6 @@ const CX_TYPES = {
     icon: 'loans',
     title: 'ยกเลิกสัญญาเงินกู้',
     subtitle: 'ประมวลผลและจัดเก็บ · ยกเลิก — ยกเลิกสัญญาเงินกู้ที่ยังไม่มีการเคลื่อนไหวหรือบันทึกผิด',
-    // ตัวเลือกเฉพาะประเภทนี้ (เรื่อง 10 ชุดที่ 2) · ถอยกลับ = ลบบรรทัดที่ขึ้นต้น reasonRequired / confirmCancel / confirmAmount
-    reasonRequired: true,   // เหตุผลเริ่มต้นว่าง ต้องเลือกก่อนกดยกเลิก · BR-PRC-028 · AC-REQ-287-3 `[ข้อเสนอ]`
-    confirmCancel: true,    // มีหน้าต่างยืนยันพร้อมผลกระทบก่อนยกเลิก · BR-PRC-028 · AC-REQ-287-2 `[ข้อเสนอ]`
-    confirmAmountLabel: 'ยอดอนุมัติ',  // ป้ายยอดเงินในหน้าต่างยืนยัน (ตรงป้ายในรายละเอียดของหน้านี้)
-    confirmAmountKey: 'approved',
     unit: 'สัญญา',
     search: [{
       k: 'contract',
@@ -754,7 +736,7 @@ const CX_TYPES = {
     reasons: ['บันทึกสัญญาผิดสมาชิก', 'ประเภทเงินกู้ไม่ถูกต้อง', 'ยอดอนุมัติไม่ถูกต้อง', 'สมาชิกขอยกเลิกการกู้', 'สัญญาซ้ำในระบบ'],
     rows: [{
       id: 'c1',
-      docNo: 'LN-9-0301',
+      docNo: 'ฉ68020327',
       date: '2026-08-14',
       memberCode: CX_M1.code,
       memberName: CX_M1.name,
@@ -768,7 +750,7 @@ const CX_TYPES = {
       rate: '5.25% ต่อปี',
       state: 'ปกติ — ยังไม่ชำระงวดแรก',
       note: '—',
-      by: 'เจ้าหน้าที่ตัวอย่าง ค',
+      by: 'suphannee',
       status: 'ปกติ',
       items: [{
         date: '2026-08-14',
@@ -785,7 +767,7 @@ const CX_TYPES = {
       }]
     }, {
       id: 'c2',
-      docNo: 'LN-9-0302',
+      docNo: 'ฉ69010044',
       date: '2026-09-01',
       memberCode: CX_M3.code,
       memberName: CX_M3.name,
@@ -799,7 +781,7 @@ const CX_TYPES = {
       rate: '5.75% ต่อปี',
       state: 'รอจ่ายเงินกู้',
       note: 'ยังไม่มีการเคลื่อนไหว',
-      by: 'เจ้าหน้าที่ตัวอย่าง ค',
+      by: 'suphannee',
       status: 'ปกติ',
       items: [{
         date: '2026-09-01',
@@ -814,10 +796,6 @@ const CX_TYPES = {
     icon: 'receipt',
     title: 'ยกเลิกคืนใบเสร็จ',
     subtitle: 'ประมวลผลและจัดเก็บ · ยกเลิก — ยกเลิกใบปรับปรุง (คืนใบเสร็จ) ที่บันทึกไปแล้ว',
-    // ตัวเลือกเฉพาะประเภทนี้ (เรื่อง 10 ชุดที่ 2) · ถอยกลับ = ลบบรรทัดที่ขึ้นต้น reasonRequired / confirmCancel / confirmAmount
-    reasonRequired: true,   // เหตุผลเริ่มต้นว่าง ต้องเลือกก่อนกดยกเลิก · BR-PRC-028 · AC-REQ-287-3 `[ข้อเสนอ]`
-    confirmCancel: true,    // มีหน้าต่างยืนยันพร้อมผลกระทบก่อนยกเลิก · BR-PRC-028 · AC-REQ-287-2 `[ข้อเสนอ]`
-    confirmAmountLabel: 'ยอดปรับปรุง',  // ป้ายยอดเงินในหน้าต่างยืนยัน (ตรงป้ายในรายละเอียดของหน้านี้)
     unit: 'ใบปรับปรุง',
     search: [{
       k: 'member',
@@ -973,11 +951,11 @@ const CX_TYPES = {
       amount: 9950,
       reasonAdj: 'ไม่ชำระ',
       fullReturn: 'ไม่คืนทั้งใบ',
-      by: 'เจ้าหน้าที่ตัวอย่าง ก',
+      by: 'jeerana',
       status: 'ปกติ',
       items: [{
         code: 'LON',
-        label: 'เงินกู้สามัญ LN-9-0301',
+        label: 'เงินกู้สามัญ ฉ68020327',
         principal: 7800,
         interest: 2150,
         total: 9950
@@ -995,7 +973,7 @@ const CX_TYPES = {
       amount: 7300,
       reasonAdj: 'ไม่ชำระ',
       fullReturn: 'คืนทั้งใบ',
-      by: 'เจ้าหน้าที่ตัวอย่าง ก',
+      by: 'jeerana',
       status: 'ปกติ',
       items: [{
         code: 'SHR',
@@ -1005,7 +983,7 @@ const CX_TYPES = {
         total: 1500
       }, {
         code: 'LON',
-        label: 'เงินกู้ฉุกเฉิน LN-9-0302',
+        label: 'เงินกู้ฉุกเฉิน ฉ69010044',
         principal: 5200,
         interest: 600,
         total: 5800
@@ -1183,14 +1161,14 @@ const CX_TYPES = {
       id: 'p1',
       docNo: 'LP69-003877',
       date: '2026-09-03',
-      contractNo: 'LN-9-0301',
+      contractNo: 'ฉ68020327',
       memberCode: CX_M1.code,
       memberName: CX_M1.name,
       member: CX_M1,
       payType: 'CBT — โอนธนาคาร',
       bank: 'ธ. กรุงไทย',
       branch: 'สาขา ไปรษณีย์ไทย (กสท)',
-      acct: '000-0-00000-0',
+      acct: '093-6-01847-2',
       docRef: 'LPD69-003877',
       slipNo: 'SLP-778412',
       amount: 486000,
@@ -1199,7 +1177,7 @@ const CX_TYPES = {
       shareAmount: 0,
       deduct: 14000,
       net: 486000,
-      by: 'เจ้าหน้าที่ตัวอย่าง ค',
+      by: 'suphannee',
       status: 'ปกติ',
       items: [{
         label: 'หักหนี้เดิม — เงินกู้ฉุกเฉิน',
@@ -1213,7 +1191,7 @@ const CX_TYPES = {
       id: 'p2',
       docNo: 'LP69-003901',
       date: '2026-09-09',
-      contractNo: 'LN-9-0302',
+      contractNo: 'ฉ69010044',
       memberCode: CX_M3.code,
       memberName: CX_M3.name,
       member: CX_M3,
@@ -1229,7 +1207,7 @@ const CX_TYPES = {
       shareAmount: 12000,
       deduct: 0,
       net: 62000,
-      by: 'เจ้าหน้าที่ตัวอย่าง ค',
+      by: 'suphannee',
       status: 'ปกติ',
       items: []
     }]
@@ -1238,10 +1216,6 @@ const CX_TYPES = {
     icon: 'receipt',
     title: 'ยกเลิกใบสั่งชำระพิเศษ',
     subtitle: 'ประมวลผลและจัดเก็บ · ยกเลิก — ยกเลิกใบสั่งชำระพิเศษที่ออกให้สมาชิกแล้ว',
-    // ตัวเลือกเฉพาะประเภทนี้ (เรื่อง 10 ชุดที่ 2) · ถอยกลับ = ลบบรรทัดที่ขึ้นต้น reasonRequired / confirmCancel / confirmAmount
-    reasonRequired: true,   // เหตุผลเริ่มต้นว่าง ต้องเลือกก่อนกดยกเลิก · BR-PRC-028 · AC-REQ-287-3 `[ข้อเสนอ]`
-    confirmCancel: true,    // มีหน้าต่างยืนยันพร้อมผลกระทบก่อนยกเลิก · BR-PRC-028 · AC-REQ-287-2 `[ข้อเสนอ]`
-    confirmAmountLabel: 'ยอดรวมใบสั่ง',  // ป้ายยอดเงินในหน้าต่างยืนยัน (ตรงป้ายในรายละเอียดของหน้านี้)
     unit: 'ใบสั่ง',
     search: [{
       k: 'member',
@@ -1385,10 +1359,10 @@ const CX_TYPES = {
       payKind: 'ชำระหนี้บางส่วน',
       amount: 42000,
       state: 'ยังไม่ชำระ',
-      by: 'เจ้าหน้าที่ตัวอย่าง ก',
+      by: 'jeerana',
       status: 'ปกติ',
       items: [{
-        label: 'เงินกู้สามัญ LN-9-0301 — ชำระพิเศษ',
+        label: 'เงินกู้สามัญ ฉ68020327 — ชำระพิเศษ',
         term: 1,
         principal: 38000,
         interest: 4000,
@@ -1406,10 +1380,10 @@ const CX_TYPES = {
       payKind: 'ปิดบัญชีเงินกู้',
       amount: 154000,
       state: 'ชำระบางส่วน',
-      by: 'เจ้าหน้าที่ตัวอย่าง จ',
+      by: 'somsak',
       status: 'ปกติ',
       items: [{
-        label: 'เงินกู้ฉุกเฉิน LN-9-0303 — ปิดบัญชี',
+        label: 'เงินกู้ฉุกเฉิน ฉ67110082 — ปิดบัญชี',
         term: 1,
         principal: 148000,
         interest: 6000,
@@ -1422,10 +1396,6 @@ const CX_TYPES = {
     icon: 'money',
     title: 'ยกเลิกชำระพิเศษ',
     subtitle: 'ประมวลผลและจัดเก็บ · ยกเลิก — ยกเลิกรายการรับชำระพิเศษที่รับเงินไปแล้ว',
-    // ตัวเลือกเฉพาะประเภทนี้ (เรื่อง 10 ชุดที่ 2) · ถอยกลับ = ลบบรรทัดที่ขึ้นต้น reasonRequired / confirmCancel / confirmAmount
-    reasonRequired: true,   // เหตุผลเริ่มต้นว่าง ต้องเลือกก่อนกดยกเลิก · BR-PRC-028 · AC-REQ-287-3 `[ข้อเสนอ]`
-    confirmCancel: true,    // มีหน้าต่างยืนยันพร้อมผลกระทบก่อนยกเลิก · BR-PRC-028 · AC-REQ-287-2 `[ข้อเสนอ]`
-    confirmAmountLabel: 'ยอดรับชำระ',  // ป้ายยอดเงินในหน้าต่างยืนยัน (ตรงป้ายในรายละเอียดของหน้านี้)
     unit: 'รายการ',
     search: [{
       k: 'member',
@@ -1576,12 +1546,12 @@ const CX_TYPES = {
       member: CX_M1,
       channel: 'โอนธนาคาร',
       bank: 'ธ. กรุงไทย / สาขา ไปรษณีย์ไทย (กสท)',
-      acct: '000-0-00000-0',
+      acct: '093-6-01847-2',
       amount: 42000,
-      by: 'เจ้าหน้าที่ตัวอย่าง ก',
+      by: 'jeerana',
       status: 'ปกติ',
       items: [{
-        label: 'เงินกู้สามัญ LN-9-0301 — ชำระพิเศษ',
+        label: 'เงินกู้สามัญ ฉ68020327 — ชำระพิเศษ',
         term: 1,
         principal: 38000,
         interest: 4000,
@@ -1600,10 +1570,10 @@ const CX_TYPES = {
       bank: '—',
       acct: '—',
       amount: 154000,
-      by: 'เจ้าหน้าที่ตัวอย่าง จ',
+      by: 'somsak',
       status: 'ปกติ',
       items: [{
-        label: 'เงินกู้ฉุกเฉิน LN-9-0303 — ปิดบัญชี',
+        label: 'เงินกู้ฉุกเฉิน ฉ67110082 — ปิดบัญชี',
         term: 1,
         principal: 148000,
         interest: 6000,
@@ -1613,52 +1583,6 @@ const CX_TYPES = {
     }]
   }
 };
-
-// ─── ข้อมูลสาธิตของต้นแบบ (2026-11-19) ────────────────────────────────────
-//  เพิ่มให้ทุกประเภทมี "รายการปกติ" สำหรับทดสอบยกเลิกเพิ่ม 1 รายการ และ "รายการที่ยกเลิกแล้ว" 1 รายการ
-//  (ไว้ทดสอบว่ายกเลิกซ้ำไม่ได้) — ใช้สมาชิกตัวอย่างรหัส M-9xxxxx เลขเอกสาร …-9xxxx ตัวเลขสมมติ
-//  สร้างโดยคัดลอกโครงจากรายการแรกของแต่ละประเภท จึงมีฟิลด์ครบเท่ารายการเดิม
-//  ถอยกลับ = ลบบล็อกนี้ทั้งบล็อก (ถึงบรรทัด "จบข้อมูลสาธิต")
-const CX_D1 = cxMember('M-900001', 'สมาชิกตัวอย่าง ก', '00999 หน่วยตัวอย่าง (ข้อมูลสาธิต)', 150000);
-const CX_D2 = cxMember('M-900002', 'สมาชิกตัวอย่าง ข', '00999 หน่วยตัวอย่าง (ข้อมูลสาธิต)', 90000);
-const CX_DEMO_DOC = {
-  'monthly-receipt': ['RCV69-90001', 'RCV69-90002'],
-  'share-withdraw': ['SHW69-90001', 'SHW69-90002'],
-  'resign': ['RSG69-90001', 'RSG69-90002'],
-  'loan-contract': ['LN-9-0901', 'LN-9-0902'],
-  'receipt-return': ['ADJ69-90001', 'ADJ69-90002'],
-  'loan-payout': ['LP69-90001', 'LP69-90002'],
-  'special-order': ['SPO69-90001', 'SPO69-90002'],
-  'special-pay': ['RCV69-91001', 'RCV69-91002']
-};
-Object.keys(CX_DEMO_DOC).forEach(k => {
-  const base = CX_TYPES[k].rows[0];
-  [0, 1].forEach(n => {
-    const mem = n === 0 ? CX_D1 : CX_D2;
-    const contractNo = 'LN-9-090' + (n + 1);
-    const r = {
-      ...base,
-      id: 'd' + (n + 1),
-      docNo: CX_DEMO_DOC[k][n],
-      member: mem,
-      memberCode: mem.code,
-      memberName: mem.name,
-      by: 'สาธิต',
-      demo: true,
-      status: n === 0 ? 'ปกติ' : 'ยกเลิกแล้ว',
-      items: (base.items || []).map(it => ({ ...it, label: (it.label || '').replace(/LN-9-\d+/g, contractNo) }))
-    };
-    if (base.contractNo) r.contractNo = contractNo;
-    if (base.docRef) r.docRef = 'LPD69-9000' + (n + 1);
-    if (base.slipNo) r.slipNo = 'SLP-90000' + (n + 1);
-    if (base.acct && base.acct !== '—') r.acct = '000-0-9000' + (n + 1) + '-0';
-    if (base.approver && base.approver !== '—') r.approver = 'เจ้าหน้าที่ตัวอย่าง';
-    if (k === 'special-order' && base.receiptNo && base.receiptNo !== '—') r.receiptNo = CX_DEMO_DOC['special-pay'][n];
-    if (k === 'special-pay' && base.orderNo) r.orderNo = CX_DEMO_DOC['special-order'][n];
-    CX_TYPES[k].rows.push(r);
-  });
-});
-// ─── จบข้อมูลสาธิต ───────────────────────────────────────────────────────
 function cxCell(row, c) {
   const v = row[c.k];
   if (v === undefined || v === null || v === '') return /*#__PURE__*/React.createElement("span", {
@@ -1667,24 +1591,6 @@ function cxCell(row, c) {
   if (c.money) return clMoney(v);
   if (c.k === 'date' || c.k === 'txnDate' || c.k === 'outDate') return window.fmt.date(v);
   return v;
-}
-
-// ข้อความในหน้าต่างยืนยันของประเภทที่มี cfg.confirmAmountLabel — ใช้เฉพาะข้อมูลที่หน้านั้นมีอยู่ (ยอด + รายการย่อยก่อน/หลัง + เหตุผล) ไม่เติมผลกระทบนอกเหนือจากนี้
-function cxConfirmDetail(sel, cfg, reason, note) {
-  const lines = [];
-  const amt = Number(sel[cfg.confirmAmountKey || 'amount'] || sel.approved || 0);
-  if (amt) lines.push(`${cfg.confirmAmountLabel} ${clMoney(amt)} บาท`);
-  const cols = cfg.sub.cols.filter(c => c.k !== 'label' && c.k !== 'code' && c.k !== 'date');
-  const beforeAfter = cols.length === 2 && /^before/.test(cols[0].k) && /^after/.test(cols[1].k);
-  const val = (it, c) => it[c.k] === undefined || it[c.k] === null || it[c.k] === '' ? '—' : c.money ? clMoney(it[c.k]) : it[c.k];
-  const items = sel.items || [];
-  lines.push(`ผลต่อรายการที่เกี่ยวข้อง (${cfg.sub.title}):`);
-  if (!items.length) lines.push('• ไม่มีรายการย่อย');
-  items.forEach(it => {
-    lines.push('• ' + it.label + ': ' + (beforeAfter ? `${val(it, cols[0])} → ${val(it, cols[1])}` : cols.map(c => `${c.label} ${val(it, c)}`).join(' · ')));
-  });
-  lines.push(`เหตุผล: ${reason}${note ? ' — ' + note : ''}`);
-  return lines.join('\n');
 }
 
 // ─── หน้ายกเลิกแบบใช้ร่วมกันทุกประเภท ─────────────────────────────────
@@ -1727,12 +1633,7 @@ function CancelPage({
   const search = () => {
     if (!staff) return;
     const q = (query.member || '').trim();
-    // รายการที่เคยยกเลิกสำเร็จแล้ว (อยู่ในประวัติ) ต้องขึ้นสถานะ "ยกเลิกแล้ว" เมื่อค้นกลับมา — กดยกเลิกซ้ำไม่ได้ · AC-REQ-287-2 `[ข้อเสนอ]`
-    const doneDocs = cxHistLoad().filter(h => h.type === typeKey).map(h => h.docNo);
-    const rs = cfg.rows.filter(r => !q || (r.memberCode || '').includes(q) || (r.memberName || '').includes(q)).map(r => doneDocs.includes(r.docNo) ? {
-      ...r,
-      status: 'ยกเลิกแล้ว'
-    } : r).map(r => pending && r.id === pending.sel.id ? {
+    const rs = cfg.rows.filter(r => !q || (r.memberCode || '').includes(q) || (r.memberName || '').includes(q)).map(r => pending && r.id === pending.sel.id ? {
       ...r,
       status: 'รออนุมัติยกเลิก'
     } : r);
@@ -1740,30 +1641,6 @@ function CancelPage({
     setSelId(rs.length ? rs[0].id : '');
     setResult(null);
     onToast && onToast(`พบรายการที่ทำไปแล้ว ${rs.length} ${cfg.unit}`);
-  };
-  // ล้างประวัติยกเลิกที่ทดสอบ (เฉพาะต้นแบบ) — ล้างเฉพาะคีย์ประวัติของหน้านี้ แล้วคืนรายการเป็นสถานะตั้งต้น เพื่อให้ผู้ทดสอบเริ่มใหม่ได้ในคลิกเดียว
-  const resetDemoHistory = () => {
-    try {
-      localStorage.removeItem(CX_HIST_KEY);
-    } catch (e) {}
-    setHistory([]);
-    setResult(null);
-    setPending(null);
-    setApprover(null);
-    setRejectNote('');
-    setApproveErr('');
-    setConfirmOpen(false);
-    if (cfg.reasonRequired) {
-      setReason('');
-      setNote('');
-    }
-    if (rows) {
-      const q = (query.member || '').trim();
-      const rs = cfg.rows.filter(r => !q || (r.memberCode || '').includes(q) || (r.memberName || '').includes(q));
-      setRows(rs);
-      setSelId(rs.length ? rs[0].id : '');
-    }
-    onToast && onToast('ล้างประวัติยกเลิกที่ทดสอบแล้ว — รายการกลับเป็นสถานะตั้งต้นของต้นแบบ');
   };
   // ยกเลิกจริง (เดิมคือ doCancel) — รับข้อมูลชุดเดียวกับที่กดยกเลิก; ประเภทที่มีผู้อนุมัติส่ง approver มาด้วย
   const execCancel = job => {
@@ -1784,7 +1661,7 @@ function CancelPage({
       docNo: sel.docNo,
       memberCode: sel.memberCode,
       memberName: sel.memberName,
-      amount: sel.amount || sel.approved || (cfg.confirmAmountKey ? Number(sel[cfg.confirmAmountKey]) : 0) || 0,
+      amount: sel.amount || sel.approved || 0,
       reason,
       note,
       staff: `${staff.code} · ${staff.name}`,
@@ -1831,11 +1708,6 @@ function CancelPage({
       summary: `${no} · ${cfg.title} · เหตุผล: ${reason}${note ? ' — ' + note : ''} · ผู้ทำรายการ ${staff.code} ${staff.name}${approver ? ` · ผู้อนุมัติ ${approver.code} ${approver.name}` : ''}`
     });
     onToast && onToast(`${cfg.title} ${sel.docNo} เรียบร้อยแล้ว (${no})`);
-    // ล้างเหตุผล/รายละเอียด เพื่อให้รายการถัดไปต้องเลือกเหตุผลใหม่ (เฉพาะประเภทที่บังคับเลือกเหตุผล · ประเภทมีผู้อนุมัติล้างไปแล้วตอนส่งขออนุมัติ)
-    if (cfg.reasonRequired) {
-      setReason('');
-      setNote('');
-    }
   };
   // ส่งขออนุมัติยกเลิก (เฉพาะ cfg.needApprover) — ยังไม่ยกเลิกจริง ไม่บันทึกประวัติ ไม่ปรับยอด
   const submitForApproval = () => {
@@ -1861,7 +1733,7 @@ function CancelPage({
       summary: `ส่งขออนุมัติยกเลิก · เหตุผล: ${reason}${note ? ' — ' + note : ''} · ผู้ทำรายการ ${staff.code} ${staff.name}`
     });
     onToast && onToast(`ส่งขออนุมัติยกเลิก ${sel.docNo} แล้ว — รอผู้อนุมัติ`);
-    // ล้างเหตุผล/รายละเอียด เพื่อให้รายการถัดไปต้องเลือกเหตุผลใหม่ (เฉพาะประเภทที่บังคับเลือกเหตุผล)
+    // ล้างเหตุผล/รายละเอียด เพื่อให้รายการถัดไปต้องเลือกเหตุผลใหม่ (FND-2308 · เฉพาะประเภทที่บังคับเลือกเหตุผล)
     if (cfg.reasonRequired) {
       setReason('');
       setNote('');
@@ -1870,10 +1742,6 @@ function CancelPage({
   // กดปุ่มยกเลิก: ตรวจ → (ถ้ามีหน้าต่างยืนยัน) ถามก่อน → ส่งขออนุมัติ หรือยกเลิกเลย
   const doCancel = () => {
     if (!staff || !sel) return;
-    if (sel.status === 'ยกเลิกแล้ว') {
-      onToast && onToast('รายการนี้ยกเลิกไปแล้ว');
-      return;
-    }
     if (cfg.reasonRequired && !reason) return;
     if (cfg.confirmCancel && window.ToggleConfirmModal) {
       setConfirmOpen(true);
@@ -1953,13 +1821,6 @@ function CancelPage({
     subtitle: cfg.subtitle,
     actions: /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
       className: "btn sm",
-      onClick: resetDemoHistory,
-      title: "ของต้นแบบเท่านั้น — ล้างประวัติการยกเลิกของเมนูยกเลิกทั้ง 8 ประเภทที่คุณทดลองไว้ แล้วเริ่มใหม่"
-    }, /*#__PURE__*/React.createElement(Icon, {
-      name: "refresh",
-      size: 13
-    }), " ล้างประวัติยกเลิกที่ทดสอบ (ต้นแบบ)"), /*#__PURE__*/React.createElement("button", {
-      className: "btn sm",
       onClick: search,
       disabled: !staff
     }, /*#__PURE__*/React.createElement(Icon, {
@@ -1973,13 +1834,7 @@ function CancelPage({
       name: "close",
       size: 13
     }), cfg.needApprover ? ' \u0E2A\u0E48\u0E07\u0E02\u0E2D\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01' : " \u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23"))
-  }), /*#__PURE__*/React.createElement("div", {
-    className: "muted",
-    style: {
-      fontSize: 12,
-      margin: '6px 0 10px'
-    }
-  }, "ข้อมูลสาธิตของต้นแบบ — สมาชิกตัวอย่าง รหัส M-9… เป็นข้อมูลสาธิตสำหรับทดสอบ · พิมพ์ M-900 ในช่องทะเบียนสมาชิกเพื่อค้นเฉพาะรายการสาธิตชุดทดสอบเร็ว"), /*#__PURE__*/React.createElement(ClSec, {
+  }), /*#__PURE__*/React.createElement(ClSec, {
     title: "\u2460 \u0E1C\u0E39\u0E49\u0E17\u0E33\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23 \u2014 \u0E40\u0E23\u0E35\u0E22\u0E01\u0E23\u0E2B\u0E31\u0E2A\u0E1E\u0E19\u0E31\u0E01\u0E07\u0E32\u0E19",
     hint: staff ? undefined : 'ต้องเรียกรหัสพนักงานให้ผ่านก่อน จึงจะค้นหารายการเพื่อยกเลิกได้'
   }, /*#__PURE__*/React.createElement("div", {
@@ -2111,7 +1966,6 @@ function CancelPage({
     onClick: () => {
       setSelId(r.id);
       setResult(null);
-      if (cfg.reasonRequired) { setReason(''); setNote(''); } // เหตุผลเลือกต่อรายการ
     },
     style: {
       cursor: 'pointer'
@@ -2122,7 +1976,6 @@ function CancelPage({
     onChange: () => {
       setSelId(r.id);
       setResult(null);
-      if (cfg.reasonRequired) { setReason(''); setNote(''); } // เหตุผลเลือกต่อรายการ
     }
   })), cfg.cols.map(c => /*#__PURE__*/React.createElement("td", {
     key: c.k,
@@ -2262,15 +2115,7 @@ function CancelPage({
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "close",
     size: 13
-  }), cfg.needApprover ? ' \u0E2A\u0E48\u0E07\u0E02\u0E2D\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01' : " \u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E01\u0E32\u0E23\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01"))), sel.status === 'ยกเลิกแล้ว' && /*#__PURE__*/React.createElement("div", {
-    className: "dn-status-alert warn",
-    style: {
-      marginTop: 10
-    }
-  }, /*#__PURE__*/React.createElement(Icon, {
-    name: "info",
-    size: 15
-  }), /*#__PURE__*/React.createElement("span", null, "รายการนี้ยกเลิกไปแล้ว — ยกเลิกซ้ำไม่ได้"))), pending && /*#__PURE__*/React.createElement(ClSec, {
+  }), cfg.needApprover ? ' \u0E2A\u0E48\u0E07\u0E02\u0E2D\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01' : " \u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E01\u0E32\u0E23\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01")))), pending && /*#__PURE__*/React.createElement(ClSec, {
     title: "\u2464 \u0E23\u0E2D\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34\u0E01\u0E32\u0E23\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01",
     style: {
       marginTop: 12
@@ -2419,7 +2264,7 @@ function CancelPage({
     next: false,
     title: cfg.needApprover ? '\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E2A\u0E48\u0E07\u0E02\u0E2D\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01' : '\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E01\u0E32\u0E23\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01',
     subtitle: `${sel.docNo} \u00B7 ${sel.memberCode} ${sel.memberName}`,
-    detail: cfg.confirmAmountLabel ? cxConfirmDetail(sel, cfg, reason, note) : `\u0E22\u0E2D\u0E14\u0E08\u0E48\u0E32\u0E22 ${clMoney(sel.amount || sel.approved || 0)} \u0E1A\u0E32\u0E17\n\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E17\u0E35\u0E48\u0E08\u0E30\u0E16\u0E39\u0E01\u0E01\u0E25\u0E31\u0E1A: ${(sel.items || []).length ? sel.items.map(it => it.label).join(', ') : '\u0E44\u0E21\u0E48\u0E21\u0E35\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E22\u0E48\u0E2D\u0E22'}\n\u0E40\u0E2B\u0E15\u0E38\u0E1C\u0E25: ${reason}${note ? ' \u2014 ' + note : ''}` + (cfg.needApprover ? '\n\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E08\u0E23\u0E34\u0E07\u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E1C\u0E39\u0E49\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34\u0E08\u0E30\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34' : ''),
+    detail: `\u0E22\u0E2D\u0E14\u0E08\u0E48\u0E32\u0E22 ${clMoney(sel.amount || sel.approved || 0)} \u0E1A\u0E32\u0E17\n\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E17\u0E35\u0E48\u0E08\u0E30\u0E16\u0E39\u0E01\u0E01\u0E25\u0E31\u0E1A: ${(sel.items || []).length ? sel.items.map(it => it.label).join(', ') : '\u0E44\u0E21\u0E48\u0E21\u0E35\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E22\u0E48\u0E2D\u0E22'}\n\u0E40\u0E2B\u0E15\u0E38\u0E1C\u0E25: ${reason}${note ? ' \u2014 ' + note : ''}` + (cfg.needApprover ? '\n\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E08\u0E23\u0E34\u0E07\u0E08\u0E19\u0E01\u0E27\u0E48\u0E32\u0E1C\u0E39\u0E49\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34\u0E08\u0E30\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34' : ''),
     cancelLabel: 'กลับไปแก้ไข',
     confirmLabel: cfg.needApprover ? '\u0E2A\u0E48\u0E07\u0E02\u0E2D\u0E2D\u0E19\u0E38\u0E21\u0E31\u0E15\u0E34' : '\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01',
     onCancel: () => setConfirmOpen(false),
@@ -2547,22 +2392,5 @@ function CancelSpecialOrderPage({ onToast }) {
   return React.createElement(CancelPage, { typeKey: "special-order", onToast: onToast });
 }
 function CancelSpecialPayPage({ onToast }) {
-  return React.createElement(CancelPage, { typeKey: "special-pay", onToast: onToast });
-}
-// ─── 2026-11-19 · ชื่อเฉพาะของระบบประมวลผล (ไม่ซ้ำกับหน้าของระบบสินเชื่อ) ──────────
-//  ระบบรวมมีฟังก์ชันชื่อ CancelResignPage / CancelLoanContractPage / CancelSpecialOrderPage /
-//  CancelSpecialPayPage อีกชุดในไฟล์ของระบบสินเชื่อ (src/149–151 · โหลดแบบ text/babel) ซึ่งทับชุดข้างบนนี้
-//  ทำให้เมนูประมวลผลเปิดฟอร์มของระบบสินเชื่อ (ผู้ใช้ตรวจพบ 2026-11-19) — เมนูประมวลผลใช้ชื่อด้านล่างแทน (ดู src/456)
-//  ไม่แตะเมนูระบบสินเชื่อ ซึ่งยังเรียกชื่อเดิม
-function PrcCancelResignPage({ onToast }) {
-  return React.createElement(CancelPage, { typeKey: "resign", onToast: onToast });
-}
-function PrcCancelLoanContractPage({ onToast }) {
-  return React.createElement(CancelPage, { typeKey: "loan-contract", onToast: onToast });
-}
-function PrcCancelSpecialOrderPage({ onToast }) {
-  return React.createElement(CancelPage, { typeKey: "special-order", onToast: onToast });
-}
-function PrcCancelSpecialPayPage({ onToast }) {
   return React.createElement(CancelPage, { typeKey: "special-pay", onToast: onToast });
 }

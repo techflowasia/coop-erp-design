@@ -186,6 +186,8 @@ function IvRolloverPage({ onToast }) {
   const [tab, setTab] = useState('due');          // due | done
   const [win, setWin] = useState('90');           // all | overdue | 30 | 90
   const [q, setQ] = useState('');
+  const [qD, setQD] = useState('');
+  const [winD, setWinD] = useState('90');
   const [dlg, setDlg] = useState(null);           // { kind: 'roll'|'close'|'cancel', rec|mv }
 
   const saveMvs = (n) => { setMvs(n); window.ivaSave('invest_movements', n); };
@@ -260,8 +262,9 @@ function IvRolloverPage({ onToast }) {
   const dRec = dlg && dlg.rec;
   const nameOf = (id) => { const p = port.find(x => x.id === id); return p ? p.securityName : id; };
 
+  const mvsQ = mvs.filter(m => !q.trim() || [m.id, m.invId, m.newInvId, nameOf(m.invId)].some(x => String(x || '').toLowerCase().includes(q.trim().toLowerCase())));
   return (
-    <div data-screen-label="หน้าฝากต่อและปิดบัญชี">
+    <div className="cfg-srch-std" data-screen-label="หน้าฝากต่อและปิดบัญชี">
       <div className="page-actions dep-open-sticky">
         <div>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ฝากต่อ / ปิดบัญชี</h1>
@@ -276,22 +279,20 @@ function IvRolloverPage({ onToast }) {
       </div>
 
       <div className="search-card" style={{ marginTop: 12 }}>
+        <IvCfgToolbar q={qD} onQ={setQD} placeholder="ค้นหาเลขที่ / ชื่อ / รหัสหลักทรัพย์…"
+          onSearch={() => { setQ(qD); setWin(winD); }} onReset={() => { setQD(''); setWinD('90'); setQ(''); setWin('90'); }}>
+          <select className="filter-select" aria-label="ช่วงครบกำหนด" value={winD} onChange={(e) => setWinD(e.target.value)}>
+            {[['overdue', 'เลยกำหนด'], ['30', 'ครบกำหนดภายใน 30 วัน'], ['90', 'ครบกำหนดภายใน 90 วัน'], ['nodue', 'ไม่มีวันครบกำหนด'], ['all', 'ทุกช่วงครบกำหนด']].map(([v, l]) => (
+              <option key={v} value={v}>{l} ({cntWin(v)})</option>
+            ))}
+          </select>
+        </IvCfgToolbar>
         <div className="pc-tabs" style={{ margin: '0 0 12px' }}>
           <button className={'pc-tab' + (tab === 'due' ? ' active' : '')} onClick={() => setTab('due')}>ถึง/ใกล้ครบกำหนด <span className="pc-tab-count">{due.length}</span></button>
-          <button className={'pc-tab' + (tab === 'done' ? ' active' : '')} onClick={() => setTab('done')}>ประวัติฝากต่อ/ปิดบัญชี <span className="pc-tab-count">{mvs.length}</span></button>
+          <button className={'pc-tab' + (tab === 'done' ? ' active' : '')} onClick={() => setTab('done')}>ประวัติฝากต่อ/ปิดบัญชี <span className="pc-tab-count">{mvsQ.length}</span></button>
         </div>
 
         {tab === 'due' && (<>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 10 }}>
-            <div className="dep-input" style={{ flex: '1 1 300px', minWidth: 280, height: 32, boxSizing: 'border-box', background: '#fff', borderRadius: 2 }}>
-              <Icon name="search" size={14} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาเลขที่ / ชื่อ / รหัสหลักทรัพย์…" />
-            </div>
-            <div className="pc-tabs" style={{ margin: 0 }}>
-              {[['overdue', 'เลยกำหนด'], ['30', 'ภายใน 30 วัน'], ['90', 'ภายใน 90 วัน'], ['nodue', 'ไม่มีวันครบกำหนด'], ['all', 'ทั้งหมด']].map(([v, l]) => (
-                <button key={v} className={'pc-tab' + (win === v ? ' active' : '')} onClick={() => setWin(v)}>{l} <span className="pc-tab-count">{cntWin(v)}</span></button>
-              ))}
-            </div>
-          </div>
           <div className="table-wrap"><div className="table-scroll">
             <table className="tbl" style={{ minWidth: 960 }}>
               <thead><tr>
@@ -333,8 +334,8 @@ function IvRolloverPage({ onToast }) {
                 <th className="right" style={{ width: 120 }}>ยอดใหม่</th><th className="center" style={{ width: 100 }}>วันที่</th><th className="center" style={{ width: 110 }}>สถานะ</th><th className="center" style={{ width: 90 }}>จัดการ</th>
               </tr></thead>
               <tbody>
-                {mvs.length === 0 && <tr><td colSpan="8" className="center muted" style={{ padding: 32 }}>ยังไม่มีรายการฝากต่อ/ปิดบัญชี</td></tr>}
-                {mvs.map(m => (
+                {mvsQ.length === 0 && <tr><td colSpan="8" className="center muted" style={{ padding: 32 }}>ยังไม่มีรายการฝากต่อ/ปิดบัญชี</td></tr>}
+                {mvsQ.map(m => (
                   <tr key={m.id}>
                     <td className="mono">{m.id}</td><td>{IRV_MV_TYPE[m.type]}</td>
                     <td><div className="lt-row-name">{nameOf(m.invId)}</div><div className="lt-row-note muted mono">{m.invId}</div></td>

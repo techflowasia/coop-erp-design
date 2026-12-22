@@ -11285,7 +11285,7 @@ html[data-sys="proc"][data-ds-erp] main.main table tbody tr:last-child td{border
 html[data-sys="proc"][data-ds-erp] main.main table td.mono,html[data-sys="proc"][data-ds-erp] main.main table td[style*="Plex Mono"],html[data-sys="proc"][data-ds-erp] main.main table td .mono{font-size:12px!important}
 
 /* Tag — 22px · 12px · มุม 2px · จุดสถานะ 6px */
-html[data-sys="proc"][data-ds-erp] main.main .pill{height:22px!important;padding:0 8px!important;font-size:12px!important;font-weight:400!important;border-radius:2px!important;gap:6px!important;line-height:1!important;white-space:nowrap;box-sizing:border-box}
+html[data-sys="proc"][data-ds-erp] main.main .pill{height:22px!important;padding:0 8px!important;font-size:12px!important;font-weight:400!important;border-radius:2px!important;gap:6px!important;line-height:20px!important;white-space:nowrap;box-sizing:border-box}  /* DS Tag: line-height 1.6 · ใช้ 20px ให้เต็มความสูงภายใน 22 → ตัวอักษรไทยอยู่กลางทุกแถว ไม่เลื่อนตามการปัดเศษพิกเซล (2026-12-22) */
 
 /* Pagination — ข้อความ 13px สีเทา · ปุ่ม 28px · หน้าปัจจุบันพื้นเขียว */
 html[data-sys="proc"][data-ds-erp] main.main .sh-pager{padding-top:12px;padding-bottom:12px}
@@ -11468,3 +11468,56 @@ html[data-sys="proc"] .coop-stat__affix{margin:0 4px}
 html[data-sys="proc"] .coop-stat__affix:first-child{margin-left:0}
 html[data-sys="proc"] .coop-stat__affix:last-child{margin-right:0;font-size:13px;font-weight:400;color:rgba(0,0,0,.45)}
 html[data-sys="proc"] .coop-stat__suffix{margin:0 0 0 4px!important;font-size:13px;font-weight:400;color:rgba(0,0,0,.45)}
+
+/* หน้าต่างเพิ่มแบบระบบสินเชื่อ/หุ้น (form.modal-body ปุ่มยืดเต็มความกว้าง เช่น เพิ่มประเภทหุ้น) → ปุ่มชิดขวาท้ายหน้าต่าง มีเส้นคั่น ตาม DS ระบบประมวลผล 2026-12-14 */
+html[data-sys="proc"] .modal-card form.modal-body>div:last-child:has(>button.btn.primary[type="submit"]){justify-content:flex-end!important;gap:8px!important;margin:18px -18px -16px!important;padding:14px 20px!important;border-top:1px solid #f0f0f0;background:#fafafa;border-radius:0 0 8px 8px}
+html[data-sys="proc"] .modal-card form.modal-body>div:last-child:has(>button.btn.primary[type="submit"])>button{flex:0 0 auto!important}
+
+/* 2026-12-16 · ชุด DS กลางของ 15 หน้าที่ดึงจากรวมระบบ (แถบแบ่งหน้า · ปุ่มค้นหา · แท็บ) */
+html[data-sys="proc"] .prc-pgn{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 0 0;margin-top:12px;border-top:1px solid #f0f0f0}
+html[data-sys="proc"] .prc-pgn-info{font-size:12px;color:rgba(0,0,0,.45)}
+html[data-sys="proc"] .prc-pgn-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+html[data-sys="proc"] .prc-pgn-btn{min-width:28px;height:28px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #d9d9d9;background:#fff;border-radius:4px;cursor:pointer;font-family:inherit;font-size:12px;color:rgba(0,0,0,.65)}
+html[data-sys="proc"] .prc-pgn-btn:hover:not(:disabled){color:#237450;border-color:#237450}
+html[data-sys="proc"] .prc-pgn-btn.on{background:#237450;border-color:#237450;color:#fff}
+html[data-sys="proc"] .prc-pgn-btn:disabled{color:rgba(0,0,0,.25);cursor:default}
+html[data-sys="proc"] .prc-pgn-gap{padding:0 2px;color:rgba(0,0,0,.45);font-size:12px}
+html[data-sys="proc"] .prc-pgn-size{height:28px!important;min-height:0!important;width:auto!important;border:1px solid #d9d9d9;border-radius:4px;background:#fff;font-family:inherit;font-size:12px;color:rgba(0,0,0,.65);padding:0 6px;margin-left:6px}
+html[data-sys="proc"] .prc-search-btns{display:flex;gap:8px;align-self:flex-end;align-items:center}
+html[data-sys="proc"] .prc-search-btns .btn{height:32px}
+html[data-sys="proc"] .prc-ds-tabs{padding:0;margin:0 0 12px}
+html[data-sys="proc"] .prc-ds-tabs .tab:first-child{margin-left:0}
+html[data-sys="proc"] .prc-ds15 .table-wrap table th{background:#fafafa;font-size:12px}
+html[data-sys="proc"] .prc-ds15 .table-wrap table td .btn.sm{height:28px}
+html[data-sys="proc"] .prc-ds15 table.tbl{font-size:13px!important}
+html[data-sys="proc"] .prc-ds15 table.tbl th{font-size:12px;font-weight:600;background:#fafafa}
+html[data-sys="proc"] .prc-ds15 .icr-strip{row-gap:14px}
+html[data-sys="proc"] .prc-ds15 .btn.sm{height:32px;padding:0 15px;font-size:13px}
+html[data-sys="proc"] .prc-ds15 table .btn.sm{height:28px;padding:0 10px}
+html[data-sys="proc"] .prc-ds15 .pgn-auto{margin:12px 0 0;padding:12px 0 0}
+/* คืนใบเสร็จ: การ์ดยอดคืนอยู่ขวาเสมอ (ไม่ซ้อนบนเมื่อจอ ≤1080px) — ซ้อนเฉพาะจอแคบมาก 2026-12-17 */
+@media (max-width: 1080px) {
+  html[data-sys="proc"] .po-top-grid.pc-rr-top { grid-template-columns: minmax(0, 1fr) 240px; }
+  html[data-sys="proc"] .po-top-grid.pc-rr-top .po-total-card { order: 0; }
+}
+@media (max-width: 720px) {
+  html[data-sys="proc"] .po-top-grid.pc-rr-top { grid-template-columns: 1fr; }
+}
+
+/* ── หน้าหลักที่ฝังเมนูย่อยเป็นแท็บ/ปุ่ม (แจ้งทีมออกแบบ v0.2 · 2026-12-18) ── */
+.prc-host-tabs { margin-bottom: 16px; }
+.prc-host-actions { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
+
+/* ── DS popup ขนาด S/M/L ของระบบประมวลผล (2026-12-22) ──
+   ข้อกำหนดรายละเอียดสังกัด (ฟอร์มยาว = L 760) · หน้าต่าง "ทิ้งการแก้ไข?" (S 420)
+   ปุ่มสูง 32 · ตัวอักษร 13 · ระยะปุ่ม 8 · ขอบซ้าย-ขวา 24 · สูงไม่เกิน 85% ของจอ */
+.da-modal { width: 760px; max-width: calc(100vw - 32px); max-height: 85vh; overflow: hidden; }
+.da-modal .modal-head { padding: 16px 24px; flex-shrink: 0; }
+.da-modal .modal-head h2 { font-size: 16px; }
+.da-modal .modal-body.da-form { padding: 24px; }
+.da-modal .da-modal-foot { padding: 12px 24px; gap: 8px; flex-shrink: 0; }
+.da-modal .da-modal-foot .btn { height: 32px; font-size: 13px; }
+.pc-unsaved .sh-dc-card { width: 420px; padding: 32px 24px 24px; }
+.pc-unsaved .sh-dc-title { font-size: 18px; }
+.pc-unsaved .sh-dc-btns { gap: 8px; margin-top: 20px; }
+.pc-unsaved .sh-dc-btns .btn { height: 32px; font-size: 13px; }

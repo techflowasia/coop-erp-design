@@ -85,10 +85,10 @@ function LgFormModal({ list, editRec, onClose, onSubmit }) {
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" data-discard={isEdit ? '1' : undefined} style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
-              <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มวงเงินกู้กลุ่ม'}
+          <div className="cfg-mfoot">
+            <button type="button" className="btn" data-discard={isEdit ? '1' : undefined} onClick={onClose}>ยกเลิก</button>
+            <button type="submit" className="btn primary">
+              {isEdit ? 'บันทึกการแก้ไข' : <><Icon name="check" /> สร้างวงเงินกู้กลุ่ม</>}
             </button>
           </div>
         </form>
@@ -240,7 +240,7 @@ function LoanGroupConfigPage({ onToast }) {
     <div data-screen-label="หน้าค่าคงที่วงเงินกู้กลุ่ม">
       <div className="page-actions">
         <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ค่าคงที่วงเงินกู้กลุ่ม</h1>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>วงเงินกู้กลุ่ม</h1>
           <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
             กำหนดเพดานยอดหนี้รวมของแต่ละกลุ่มเงินกู้ — เพิ่ม, แก้ไข และเปิด/ปิดการใช้งานได้แต่ละกลุ่ม
           </div>

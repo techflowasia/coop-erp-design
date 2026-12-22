@@ -862,7 +862,6 @@ function TxnTypeModal({ mode, draft0, existing, onClose, onSubmit }) {
                 <option value="">— เลือกคู่บัญชี —</option>
                 {pairOpts.map(o => <option key={o.code} value={o.code}>{o.code}{o.name ? ' · ' + o.name : ''}</option>)}
               </select>
-              <div className="bud-fld-hint">อ้างอิงคู่บัญชีจากเมนูรายการธนาคาร</div>
             </div>
 
             <div className="bud-fld span2">
@@ -1185,7 +1184,6 @@ function TxnSlipTable({ onToast, addRef }) {
           <table className="tbl tt-tbl" style={{ minWidth: 1000 }}>
             <thead>
               <tr>
-                <th rowSpan={2} className="center" style={{ width: 60 }}>ลำดับ</th>
                 <th rowSpan={2} className="center" style={{ width: 84 }}>รหัส</th>
                 <th rowSpan={2} style={{ minWidth: 240 }}>ประเภทการทำรายการ</th>
                 <th rowSpan={2} className="center" style={{ width: 90 }}>ฝั่งรายการ</th>
@@ -1206,11 +1204,10 @@ function TxnSlipTable({ onToast, addRef }) {
             </thead>
             <tbody>
               {list.length === 0 && (
-                <tr><td colSpan={14} className="center muted" style={{ padding: '32px 12px' }}>ยังไม่มีประเภทการทำรายการ — กดปุ่ม “สร้างรหัส” เพื่อเลือกข้อกำหนดและกำหนดรหัส</td></tr>
+                <tr><td colSpan={13} className="center muted" style={{ padding: '32px 12px' }}>ยังไม่มีประเภทการทำรายการ — กดปุ่ม “สร้างรหัส” เพื่อเลือกข้อกำหนดและกำหนดรหัส</td></tr>
               )}
               {rows.map((r, i) => (
                 <tr key={r.id} className={r.enabled === false ? 'dat-off' : undefined}>
-                  <td className="center mono">{from + i}</td>
                   <td className="center mono" style={{ fontWeight: 600, color: 'var(--primary-700)' }}>{r.code}</td>
                   <td>{r.name}</td>
                   <td className="center mono" title={ttDesc(TT_SIDE, r.side)}>{r.side}</td>
@@ -1359,7 +1356,6 @@ function GenericConstTable({ cat, onToast, addRef }) {
           <table className="tbl" style={{ minWidth: 640 }}>
             <thead>
               <tr>
-                {!cat.noSeq && <th className="center" style={{ width: 60 }}>ลำดับ</th>}
                 {cat.fields.filter(f => !f.auto).map(f => <th key={f.k} className={f.k === 'code' || f.type === 'bankref' ? '' : ''} style={f.w ? { width: f.w } : { minWidth: 240 }}>{f.fillName ? 'บัญชี' : f.label}</th>)}
                 <th className="center" style={{ width: 70 }}>ประวัติ</th>
                 <th className="center" style={{ width: gcWide ? 110 : 100 }}>สถานะ</th>
@@ -1369,14 +1365,13 @@ function GenericConstTable({ cat, onToast, addRef }) {
             </thead>
             <tbody>
               {list.length === 0 && (
-                <tr><td colSpan={cat.fields.filter(f => !f.auto).length + (cat.noSeq ? 4 : 5)} className="center muted" style={{ padding: '32px 12px' }}>ยังไม่มีรายการ — กดปุ่ม “สร้างรหัส” เพื่อเพิ่ม</td></tr>
+                <tr><td colSpan={cat.fields.filter(f => !f.auto).length + 4} className="center muted" style={{ padding: '32px 12px' }}>ยังไม่มีรายการ — กดปุ่ม “สร้างรหัส” เพื่อเพิ่ม</td></tr>
               )}
               {list.length > 0 && filtered.length === 0 && (
-                <tr><td colSpan={cat.fields.filter(f => !f.auto).length + (cat.noSeq ? 4 : 5)} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>
+                <tr><td colSpan={cat.fields.filter(f => !f.auto).length + 4} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>
               )}
               {rows.map((r, i) => (
                 <tr key={r.id} className={r.enabled === false ? 'dat-off' : undefined}>
-                  {!cat.noSeq && <td className="center mono">{from + i}</td>}
                   {cat.fields.filter(f => !f.auto).map(f => <td key={f.k} className={f.align === 'center' ? 'center' : undefined}>{cell(f, r)}</td>)}
                   <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title={'ประวัติการแก้ไข' + (typeof cat !== 'undefined' && cat ? cat.label : 'ประเภทการทำรายการ')} module={typeof cat !== 'undefined' && cat ? 'กำหนดประเภทการทำรายการ (' + cat.label + ')' : 'กำหนดประเภทการทำรายการ (ประเภทการทำรายการ)'} code={r.code} name={r.name} />}</td>
                   <td className="center"><window.ConstStatusPill on={r.enabled !== false} /></td>

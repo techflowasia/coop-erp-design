@@ -54,6 +54,17 @@ window.ACCT_CAT_SEED = [
   },
 ];
 
+// หมวดบัญชีจากหลักแรกของรหัสบัญชี — อ่านจากค่าคงที่ “หมวดบัญชี” ล่าสุด
+window.acctCatByCode = (code) => {
+  const d = String(code || '')[0];
+  const list = window.acctCatLoad ? window.acctCatLoad() : (window.ACCT_CAT_SEED || []);
+  return (list || []).find(c => String(c.code) === d) || null;
+};
+window.acctCatNameOf = (code) => {
+  const c = window.acctCatByCode(code);
+  return c ? c.name : window.acctCatLabel('type', window.coaCatType ? window.coaCatType(code) : '');
+};
+
 // จำนวนบัญชีในผังบัญชี (GL) ที่อ้างอิงหมวดนี้อยู่ — แสดงการเรียกใช้งานจริง
 window.acctCatUsage = (catName) =>
   (window.GL_ACCOUNTS || []).filter(a => a.cls === catName).length;

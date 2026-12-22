@@ -1923,9 +1923,12 @@ function LoanRequestForm({ initial, onBack, onToast, reviewMode, topExtra, statu
                        onChange={e => setF(p => ({ ...p, member: { ...p.member, phone: e.target.value } }))} />
               </LrqField>
               <LrqField label="สถานะสมาชิก">
-                <select className="cfg-input" value={f.member.memberStatus}
+                <select className="cfg-input" value={window.lrWorkStatusOf ? window.lrWorkStatusOf(f.member.memberStatus) : (f.member.memberStatus || '')}
                         onChange={e => setF(p => ({ ...p, member: { ...p.member, memberStatus: e.target.value } }))}>
+                  <option value="" disabled>ระบุสถานะการทำงาน</option>
                   {window.LR_MEMBER_STATUS.map(o => <option key={o.v} value={o.v}>{lrqT(o.l)}</option>)}
+                  {(() => { const v = window.lrWorkStatusOf ? window.lrWorkStatusOf(f.member.memberStatus) : f.member.memberStatus;
+                            return v && !window.LR_MEMBER_STATUS.some(o => o.v === v) ? <option value={v} disabled>{v}</option> : null; })()}
                 </select>
               </LrqField>
               <LrqField label="สถานภาพ">

@@ -364,24 +364,26 @@ function EbHistModal({ cfg, ctx, onClose, stack }) {
     </>, document.body);
 }
 // ── ประวัติรายรายการ (ค่าคงที่เงินฝาก) — popup เดียวกับปุ่มประวัติ · กรองตามโมดูล + รหัสรายการ ──
-window.ebRecHistRows = function (module, code, name, smpText) {
-  const mod = module.indexOf(' — ') > 0 ? module : EB_D + module;
-  const real = (window.__ebAudit || window.AUDIT_SEED || []).filter(e => e.module === mod && e.action !== 'view' && String(e.target || '').split(' · ')[0].trim() === String(code));
-  const smp = { id: 'smp-rec-' + module + '-' + code, ts: '2026-01-05T09:00:00', user: EB_HIST_USERS[0], action: 'create', target: '', summary: smpText || ('สร้างรหัส ' + code + (name ? ' · ' + name : '')), changes: [] };
+window.ebRecHistRows = function (module, code, name, smpText, match) {
+  const mods = [].concat(module).map(m => m.indexOf(' — ') > 0 ? m : EB_D + m);
+  const keys = [].concat(match || []).filter(Boolean).map(String);
+  const real = (window.__ebAudit || window.AUDIT_SEED || []).filter(e => mods.indexOf(e.module) >= 0 && e.action !== 'view'
+    && (String(e.target || '').split(' · ')[0].trim() === String(code) || keys.some(k => ebHasDoc(e, k))));
+  const smp = { id: 'smp-rec-' + mods[0] + '-' + code, ts: '2026-01-05T09:00:00', user: EB_HIST_USERS[0], action: 'create', target: '', summary: smpText || ('สร้างรหัส ' + code + (name ? ' · ' + name : '')), changes: [] };
   return [...real, smp];
 };
-window.EbRecHistModal = function ({ title, module, code, name, smp, onClose }) {
-  const cfg = { t: title, m: [module], key: '__rec', per: 'รายการ', a: { create: 'สร้างข้อมูล', toggle: 'เปิด/ปิดการใช้งาน' } };
-  const ctx = { only: true, acct: String(code), label: code + (name ? ' · ' + name : ''), rows: window.ebRecHistRows(module, code, name, smp) };
+window.EbRecHistModal = function ({ title, module, code, name, smp, match, onClose }) {
+  const cfg = { t: title, m: [].concat(module), key: '__rec', per: 'รายการ', a: { create: 'สร้างข้อมูล', toggle: 'เปิด/ปิดการใช้งาน' } };
+  const ctx = { only: true, acct: String(code), label: code + (name ? ' · ' + name : ''), rows: window.ebRecHistRows(module, code, name, smp, match) };
   return <EbHistModal cfg={cfg} ctx={ctx} onClose={onClose} />;
 };
-window.EbRecHistBtn = function ({ title, module, code, name, smp }) {
+window.EbRecHistBtn = function ({ title, module, code, name, smp, match }) {
   const [open, setOpen] = React.useState(false);
   return (
     <>
       <button type="button" className="btn text sm eb-rec-hist" title="ดูประวัติการแก้ไข" aria-label="ดูประวัติการแก้ไข"
               onClick={(e) => { e.stopPropagation(); setOpen(true); }}><Icon name="history" size={15} /></button>
-      {open && <window.EbRecHistModal title={title} module={module} code={code} name={name} smp={smp} onClose={() => setOpen(false)} />}
+      {open && <window.EbRecHistModal title={title} module={module} code={code} name={name} smp={smp} match={match} onClose={() => setOpen(false)} />}
     </>
   );
 };
@@ -423,6 +425,67 @@ if (!document.getElementById('eb-pa-btn-style')) {
     + ':root:root[data-sys="dep"] button.btn.eb-rec-hist,:root:root[data-sys="dep"] button.btn.eb-rec-hist:hover,:root:root[data-sys="dep"] button.btn.eb-rec-hist:focus{border:none!important;background:transparent!important;box-shadow:none!important;padding:0 6px!important;color:inherit!important;min-width:0!important}';
   document.head.appendChild(st);
 }
+const EB_IV = 'การเงินการลงทุน — ';
+// ─── ระบบการลงทุน · หน้าไม่มีปุ่ม "ดู" → ปุ่มประวัติระดับหน้า · หน้ามีตาราง+ปุ่มดู → ประวัติในหน้ารายละเอียด (docSel อ่านเลขที่จากหน้าจอ)
+Object.assign(window.EB_HIST_PAGES, {
+  'invest/market-price': { t: 'ประวัติราคาตลาดประจำวัน', m: [EB_IV + 'ราคาตลาดประจำวัน'] },
+  'invest/new':          { t: 'ประวัติการบันทึกการลงทุนใหม่', m: [EB_IV + 'บันทึกการลงทุน'] },
+  'invest/import':       { t: 'ประวัติการนำเข้าการลงทุน', m: [EB_IV + 'นำเข้าการลงทุน'], auto: true },
+  'invest/return':       { t: 'ประวัติการรับผลตอบแทน', m: [EB_IV + 'รับผลตอบแทน'] },
+  'invest/maturity':     { t: 'ประวัติการประมวลผลวันครบกำหนด', m: [EB_IV + 'ประมวลผลครบกำหนด'] },
+  'invest/sell':         { t: 'ประวัติการขายเงินลงทุนก่อนครบกำหนด', m: [EB_IV + 'ขายก่อนครบกำหนด'] },
+  'invest/cashflow':     { t: 'ประวัติ Cash Flow คาดการณ์', m: [EB_IV + 'Cash Flow คาดการณ์'], auto: true },
+  'invest/limit-check':  { t: 'ประวัติการตรวจสอบวงเงินลงทุน', m: [EB_IV + 'ตรวจสอบวงเงินลงทุน'], auto: true },
+  'invest/portfolio':    { t: 'ประวัติรายการลงทุน', m: [EB_IV + '*'], inner: true, innerSel: '[data-screen-label="หน้ารายละเอียดรายการลงทุน"]',
+                           docSel: '.lt-head-meta .mono', labSel: '.page-actions h1', ds: [[30, '10:00', 'create', '@', 'บันทึกการลงทุน'], [5, '09:30', 'update', '@', 'ปรับราคาตลาด']] },
+  'invest/asset-type':   { t: 'ประวัติประเภทสินทรัพย์ลงทุน', m: [EB_IV + 'ค่าคงที่ประเภทสินทรัพย์'], inner: true, innerSel: '[data-screen-label="หน้ารายละเอียดประเภทสินทรัพย์ลงทุน"]',
+                           docSel: 'h1.lt-head-title .mono', labSel: 'h1.lt-head-title', ds: [[60, '10:00', 'create', '@', 'สร้างประเภทสินทรัพย์ลงทุน']] },
+  'account/voucher':     { t: 'ประวัติใบสำคัญจ่าย', m: ['บัญชี — ใบสำคัญจ่าย', 'การเงิน — อนุมัติใบสำคัญจ่าย'], inner: true, innerSel: '[data-screen-label="หน้าสร้าง/แก้ไขใบสำคัญจ่าย"]',
+                           docSel: '.page-actions h1 .mono', labSel: '.page-actions h1', ds: [[3, '10:15', 'create', '@', 'สร้างใบสำคัญจ่าย'], [2, '14:00', 'approve', '@', 'อนุมัติจ่ายใบสำคัญจ่าย']] },
+});
+// ราคาตลาดประจำวัน — ปุ่มประวัติวางต่อจากช่อง "ราคา ณ วันที่"
+window.EB_HIST_PAGES['invest/market-price'].after = '.mp-asof';
+// รายการตัวอย่าง — ระบบการลงทุน
+Object.assign(EB_HIST_SAMPLE, {
+  'invest/market-price': [[0, '16:10', 'update', 'ราคา ณ 14/06/2569', 'บันทึกราคาตลาด 9 หลักทรัพย์'],
+                          [0, '16:05', 'update', 'LB29DA · พันธบัตรรัฐบาล', 'แก้ไขราคาตลาด', [['ราคาต่อหน่วย', '1,004.3664', '1,008.4000']]],
+                          [1, '16:20', 'update', 'ราคา ณ 13/06/2569', 'บันทึกราคาตลาด 9 หลักทรัพย์']],
+  'invest/new':          [[2, '10:30', 'create', 'INV-2569-0016 · กองทุนส่วนบุคคล สอ.กสท. (KTAM Mandate)', 'บันทึกการลงทุนใหม่ 21,000,000.00 บาท'],
+                          [9, '14:15', 'create', 'INV-2569-0015 · ตั๋วเงินคลัง รุ่น TB26909A', 'บันทึกการลงทุนใหม่ 29,685,600.00 บาท']],
+  'invest/import':       [[5, '09:40', 'create', 'investments_2569-06.xlsx', 'นำเข้าไฟล์ 12 รายการ (สำเร็จ 11 · ไม่ผ่าน 1)'],
+                          [33, '11:05', 'create', 'investments_2569-05.xlsx', 'นำเข้าไฟล์ 8 รายการ (สำเร็จ 8)']],
+  'invest/return':       [[1, '13:20', 'create', 'INV-2569-0012 · พันธบัตรรัฐบาล LB29DA', 'รับดอกเบี้ยงวด 1/2569 จำนวน 137,500.00 บาท'],
+                          [12, '10:45', 'create', 'INV-2569-0008 · กองทุนตราสารหนี้ KFAFIX-A', 'รับเงินปันผล 46,800.00 บาท']],
+  'invest/maturity':     [[3, '15:00', 'process', 'ครบกำหนด มิ.ย. 2569', 'ประมวลผลครบกำหนด 2 รายการ · ต่ออายุ 1 · ไถ่ถอน 1'],
+                          [34, '15:10', 'process', 'ครบกำหนด พ.ค. 2569', 'ประมวลผลครบกำหนด 1 รายการ · ไถ่ถอน 1']],
+  'invest/sell':         [[4, '11:30', 'create', 'INV-2569-0007 · หุ้นสามัญ ปตท. (PTT)', 'ขายก่อนครบกำหนด 300,000 หน่วย กำไร 125,000.00 บาท']],
+  'invest/cashflow':     [[2, '09:15', 'update', 'แผน Cash Flow ปี 2569', 'ตั้งค่าแผนกระแสเงินสด', [['ยอดเงินสดขั้นต่ำ', '5,000,000.00', '8,000,000.00']]],
+                          [2, '09:20', 'export', 'Cash Flow คาดการณ์ ปี 2569', 'Export Excel']],
+  'invest/limit-check':  [[1, '10:00', 'export', 'วงเงินลงทุน ปี 2569', 'Export รายงานตรวจสอบวงเงินลงทุน']],
+});
+// หน้าที่มีคอลัมน์ "ประวัติ" ในตารางแล้ว (ปุ่มจัดการ ไม่มีปุ่มดู) → ไม่แสดงปุ่มประวัติระดับหน้า
+['finance/terms', 'finance/mo-receive', 'finance/chq-cancel', 'finance/chq-cancel-remit', 'invest/return', 'invest/maturity'].forEach(k => { if (window.EB_HIST_PAGES[k]) window.EB_HIST_PAGES[k].hidePage = true; });
+// หน้ารายละเอียดที่ไม่ได้เรียก useEbHist — อ่านเลขที่เอกสารจากหน้าจอแล้วตั้งบริบทประวัติรายเอกสาร
+window.ebHistDomCtx = function (key, main) {
+  const c0 = window.__ebHistCtx;
+  const fire = () => { try { window.dispatchEvent(new Event('eb-hist-ctx')); } catch (e) {} };
+  const cfg = window.EB_HIST_PAGES[key];
+  if (!cfg || !cfg.docSel) { if (c0 && c0.dom) { window.__ebHistCtx = null; fire(); } return; }
+  const root = cfg.innerSel ? main.querySelector(cfg.innerSel) : main;
+  const el = root && root.querySelector(cfg.docSel);
+  const doc = el ? (el.textContent || '').trim() : '';
+  if (doc) {
+    if (c0 && c0.dom && c0.key === key && c0.doc === doc) return;
+    const lb = cfg.labSel && root.querySelector(cfg.labSel);
+    const lab = lb ? (lb.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    window.__ebHistCtx = { key, acct: '', doc, label: lab && lab.indexOf(doc) < 0 ? doc + ' · ' + lab : (lab || doc), rows: null, only: false,
+                           t: cfg.t, m: cfg.m, ds: cfg.ds || null, alt: [], dom: true };
+    fire();
+  } else if (c0 && c0.dom) { window.__ebHistCtx = null; fire(); }
+};
+// หน้าที่มีตารางและปุ่ม "ดู" → ปุ่มประวัติอยู่ด้านในรายการเท่านั้น (หน้าตารางไม่มี)
+['finance/advance','finance/advance-return','finance/bytype-both','finance/share-refund','finance/share-halfwithdraw','finance/share-debt','finance/scholarship-pay','finance/loan-disbursement','finance/voucher-approval','finance/money-order','deposit/approve','deposit/bank-file','deposit/interest-projection','deposit/interest-advance'].forEach(k => { if (window.EB_HIST_PAGES[k]) window.EB_HIST_PAGES[k].inner = true; });
+['deposit/interest-projection', 'deposit/interest-advance'].forEach(k => { if (window.EB_HIST_PAGES[k]) window.EB_HIST_PAGES[k].innerSel = '[data-screen-label="หน้ารายละเอียดประมาณการดอกเบี้ยรายประเภท"]'; });
 // ใส่ปุ่มในแถวหัวหน้าจอ (.page-actions) ของหน้าที่กำหนดไว้ — วางหน้าปุ่มหลักของหน้า
 (function () {
   const place = () => {
@@ -430,10 +493,13 @@ if (!document.getElementById('eb-pa-btn-style')) {
     const main = document.querySelector('main');
     if (!main) return;
     if (/^(deposit|finance)\//.test(key)) main.setAttribute('data-eb-dep', ''); else main.removeAttribute('data-eb-dep');
+    window.ebHistDomCtx(key, main);
     const hc = ebHistCtxFor(key);
     const cfg0 = window.EB_HIST_PAGES[key] || (hc && hc.doc && hc.m ? { t: hc.t || 'ประวัติการทำรายการ', m: hc.m } : null);
-    const cfg = cfg0 ? { ...cfg0, key } : null;
-    const pa = main.querySelector('.page-actions');
+    // หน้าที่มีตาราง + ปุ่ม "ดู" (inner) — ไม่แสดงปุ่มที่หน้าตาราง แสดงเฉพาะในรายการ (มีเอกสารเปิดอยู่ / innerSel)
+    const inner = (cfg0 && cfg0.hidePage) || cfg0 && cfg0.inner && !(hc && hc.doc) && !(cfg0.innerSel && main.querySelector(cfg0.innerSel));
+    const cfg = cfg0 && !inner ? { ...cfg0, key } : null;
+    const pa = main.querySelector((cfg0 && cfg0.paSel) || '.page-actions');
     const cur = main.querySelector('[data-eb-hist]');
     if (cur && (cur.dataset.ebHist !== key || !cfg || !pa || !pa.contains(cur))) { try { ReactDOM.unmountComponentAtNode(cur); } catch (e) {} cur.remove(); }
     if (!cfg || !pa || main.querySelector('[data-eb-hist]')) return;
@@ -443,13 +509,26 @@ if (!document.getElementById('eb-pa-btn-style')) {
     // หน้าที่กำหนดตำแหน่งปุ่มเอง (data-eb-hist-slot) วางตรงนั้น · ไม่มี → วางต่อจาก spacer
     const slot = pa.querySelector('[data-eb-hist-slot]');
     const sp = pa.querySelector(':scope > .spacer');
+    const aft = cfg.after && pa.querySelector(cfg.after);
     if (slot) slot.after(host);
+    else if (aft) aft.after(host);
     else if (sp) sp.after(host);
     else { host.style.marginLeft = 'auto'; pa.appendChild(host); }
     ReactDOM.render(<EbHistButton cfg={cfg} />, host);
   };
   setInterval(place, 600);
   window.addEventListener('hashchange', () => setTimeout(place, 50));
+  // อนุมัติจ่ายสินเชื่อ — เหลือปุ่มประวัติแบบ popup (ของหน้านี้) · ซ่อนปุ่มประวัติเดิมของฟอร์มใบคำขอกู้ (เปิดแถบด้านข้าง)
+  // ใบสำคัญจ่าย — ซ่อนปุ่มประวัติเดิม (แถบด้านข้าง) ใช้ปุ่ม popup ในหน้ารายละเอียดแทน
+  const EB_HIDE_NATIVE = { 'finance/loan-disbursement': 'main .lrq-topbtns button', 'account/voucher': 'main .page-actions button' };
+  const hideLd = () => {
+    const sel = EB_HIDE_NATIVE[ebHistKey()];
+    if (!sel) return;
+    document.querySelectorAll(sel).forEach(x => {
+      if (/ประวัติ/.test(x.textContent || '') && !x.closest('[data-eb-hist]') && x.style.display !== 'none') x.style.display = 'none';
+    });
+  };
+  new MutationObserver(hideLd).observe(document.body, { childList: true, subtree: true });
 })();
 
 function DepStatusDialogInner({ tone = 'confirm', icon, title, desc, wide, children, cancelLabel, okLabel, onOk, onClose, onCancel, titleStyle, descStyle }) {
@@ -1786,3 +1865,60 @@ function DepCounterPage({ onToast }) {
 }
 
 Object.assign(window, { DepCounterPage, DpcUnlockModal });
+
+
+// ── ปุ่มท้าย popup เมนูค่าคงที่ (เงินฝาก การเงิน การลงทุน บัญชี ลูกหนี้ตัวแทน): กว้างพอดีตัวอักษร ชิดมุมขวาล่าง ──
+(function () {
+  if (window.__ebCfgFoot) return; window.__ebCfgFoot = true;
+  var ROUTES = ["deposit/acc-type", "deposit/int-table", "deposit/dep-project", "deposit/const-detitem", "deposit/const-depgroup", "deposit/const-depkind", "deposit/const-moneygroup", "deposit/const-moneytype", "deposit/const-txnpair", "deposit/txn-type", "deposit/const-chqcancel", "deposit/const-freezereason", "deposit/const-holdertype", "deposit/const-signer", "deposit/const-coopbranch", "deposit/const-bank", "deposit/const-branch", "finance/external-party", "finance/terms", "deposit/const-expgroup", "finance/expense-category", "deposit/const-chqcancelpay", "invest/asset-type", "invest/issuer", "invest/limit", "invest/fund-tag", "account/map-coa", "account/fin-formula", "account/account-category", "account/system-code", "account/account-type", "account/journal-book", "account/fiscal-year", "account/coa", "account/budget", "agent/receipt-type", "agent/affiliation", "agent/cancel-reason", "agent/payment-type"];
+  var css = '.eb-foot-right{display:flex!important;justify-content:flex-end!important;gap:8px}' +
+    '.eb-foot-right>button{flex:0 0 auto!important;width:auto!important;min-width:0!important;justify-content:center}';
+  var st = document.createElement('style'); st.id = 'eb-cfg-foot'; st.textContent = css; document.head.appendChild(st);
+  var cur = function () { return String(location.hash || '').replace(/^#\/?/, '').split(/[?&]/)[0]; };
+  var fix = function () {
+    if (ROUTES.indexOf(cur()) < 0) return;
+    var cards = document.querySelectorAll('.modal-card');
+    for (var i = 0; i < cards.length; i++) {
+      var bs = cards[i].querySelectorAll('button');
+      for (var j = 0; j < bs.length; j++) {
+        var row = bs[j].parentElement;
+        if (!row || row.classList.contains('eb-foot-right')) continue;
+        var kids = row.children, all = kids.length > 0, flex1 = false;
+        for (var k = 0; k < kids.length; k++) {
+          if (kids[k].tagName !== 'BUTTON') { all = false; break; }
+          if (/flex:\s*1/.test(kids[k].getAttribute('style') || '')) flex1 = true;
+        }
+        if (all && (flex1 || row.classList.contains('dba-drawer-foot'))) row.classList.add('eb-foot-right');
+      }
+    }
+  };
+  var raf = 0;
+  new MutationObserver(function () { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; fix(); }); })
+    .observe(document.body, { childList: true, subtree: true });
+})();
+
+// ── ระบบบัญชี: ปุ่มประวัติระดับหน้า (หน้าที่ไม่มีตาราง / หน้าทำงานทั้งหน้า) ──
+Object.assign(window.EB_HIST_PAGES, {
+  'account/opening':         { t: 'ประวัติยอดยกมา', m: ['บัญชี — ยอดยกมา'] },
+  'account/opening-balance': { t: 'ประวัติบันทึกแก้ยอดยกมาต้นปี', m: ['บัญชี — บันทึกแก้ยอดยกมาต้นปี'] },
+  'account/journal-cancel':  { t: 'ประวัติยกเลิกรายการรายวัน', m: ['บัญชี — ยกเลิกรายการรายวัน'], paSel: '.jv-page-head' },
+  'account/petty':           { t: 'ประวัติเงินสดย่อย', m: ['บัญชี — เงินสดย่อย'] },
+  'account/bank':            { t: 'ประวัติงานธนาคาร', m: ['บัญชี — ธนาคาร'] },
+  'account/profit':          { t: 'ประวัติจัดสรรกำไร', m: ['บัญชี — จัดสรรกำไร'] },
+  'account/dividend':        { t: 'ประวัติเงินปันผล / เฉลี่ยคืน', m: ['บัญชี — เงินปันผล / เฉลี่ยคืน'] },
+  'account/settings':        { t: 'ประวัติตั้งค่าระบบบัญชี', m: ['บัญชี — ตั้งค่าระบบบัญชี', 'บัญชี — ตั้งค่าภาษี', 'บัญชี — เลขที่เอกสาร'] },
+  'account/budget-plan':     { t: 'ประวัติกำหนดงบประมาณ', m: ['บัญชี — ค่าคงที่กำหนดงบประมาณ'] },
+  'account/data':            { t: 'ประวัตินำเข้า / ส่งออกข้อมูล', m: ['บัญชี — นำเข้า / ส่งออกข้อมูล'] },
+});
+Object.assign(EB_HIST_SAMPLE, {
+  'account/opening':         [[20, '10:10', 'create', 'ยอดยกมา ปีบัญชี 2569', 'นำเข้ายอดยกมา 63 บัญชี'], [19, '15:30', 'approve', 'ยอดยกมา ปีบัญชี 2569', 'ยืนยันยอดยกมา']],
+  'account/opening-balance': [[18, '11:00', 'update', '110101 · เงินสด', 'แก้ไขยอดยกมาต้นปี', [['ยอดเดบิต', '120,000.00', '125,500.00']]], [18, '11:20', 'create', 'ปีบัญชี 2569', 'สร้างรายการบัญชี (Generate)']],
+  'account/journal-cancel':  [[3, '14:05', 'cancel', 'PV-6906-0003', 'ยกเลิกรายการรายวัน (กลับรายการ)']],
+  'account/petty':           [[2, '09:30', 'create', 'PC-690610-01', 'เบิกเงินสดย่อย 3,500.00 บาท'], [9, '16:00', 'update', 'วงเงินเงินสดย่อย', 'ตั้งวงเงิน', [['วงเงิน', '10,000.00', '20,000.00']]]],
+  'account/bank':            [[4, '10:40', 'create', 'Statement ธ.กรุงไทย มิ.ย. 2569', 'นำเข้า Statement 42 รายการ'], [4, '11:15', 'process', 'ธ.กรุงไทย 093-6-01847-2', 'กระทบยอดธนาคาร']],
+  'account/profit':          [[25, '14:00', 'create', 'ปีบัญชี 2568', 'บันทึกการจัดสรรกำไร']],
+  'account/dividend':        [[30, '09:00', 'process', 'ปันผล / เฉลี่ยคืน ปี 2568', 'ประมวลผลโอนเงินปันผลและเฉลี่ยคืน']],
+  'account/settings':        [[40, '13:30', 'update', 'ข้อมูลองค์กร', 'แก้ไขการตั้งค่า', [['เลขประจำตัวผู้เสียภาษี', '—', '0993000123456']]]],
+  'account/budget-plan':     [[12, '10:00', 'update', 'งบประมาณปี 2569', 'บันทึกงบประมาณปี 2569']],
+  'account/data':            [[7, '09:20', 'create', 'coa_2569.xlsx', 'นำเข้าผังบัญชี'], [7, '09:25', 'export', 'ผังบัญชี 2569', 'ส่งออก Excel']],
+});

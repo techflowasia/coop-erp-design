@@ -374,9 +374,9 @@ function GgTriyangModal({ onClose, onApply }) {
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }} disabled={!valid}>
+          <div className="cfg-mfoot">
+            <button type="button" className="btn" onClick={onClose}>ยกเลิก</button>
+            <button type="submit" className="btn primary" disabled={!valid}>
               <Icon name="plus" /> เพิ่ม {valid ? preview.length : ''} แถวลงตาราง
             </button>
           </div>
@@ -446,9 +446,9 @@ function GgAddModal({ list, onClose, onCreate }) {
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
+          <div className="cfg-mfoot">
+            <button type="button" className="btn" onClick={onClose}>ยกเลิก</button>
+            <button type="submit" className="btn primary">
               <Icon name="check" /> สร้างกลุ่มการค้ำ
             </button>
           </div>
@@ -566,7 +566,7 @@ function GuaranteeLimitConfigPage({ onToast }) {
     <div data-screen-label="หน้าค่าคงที่กำหนดวงเงินค้ำประกัน">
       <div className="page-actions">
         <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>ค่าคงที่กำหนดวงเงินค้ำประกัน</h1>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>กำหนดวงเงินค้ำประกัน</h1>
           <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
             สร้างและจัดหมวดหมู่กลุ่มสิทธิการค้ำประกัน — กำหนดรูปแบบการคำนวณและเงื่อนไขวงเงินค้ำแบบขั้นบันได
           </div>

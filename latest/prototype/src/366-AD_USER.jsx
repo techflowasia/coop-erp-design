@@ -189,9 +189,9 @@ function AdDrawer({
     setError('');
   };
   const validate = () => {
-    if (!affilCode) return 'กรุณาเลือกรหัสสังกัด';
+    if (!affilCode) return 'กรุณาเลือกสังกัด';
     const c = code.trim();
-    if (!c) return 'กรุณาระบุรหัสหน่วยงาน';
+    if (!c) return 'กรุณาเลือกหน่วยงาน';
     if (c.length < 3) return 'รหัสหน่วยงานต้องมีอย่างน้อย 3 หลัก';
     if ((existing || []).some(x => x.affilCode === affilCode && x.code === c && (!isEdit || x.id !== record.id))) return `สังกัด ${affilCode} กับหน่วยงาน ${c} มีอยู่แล้วในระบบ — ห้ามซ้ำ`;
     if (!name.trim()) return 'กรุณาระบุชื่อหน่วยงาน';
@@ -288,96 +288,73 @@ function AdDrawer({
     name: "close"
   }))), /*#__PURE__*/React.createElement("div", {
     className: "modal-body da-form"
-  }, /*#__PURE__*/React.createElement("div", {
+  }, isEdit && /*#__PURE__*/React.createElement("div", {
+    className: "ad-last-edit",
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 8,
+      padding: '8px 12px',
+      border: '1px solid #1677ff',
+      borderRadius: 4,
+      background: '#e6f4ff',
+      fontSize: 12.5,
+      color: 'rgba(0,0,0,.65)',
+      lineHeight: 1.5,
+      marginBottom: 14
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "info",
+    size: 13
+  }), /*#__PURE__*/React.createElement("span", null, "แก้ไขล่าสุดโดย ", /*#__PURE__*/React.createElement("b", null, record.updatedBy || AD_USER), " เมื่อ ", /*#__PURE__*/React.createElement("b", null, adWhen(record.updatedAt || '2026-06-01 09:00')))), /*#__PURE__*/React.createElement("div", {
     className: "da-field-row"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "da-field"
-  }, /*#__PURE__*/React.createElement("label", {
-    className: "da-label"
-  }, "รหัสสังกัด ", /*#__PURE__*/React.createElement("span", {
-    className: "cfg-required"
-  }, "*")), view ? /*#__PURE__*/React.createElement("input", {
-    className: "cfg-input mono",
-    value: affilCode,
-    readOnly: true
-  }) : /*#__PURE__*/React.createElement("select", {
-    className: "filter-select mono",
-    style: {
-      width: '100%'
-    },
-    "aria-label": "รหัสสังกัด",
-    value: affilCode,
-    onChange: e => pickAffil(e.target.value)
-  }, /*#__PURE__*/React.createElement("option", {
-    value: ""
-  }, "เลือกรหัสสังกัด"), affils.filter(a => a.enabled !== false || a.code === affilCode).map(a => /*#__PURE__*/React.createElement("option", {
-    key: a.code,
-    value: a.code
-  }, a.code)))), /*#__PURE__*/React.createElement("div", {
     className: "da-field"
   }, /*#__PURE__*/React.createElement("label", {
     className: "da-label"
   }, "ชื่อสังกัด ", /*#__PURE__*/React.createElement("span", {
     className: "cfg-required"
-  }, "*")), /*#__PURE__*/React.createElement("input", {
-    className: "cfg-input icr-ro",
-    value: org,
-    readOnly: true,
-    tabIndex: -1,
-    placeholder: "แสดงอัตโนมัติจากรหัสสังกัด"
-  }), !view && /*#__PURE__*/React.createElement("div", {
-    className: "da-hint"
-  }, /*#__PURE__*/React.createElement(Icon, {
-    name: "info",
-    size: 11
-  }), " ชื่อสังกัดแสดงจากรหัสสังกัดที่เลือก \xB7 เพิ่ม/แก้ไขได้ที่เมนู ค่าคงที่ระบบสมาชิก \u203A สังกัดสมาชิก"))), /*#__PURE__*/React.createElement("div", {
-    className: "da-field-row"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "da-field"
-  }, /*#__PURE__*/React.createElement("label", {
-    className: "da-label"
-  }, "รหัสหน่วยงาน ", /*#__PURE__*/React.createElement("span", {
-    className: "cfg-required"
-  }, "*")), view || isEdit ? /*#__PURE__*/React.createElement("input", {
-    className: "cfg-input mono",
-    value: code,
+  }, "*")), view ? /*#__PURE__*/React.createElement("input", {
+    className: "cfg-input",
+    value: affilCode ? affilCode + ' ' + org : '',
     readOnly: true
   }) : /*#__PURE__*/React.createElement("select", {
-    className: "filter-select mono",
+    className: "filter-select",
     style: {
       width: '100%'
     },
-    "aria-label": "รหัสหน่วยงาน",
-    value: code,
-    onChange: e => pickUnit(e.target.value)
+    "aria-label": "ชื่อสังกัด",
+    value: affilCode,
+    onChange: e => pickAffil(e.target.value)
   }, /*#__PURE__*/React.createElement("option", {
     value: ""
-  }, "เลือกรหัสหน่วยงาน"), units.filter(u => u.enabled !== false || u.code === code).map(u => /*#__PURE__*/React.createElement("option", {
-    key: u.code,
-    value: u.code
-  }, u.code))), isEdit && /*#__PURE__*/React.createElement("div", {
-    className: "da-hint"
-  }, /*#__PURE__*/React.createElement(Icon, {
-    name: "info",
-    size: 11
-  }), " รหัสหน่วยงานเป็นรหัสอ้างอิงหลัก แก้ไขไม่ได้หลังสร้าง")), /*#__PURE__*/React.createElement("div", {
+  }, "เลือกสังกัด"), affils.filter(a => a.enabled !== false || a.code === affilCode).map(a => /*#__PURE__*/React.createElement("option", {
+    key: a.code,
+    value: a.code
+  }, a.code + ' ' + a.name)))), /*#__PURE__*/React.createElement("div", {
     className: "da-field"
   }, /*#__PURE__*/React.createElement("label", {
     className: "da-label"
   }, "ชื่อหน่วยงาน ", /*#__PURE__*/React.createElement("span", {
     className: "cfg-required"
-  }, "*")), /*#__PURE__*/React.createElement("input", {
-    className: "cfg-input icr-ro",
-    value: name,
-    readOnly: true,
-    tabIndex: -1,
-    placeholder: "แสดงอัตโนมัติจากรหัสหน่วยงาน"
-  }), !view && /*#__PURE__*/React.createElement("div", {
-    className: "da-hint"
-  }, /*#__PURE__*/React.createElement(Icon, {
-    name: "info",
-    size: 11
-  }), " ชื่อหน่วยงานแสดงจากรหัสหน่วยงานที่เลือก · เพิ่ม/แก้ไขได้ที่เมนู ค่าคงที่ \u203A หน่วยงาน"))), /*#__PURE__*/React.createElement("div", {
+  }, "*")), view ? /*#__PURE__*/React.createElement("input", {
+    className: "cfg-input",
+    value: code ? code + ' ' + name : '',
+    readOnly: true
+  }) : /*#__PURE__*/React.createElement("select", {
+    className: "filter-select",
+    style: {
+      width: '100%'
+    },
+    "aria-label": "ชื่อหน่วยงาน",
+    value: code,
+    onChange: e => pickUnit(e.target.value)
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "เลือกหน่วยงาน"), units.filter(u => u.enabled !== false || u.code === code).map(u => /*#__PURE__*/React.createElement("option", {
+    key: u.code,
+    value: u.code
+  }, u.code + ' ' + u.name))))), /*#__PURE__*/React.createElement("div", {
     className: "da-field-row"
   }, /*#__PURE__*/React.createElement("div", {
     className: "da-field"
@@ -411,7 +388,7 @@ function AdDrawer({
     className: "cfg-required"
   }, "*")), view ? /*#__PURE__*/React.createElement("input", {
     className: "cfg-input mono",
-    value: zone,
+    value: zone ? zone + ' ' + adZoneName((zones.find(z => z.code === zone) || {}).name) : '',
     readOnly: true
   }) : /*#__PURE__*/React.createElement("select", {
     className: "filter-select mono",
@@ -429,7 +406,7 @@ function AdDrawer({
   }, "เลือกรหัสเขต"), zones.filter(z => z.enabled !== false || z.code === zone).map(z => /*#__PURE__*/React.createElement("option", {
     key: z.code,
     value: z.code
-  }, z.code)))), /*#__PURE__*/React.createElement("div", {
+  }, z.code + ' ' + adZoneName(z.name))))), /*#__PURE__*/React.createElement("div", {
     className: "da-field"
   }, /*#__PURE__*/React.createElement("label", {
     className: "da-label"
@@ -620,15 +597,23 @@ function AdDrawer({
     type: "button",
     className: "btn primary",
     onClick: () => handle(false)
-  }, /*#__PURE__*/React.createElement(Icon, {
+  }, isEdit ? 'บันทึกการแก้ไข' : [/*#__PURE__*/React.createElement(Icon, {
+    key: "i",
     name: "check",
     size: 13
-  }), " ", isEdit ? 'บันทึกการแก้ไข' : 'บันทึก'))));
+  }), " สร้างสังกัด"]))));
 }
 
 // ════════════════════════════════════════════════════════════════════
 //  Main page
 // ════════════════════════════════════════════════════════════════════
+// ชื่อเขตสำหรับแสดงคู่รหัส — ตัดคำนำ "เขต NN — " ออก เช่น "01 ฝ่ายบริหารทั่วไป" (2026-12-14)
+const adZoneName = n => String(n || '').replace(/^เขต\s*\d+\s*[—–-]\s*/, '');
+// วันเวลาแก้ไขล่าสุด แบบ "01/06/2569 09:00 น." (พ.ศ.)
+const adWhen = ts => {
+  const m = String(ts || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+  return m ? m[3] + '/' + m[2] + '/' + (Number(m[1]) + 543) + (m[4] ? ' ' + m[4] + ':' + m[5] + ' น.' : '') : String(ts || '—');
+};
 function AffilDetailConfigPage({
   onToast
 }) {
@@ -636,6 +621,8 @@ function AffilDetailConfigPage({
     log: () => {}
   }));
   const [list, setList] = useState(() => adMigrate(window.adLoad()));
+  // ชื่อเขตจากเมนูค่าคงที่ "รหัสเขต" — แสดงคู่รหัส เช่น "01 ฝ่ายบริหารทั่วไป" (2026-12-14)
+  const adZoneMap = React.useMemo(() => { const m = {}; (window.pcZoneOptions ? window.pcZoneOptions() : []).forEach(z => { m[z.code] = z.name; }); return m; }, []);
   const [confirm, setConfirm] = useState(null); // { rec, next } ยืนยันเปิด/ปิดใช้งาน
   const blank = {
     q: '',
@@ -647,6 +634,20 @@ function AffilDetailConfigPage({
   const [sel, setSel] = useState({}); // {id: true}
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  // ประวัติการเพิ่ม/แก้ไข — DS ConstantTable แบบ 2 (คอลัมน์ "ประวัติ" ก่อน "สถานะ") 2026-12-10
+  const AD_HK = 'pc_affil_detail_hist_v1';
+  const AD_LBL = { affilCode: 'รหัสสังกัด', org: 'ชื่อสังกัด', code: 'รหัสหน่วยงาน', name: 'ชื่อหน่วยงาน', dept: 'ฝ่ายสังกัด', section: 'ส่วนสังกัด', zone: 'รหัสเขต', agent: 'ลูกหนี้ตัวแทน', region: 'ภูมิภาคสังกัด', disk: 'แผ่นจัดเก็บ', addr: 'รหัสที่อยู่' };
+  const [hist, setHist] = useState(() => { try { const s = localStorage.getItem(AD_HK); if (s) return JSON.parse(s); } catch (e) {} return {}; });
+  const [showHist, setShowHist] = useState(null);
+  const adNow = () => { const p = n => String(n).padStart(2, '0'); const t = new Date(); return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + ' ' + p(t.getHours()) + ':' + p(t.getMinutes()); };
+  const adVal = v => v == null || v === '' ? '—' : String(v);
+  const histOf = r => hist[r.id] || [{ at: '2026-01-05 09:00', by: AD_USER, kind: 'create', action: 'สร้างรายการ', summary: 'สร้างสังกัด “' + r.name + '”',
+    changes: [{ field: 'รหัสหน่วยงาน', before: '—', after: adVal(r.code) }, { field: 'ชื่อหน่วยงาน', before: '—', after: adVal(r.name) }, { field: 'รหัสเขต', before: '—', after: adVal(r.zone) }] }];
+  const pushHist = (r, row) => setHist(prev => {
+    const next = { ...prev, [r.id]: [...(prev[r.id] || histOf(r)), row] };
+    try { localStorage.setItem(AD_HK, JSON.stringify(next)); } catch (e) {}
+    return next;
+  });
   const persist = next => {
     setList(next);
     window.adSave(next);
@@ -692,9 +693,13 @@ function AffilDetailConfigPage({
     const m = drawer.mode;
     if (m === 'edit') {
       const rec = drawer.record;
+      pushHist(rec, { at: adNow(), by: AD_USER, kind: 'edit', action: 'แก้ไขข้อมูล', summary: 'แก้ไขสังกัด “' + vals.name + '”',
+        changes: Object.keys(AD_LBL).filter(k => k in vals && adVal(vals[k]) !== adVal(rec[k])).map(k => ({ field: AD_LBL[k], before: adVal(rec[k]), after: adVal(vals[k]) })) });
       persist(list.map(x => x.id === rec.id ? {
         ...x,
-        ...vals
+        ...vals,
+        updatedBy: AD_USER,
+        updatedAt: adNow()
       } : x));
       audit.log && audit.log({
         action: 'update',
@@ -733,6 +738,8 @@ function AffilDetailConfigPage({
   const applyToggle = () => {
     const r = confirm.rec;
     setConfirm(null);
+    pushHist(r, { at: adNow(), by: AD_USER, kind: 'edit', action: r.on ? 'ปิดใช้งาน' : 'เปิดใช้งาน', summary: (r.on ? 'ปิดใช้งาน' : 'เปิดใช้งาน') + 'เขตของสังกัด “' + r.name + '”',
+      changes: [{ field: 'สถานะ', before: r.on ? 'เปิดใช้งาน' : 'ปิดใช้งาน', after: r.on ? 'ปิดใช้งาน' : 'เปิดใช้งาน' }] });
     persist(list.map(x => x.id === r.id ? {
       ...x,
       on: !x.on
@@ -825,7 +832,17 @@ function AffilDetailConfigPage({
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "plus",
     size: 13
-  }), " เพิ่มสังกัด")), /*#__PURE__*/React.createElement("div", {
+  }), " เพิ่มสังกัด")), window.PcConstBanner && /*#__PURE__*/React.createElement(window.PcConstBanner, {
+    label: "สังกัดทั้งหมด",
+    total: list.length,
+    unit: "สังกัด",
+    on: list.filter(r => r.on).length,
+    icon: "database",
+    style: {
+      marginTop: 0,
+      marginBottom: 12
+    }
+  }), /*#__PURE__*/React.createElement("div", {
     className: "search-card da-unified"
   }, /*#__PURE__*/React.createElement("div", {
     className: "sh-searchbar",
@@ -913,11 +930,7 @@ function AffilDetailConfigPage({
     }
   }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", {
     style: {
-      width: 96
-    }
-  }, "รหัสสังกัด"), /*#__PURE__*/React.createElement("th", {
-    style: {
-      minWidth: 220
+      minWidth: 240
     }
   }, "ชื่อสังกัด"), /*#__PURE__*/React.createElement("th", {
     style: {
@@ -932,9 +945,8 @@ function AffilDetailConfigPage({
       minWidth: 170
     }
   }, "ส่วนสังกัด"), /*#__PURE__*/React.createElement("th", {
-    className: "center",
     style: {
-      width: 72
+      minWidth: 220
     }
   }, "รหัสเขต"), /*#__PURE__*/React.createElement("th", {
     style: {
@@ -954,6 +966,11 @@ function AffilDetailConfigPage({
       width: 84
     }
   }, "รหัสที่อยู่"), /*#__PURE__*/React.createElement("th", {
+    className: "center",
+    style: {
+      width: 64
+    }
+  }, "ประวัติ"), /*#__PURE__*/React.createElement("th", {
     className: "center",
     style: {
       width: 112
@@ -985,17 +1002,11 @@ function AffilDetailConfigPage({
   })), hasFilter ? 'ไม่พบสังกัดที่ตรงกับเงื่อนไข' : 'ยังไม่มีข้อมูลสังกัด — กดปุ่ม “เพิ่มสังกัด” เพื่อเริ่มต้น')) : pageRows.map(r => /*#__PURE__*/React.createElement("tr", {
     key: r.id,
     className: r.on ? '' : 'da-off'
-  }, /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
-    className: "mono"
-  }, r.affilCode || '\u2014')), /*#__PURE__*/React.createElement("td", {
-    style: {
-      fontSize: 12.5
-    }
-  }, r.org || /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement("td", null, r.affilCode || r.org ? [r.affilCode, r.org].filter(Boolean).join(' ') : /*#__PURE__*/React.createElement("span", {
     className: "muted"
   }, "\u2014")), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("div", {
     className: "da-detail"
-  }, r.name)), /*#__PURE__*/React.createElement("td", {
+  }, [r.code, r.name].filter(Boolean).join(' '))), /*#__PURE__*/React.createElement("td", {
     style: {
       fontSize: 12.5
     }
@@ -1007,9 +1018,7 @@ function AffilDetailConfigPage({
     }
   }, r.section || /*#__PURE__*/React.createElement("span", {
     className: "muted"
-  }, "\u2014")), /*#__PURE__*/React.createElement("td", {
-    className: "center mono"
-  }, r.zone), /*#__PURE__*/React.createElement("td", {
+  }, "\u2014")), /*#__PURE__*/React.createElement("td", null, r.zone + (adZoneMap[r.zone] ? ' ' + adZoneName(adZoneMap[r.zone]) : '')), /*#__PURE__*/React.createElement("td", {
     style: {
       fontSize: 12
     }
@@ -1028,6 +1037,17 @@ function AffilDetailConfigPage({
   }, r.addr || /*#__PURE__*/React.createElement("span", {
     className: "muted"
   }, "\u2014")), /*#__PURE__*/React.createElement("td", {
+    className: "center"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "pc-hist-btn",
+    title: "ประวัติ",
+    "aria-label": 'ประวัติ ' + r.name,
+    onClick: () => setShowHist(r)
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "history",
+    size: 15
+  }))), /*#__PURE__*/React.createElement("td", {
     className: "center"
   }, r.on ? /*#__PURE__*/React.createElement("span", {
     className: "pill ok"
@@ -1110,7 +1130,7 @@ function AffilDetailConfigPage({
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "info",
     size: 12
-  }), " ค่าคงที่นี้ใช้ในการประมวลผลเรียกเก็บประจำเดือน \xB7 จัดเก็บข้อมูล (แผ่นจัดเก็บ) \xB7 และการจ่ายปันผลตามหน่วยงาน \u2014 เปิด/ปิดใช้งานได้ที่สวิตช์ในคอลัมน์ใช้งาน"), confirm && window.ToggleConfirmModal && /*#__PURE__*/React.createElement(window.ToggleConfirmModal, {
+  }), " ค่าคงที่นี้ใช้ในการประมวลผลเรียกเก็บประจำเดือน \xB7 จัดเก็บข้อมูล (แผ่นจัดเก็บ) \xB7 และการจ่ายปันผลตามหน่วยงาน \u2014 เปิด/ปิดใช้งานได้ที่สวิตช์ในคอลัมน์ใช้งาน"), confirm && (window.PcToggleConfirm || window.ToggleConfirmModal) && /*#__PURE__*/React.createElement(window.PcToggleConfirm || window.ToggleConfirmModal, {
     next: confirm.next,
     title: (confirm.next ? 'เปิด' : 'ปิด') + 'การใช้งานสังกัด',
     subtitle: (confirm.rec.affilCode || '') + ' · ' + (confirm.rec.org || '') + ' · ' + confirm.rec.name,
@@ -1123,7 +1143,12 @@ function AffilDetailConfigPage({
     existing: list,
     onClose: () => setDrawer(null),
     onSubmit: submit
-  }));
+  }), showHist && window.PcHistoryModal && ReactDOM.createPortal(/*#__PURE__*/React.createElement(window.PcHistoryModal, {
+    title: 'สังกัด',
+    sub: (showHist.code || '') + ' · ' + showHist.name,
+    rows: histOf(showHist),
+    onClose: () => setShowHist(null)
+  }), document.body));
 }
 Object.assign(window, {
   AffilDetailConfigPage

@@ -77,12 +77,12 @@ function LoanAppPrintSheet({ f, calc }) {
         <LrqKV label="วันที่จ่าย" value={fmt.date(f.payDate)} />
         <LrqKV label="วันที่เริ่มเก็บ" value={f.receiveDate ? (([y, m, d]) => `${d}/${m}/${Number(y) + 543}`)(String(f.receiveDate).slice(0, 10).split('-')) : '—'} />
         <LrqKV label="เบอร์โทรศัพท์รับ SMS" value={f.member.phone} />
-        <LrqKV label="สถานะสมาชิก" value={f.member.memberStatus} />
+        <LrqKV label="สถานะสมาชิก" value={window.lrWorkStatusOf ? window.lrWorkStatusOf(f.member.memberStatus) : f.member.memberStatus} />
         <LrqKV label="สถานภาพ" value={f.member.maritalStatus} />
         <LrqKV label="ชื่อคู่สมรส (กรณีสมรส)" value={f.member.spouse || '-'} />
         <div className="lrqd-kv wide">
           <span className="lrqd-kv-l">ข้อความแจ้งเตือน</span><span className="lrqd-kv-c">:</span>
-          <span className="lrqd-kv-v lrqd-warn">{f.member.memberStatus === 'ปกติ' ? '- ไม่มีรายการแจ้งเตือน -' : `สมาชิกมีสถานะ ${f.member.memberStatus}`}</span>
+          <span className="lrqd-kv-v lrqd-warn">{(window.LR_MEMBER_STATUS_OK || ['ปกติ']).includes(f.member.memberStatus) ? '- ไม่มีรายการแจ้งเตือน -' : `สมาชิกมีสถานะ ${f.member.memberStatus}`}</span>
         </div>
       </div>
 

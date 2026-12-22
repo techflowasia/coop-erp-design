@@ -622,7 +622,6 @@ function DepProjectConfigPage({ onToast }) {
           <table className="tbl" style={{ minWidth: 900 }}>
             <thead>
               <tr>
-                <th className="center" style={{ width: 60 }}>ลำดับ</th>
                 <th style={{ width: 90 }}>รหัส</th>
                 <th style={{ minWidth: 230 }}>ชื่อโครงการ</th>
                 <th className="center" style={{ width: 90 }}>รอบทั้งหมด</th>
@@ -633,14 +632,13 @@ function DepProjectConfigPage({ onToast }) {
               </tr>
             </thead>
             <tbody>
-              {shown.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={7} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
               {shown.map((p, i) => {
                 const latest = (p.rounds || [])[0];
                 const st = latest ? dpjRoundState(latest, today) : null;
                 return (
                   <tr key={p.id} className={p.enabled ? 'clickable' : 'dat-off'}
                       onClick={() => { if (p.enabled) setOpenId(p.id); }}>
-                    <td className="center mono">{i + 1}</td>
                     <td className="mono">{p.code}</td>
                     <td>
                       <div className="lt-row-name">{p.name}</div>

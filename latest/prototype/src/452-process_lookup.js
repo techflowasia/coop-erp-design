@@ -13,11 +13,6 @@ const LK_SEX = [{
   v: 'F',
   l: 'หญิง'
 }];
-// ─── ข้อมูลสาธิตของต้นแบบ: รายการอ้างอิงตัวอย่าง ─────────────────────
-// ใช้ทดสอบหน้าต่าง “ปิดใช้งานไม่ได้” เมื่อยังไม่มีเมนู/ระบบอื่นอ้างถึงจริง · ชื่อและเลขเป็นค่าสมมติ ไม่ใช่ข้อมูลจริง
-// รายการที่ไม่มีใน map = ยังไม่มีใครอ้างถึง ปิดใช้งานได้ · แถวที่ปิดใช้งานอยู่ในข้อมูลตั้งต้น กดเปิดใช้งานได้
-const LK_DEMO_MEM = ['สมาชิกตัวอย่าง ก (M-900001)', 'สมาชิกตัวอย่าง ข (M-900002 · ปิดใช้งานอยู่)'];
-const lkDemoUse = map => rec => map[rec.code] || [];
 // ─── รูปแบบเดียวกับเมนูค่าคงที่อื่น (หน่วยงาน/รหัสเขต) ─────────────
 //  ตารางอ่านอย่างเดียว · ค้นหา/รีเซ็ต · สถานะ + สวิตช์ใช้งาน · แก้ไข/เพิ่มผ่าน popup
 const lkFmtNum = (c, v) => v === '' || v === undefined || v === null ? '—' : (Number(v) || 0).toLocaleString('en-US', {
@@ -26,7 +21,8 @@ const lkFmtNum = (c, v) => v === '' || v === undefined || v === null ? '—' : (
 });
 const lkShow = (c, v) => {
   const h = React.createElement;
-  if (c.type === 'check') return v ? h("span", { style: { color: '#237450', fontWeight: 600 } }, "✓") : h("span", { style: { color: 'rgba(0,0,0,.3)' } }, "—");
+  // ช่องติ๊ก: แสดงเป็นข้อความ ใช่ / ไม่ใช่ แทนเครื่องหมาย ✓ (ผู้ใช้ 22 ธ.ค. 2569)
+  if (c.type === 'check') return v ? h("span", { style: { color: 'rgba(0,0,0,.88)' } }, "ใช่") : h("span", { style: { color: 'rgba(0,0,0,.45)' } }, "ไม่ใช่");
   if (c.type === 'select') {
     const o = (c.options || []).find(x => String(x.v) === String(v));
     return o ? o.l : v || '—';
@@ -61,7 +57,7 @@ const lkCfg = props => {
     noAdd: !!props.noAdd,
     lockCode: !!props.lockCode,
     noNote: true,
-    formWidth: extras.length > 1 ? 720 : 560,
+    formWidth: extras.length > 1 ? 760 : 560, // DS: L 760 เมื่อฟอร์มมีหลายช่อง · M 560 เมื่อฟอร์มสั้น
     tableMin: 720 + extras.length * 120,
     blank: () => blank(),
     seed: () => {
@@ -130,7 +126,6 @@ const LK_KEEP_SEED = [{
   name: 'โอนคืนสมาชิก'
 }, {
   code: 'WTG',
-  enabled: false,
   acc: '2203510',
   name: 'เงินรอจ่ายคืน'
 }];
@@ -143,8 +138,6 @@ function ConstKeepPage({
     subtitle: "ประมวลผลและจัดเก็บ \xB7 ค่าคงที่ประเภทรายการ \u2014 คู่บัญชีที่ใช้ทำรายการคืนใบเสร็จ",
     cols: LK_KEEP_COLS,
     seed: LK_KEEP_SEED,
-    usage: lkDemoUse({ AGC: ['ใบเสร็จตัวอย่าง DEMO-001', 'ใบเสร็จตัวอย่าง DEMO-002 (ปิดใช้งานอยู่)'] }),
-    usageLabel: 'รายการคืนใบเสร็จ',
     storeKey: "const_keep",
     onToast: onToast
   });
@@ -334,7 +327,6 @@ const LK_KEEPITEM_SEED = [{
   sys: 'LON'
 }, {
   code: 'MCD',
-  enabled: false,
   name: 'ค่าบัตรสมาชิก',
   group: 'OTH',
   procOnly: true,
@@ -359,8 +351,6 @@ function ConstKeepItemPage({
     subtitle: "ประมวลผลและจัดเก็บ \xB7 ค่าคงที่ประเภทรายการ \u2014 ประเภทการทำรายการจัดเก็บและลำดับในใบเสร็จ",
     cols: LK_KEEPITEM_COLS,
     seed: LK_KEEPITEM_SEED,
-    usage: lkDemoUse({ D00: ['ใบเสร็จตัวอย่าง DEMO-001', 'ใบเสร็จตัวอย่าง DEMO-003 (ปิดใช้งานอยู่)'] }),
-    usageLabel: 'ใบเสร็จตัวอย่าง',
     storeKey: "const_keepitem",
     lockCode: true,
     onToast: onToast
@@ -372,8 +362,7 @@ const LK_PREFIX_SEED = [['01', 'นาย', 'นาย', 'M'], ['02', 'น.ส.'
   code,
   name,
   abbr,
-  sex,
-  enabled: code !== '05' // ข้อมูลสาธิต: ปิดใช้งาน 1 แถว
+  sex
 }));
 function ConstPrefixPage({
   onToast
@@ -401,8 +390,6 @@ function ConstPrefixPage({
       options: LK_SEX
     }],
     seed: LK_PREFIX_SEED,
-    usage: lkDemoUse({ '01': LK_DEMO_MEM }),
-    usageLabel: 'สมาชิกตัวอย่าง',
     storeKey: "const_prefix",
     onToast: onToast
   });
@@ -437,7 +424,6 @@ const LK_MEMBER_AFFIL_PROPS = {
     name: 'สำนักงาน กสทช.'
   }, {
     code: '005',
-    enabled: false,
     name: 'กระทรวงดิจิทัลเพื่อเศรษฐกิจและสังคม'
   }, {
     code: '999',
@@ -481,18 +467,7 @@ function ConstPositionPage({
     seed: [{
       code: 'ยยย',
       name: 'ไม่ระบุ'
-    }, {
-      code: 'D01',
-      name: 'ตำแหน่งตัวอย่าง ก',
-      note: 'ข้อมูลสาธิตของต้นแบบ · ยังไม่มีใครอ้างถึง ปิดใช้งานได้'
-    }, {
-      code: 'D02',
-      name: 'ตำแหน่งตัวอย่าง ข',
-      note: 'ข้อมูลสาธิตของต้นแบบ · ปิดใช้งานอยู่ เปิดใช้งานได้',
-      enabled: false
     }],
-    usage: lkDemoUse({ 'ยยย': LK_DEMO_MEM }),
-    usageLabel: 'สมาชิกตัวอย่าง',
     storeKey: "const_position",
     onToast: onToast
   });
@@ -520,22 +495,22 @@ function ConstApplyTypePage({
       name: 'ครั้งที่ 2'
     }, {
       code: '03',
-      enabled: false,
       name: 'ครั้งที่ 3'
     }, {
       code: 'ยย',
       name: '(ไม่ระบุ)'
     }],
-    usage: lkDemoUse({ '01': LK_DEMO_MEM }),
-    usageLabel: 'สมาชิกตัวอย่าง',
     storeKey: "const_apply_type",
+    lockCode: true,
+    // ปิดใช้งานไม่ได้ถ้ามีอัตราค่าธรรมเนียมแรกเข้าอ้างอยู่ (แจ้งทีมออกแบบ แก้ไขประเภทการสมัคร v0.1 ข้อ 6)
+    usageLabel: 'รายการในเมนูอัตราค่าธรรมเนียมแรกเข้า',
+    usage: rec => window.pcEntryFeeRefs ? window.pcEntryFeeRefs(rec.code) : [],
     onToast: onToast
   });
 }
 const LK_RELATION_SEED = ['คนเอง', 'บิดา', 'มารดา', 'สามี', 'ภรรยา', 'ลุง', 'ป้า', 'น้า', 'อา', 'พี่ชาย', 'พี่สาว', 'พี่สะใภ้', 'พี่เขย', 'น้องชาย', 'น้องสาว', 'น้องสะใภ้', 'น้องเขย', 'บุตร', 'บุตรบุญธรรม', 'หลาน'].map((name, i) => ({
   code: String(i).padStart(2, '0'),
-  name,
-  enabled: i !== 19 // ข้อมูลสาธิต: ปิดใช้งาน 1 แถว (หลาน)
+  name
 }));
 function ConstRelationPage({
   onToast
@@ -553,8 +528,6 @@ function ConstRelationPage({
       label: 'ความสัมพันธ์'
     }],
     seed: LK_RELATION_SEED,
-    usage: lkDemoUse({ '00': ['ผู้รับโอนผลประโยชน์ตัวอย่าง ก (ของ M-900001)', 'ผู้รับโอนผลประโยชน์ตัวอย่าง ข (ของ M-900002 · ปิดใช้งานอยู่)'] }),
-    usageLabel: 'ผู้รับโอนผลประโยชน์ตัวอย่าง',
     storeKey: "const_relation",
     onToast: onToast
   });
@@ -600,14 +573,11 @@ function ConstResignReasonPage({
       name: 'อื่น ๆ'
     }, {
       code: '09',
-      enabled: false,
       name: 'สมัครเป็นสมาชิกใหม่'
     }, {
       code: '10',
       name: 'เป็นคนไร้ความสามารถ หรือ เสมือนไร้ความสามารถ'
     }],
-    usage: lkDemoUse({ '02': ['สมาชิกตัวอย่าง จ (M-900005)', 'สมาชิกตัวอย่าง ข (M-900002 · ปิดใช้งานอยู่)'] }),
-    usageLabel: 'สมาชิกตัวอย่าง',
     storeKey: "const_resign_reason",
     onToast: onToast
   });
@@ -617,23 +587,8 @@ window.PC_RESIGN_REASON_SEED = ['ลาออกจากการเป็น�
   name,
   enabled: true
 }));
-function ConstMemberTypePage({
-  onToast
-}) {
-  return /*#__PURE__*/React.createElement(LkTable, {
-    title: "ประเภทสมาชิก",
-    module: "ค่าคงที่ระบบสมาชิก",
-    subtitle: "ประมวลผลและจัดเก็บ \xB7 ค่าคงที่ระบบสมาชิก \u2014 ประเภทการเป็นสมาชิกตามหน่วยงานต้นสังกัด",
-    cols: [{
-      key: 'code',
-      label: 'รหัส',
-      w: 120
-    }, {
-      key: 'name',
-      label: 'ประเภทการสมัครสมาชิก',
-      full: true
-    }],
-    seed: [{
+// ประเภทสมาชิก (ค่าคงที่ระบบสมาชิก) — ให้หน้าอื่นดึงรายการล่าสุดได้ เช่น เงินฝากแรกเข้า (แยกตามประเภทสมาชิก) ในหน้าตั้งค่าเงื่อนไขการใช้งานระบบ (22 ธ.ค. 2569)
+const PC_MEMBER_TYPE_SEED = [{
       code: '000',
       name: 'ไม่ระบุ'
     }, {
@@ -665,11 +620,31 @@ function ConstMemberTypePage({
       name: 'สมาชิกสมทบ'
     }, {
       code: '010',
-      enabled: false,
       name: 'ปณทดบ'
+    }];
+window.pcMemberTypes = function () {
+  let l = null;
+  try { const s = localStorage.getItem('const_member_type_v4_v2') || localStorage.getItem('const_member_type_v4'); if (s) l = JSON.parse(s); } catch (e) {}
+  return (Array.isArray(l) && l.length ? l : PC_MEMBER_TYPE_SEED).map(r => ({ code: String(r.code), name: r.name, enabled: r.enabled !== false }))
+    .sort((x, y) => x.code < y.code ? -1 : x.code > y.code ? 1 : 0);
+};
+function ConstMemberTypePage({
+  onToast
+}) {
+  return /*#__PURE__*/React.createElement(LkTable, {
+    title: "ประเภทสมาชิก",
+    module: "ค่าคงที่ระบบสมาชิก",
+    subtitle: "ประมวลผลและจัดเก็บ \xB7 ค่าคงที่ระบบสมาชิก \u2014 ประเภทการเป็นสมาชิกตามหน่วยงานต้นสังกัด",
+    cols: [{
+      key: 'code',
+      label: 'รหัส',
+      w: 120
+    }, {
+      key: 'name',
+      label: 'ประเภทการสมัครสมาชิก',
+      full: true
     }],
-    usage: lkDemoUse({ '001': LK_DEMO_MEM }),
-    usageLabel: 'สมาชิกตัวอย่าง',
+    seed: PC_MEMBER_TYPE_SEED,
     storeKey: "const_member_type_v4",
     onToast: onToast
   });
@@ -724,7 +699,6 @@ const LK_SHRITEM_SEED = [{
   side: '1'
 }, {
   code: 'SGF',
-  enabled: false,
   name: 'หุ้นของขวัญ',
   print: 'SGF',
   effect: 'RGF',
@@ -784,8 +758,6 @@ function ConstShrItemPage({
       options: LK_SIDE
     }],
     seed: LK_SHRITEM_SEED,
-    usage: lkDemoUse({ SPM: ['รายการหุ้นตัวอย่าง DEMO-S01', 'รายการหุ้นตัวอย่าง DEMO-S02 (ปิดใช้งานอยู่)'] }),
-    usageLabel: 'รายการหุ้นตัวอย่าง',
     storeKey: "const_shritem",
     lockCode: true,
     onToast: onToast
@@ -838,7 +810,6 @@ function ConstMemberStatusPage({
       group: 1
     }, {
       code: '71',
-      enabled: false,
       name: 'สมาชิกรับสภาพหนี้โครงการค้ำฯ',
       status: -9,
       group: 1
@@ -853,8 +824,6 @@ function ConstMemberStatusPage({
       status: -9,
       group: 0
     }],
-    usage: lkDemoUse({ '10': LK_DEMO_MEM }),
-    usageLabel: 'สมาชิกตัวอย่าง',
     storeKey: "const_member_status",
     onToast: onToast
   });
@@ -933,11 +902,8 @@ function ConstStatusNotePage({
       name: 'ให้ออกจากสมาชิก'
     }, {
       code: '023',
-      enabled: false,
       name: 'ลาออกจากกองทุนสำรองเลี้ยงชีพ'
     }],
-    usage: lkDemoUse({ '001': LK_DEMO_MEM }),
-    usageLabel: 'สมาชิกตัวอย่าง',
     storeKey: "const_status_note",
     onToast: onToast
   });

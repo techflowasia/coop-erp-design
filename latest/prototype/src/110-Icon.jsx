@@ -220,7 +220,6 @@ const NAV_SYSTEMS = [
         { id: 'dp-funeral', label: 'หักเงิน ฌปท / ฌาปนกิจ', route: { view: 'deposit', page: 'funeral' } },
         { id: 'dp-passbook', label: 'สมุดคู่ฝาก / Auto Passbook', route: { view: 'deposit', page: 'passbook' } },
         { id: 'dp-tax-cert', label: 'หนังสือรับรองภาษี', route: { view: 'deposit', page: 'tax-cert' } },
-        { id: 'dp-import', label: 'นำเข้ารายการฝาก', route: { view: 'deposit', page: 'import' } },
         { id: 'dp-bank-file', label: 'Export File ธนาคาร', route: { view: 'deposit', page: 'bank-file' } },
       ] },
     ] },
@@ -259,7 +258,7 @@ const NAV_SYSTEMS = [
   { id: 'process', icon: 'receipt', label: 'ประมวลผลและจัดเก็บ', groups: [
     { kind: 'work', items: [
       { id: 'pc-credit-group', label: 'สินเชื่อ', children: [
-        { id: 'pc-cd-ban', label: 'ห้ามกู้', route: { view: 'loan', page: 'ban' } }, // คืนกลับเมนูประมวลผลตามต้นทาง (2026-12-11 · ระบบสินเชื่อไม่มีเมนูนี้)
+        { id: 'pc-cd-ban', label: 'ห้ามกู้', route: { view: 'loan', page: 'ban' } },
         { id: 'pc-cd-legal-status', label: 'เปลี่ยนแปลงสถานะทางกฎหมาย', route: { view: 'process', page: 'legal-status' } },
         { id: 'pc-cd-contract-change', label: 'ปรับปรุงรายละเอียดสัญญา', route: { view: 'process', page: 'collateral-change' } },
         { id: 'pc-cd-accrued-int', label: 'ปรับยอดดอกเบี้ยสะสม', route: { view: 'process', page: 'accrued-interest-adjust' } },
@@ -268,15 +267,14 @@ const NAV_SYSTEMS = [
         { id: 'pc-cd-collect-stop', label: 'ใบคำขอหยุดเก็บหนี้', route: { view: 'process', page: 'collect-stop' } },
         { id: 'pc-cd-inst-change-req', label: 'ใบคำขอเปลี่ยนแปลงงวดชำระ', route: { view: 'process', page: 'inst-change-req' } },
         { id: 'pc-cd-inst-approve', label: 'อนุมัติเปลี่ยนแปลงงวดชำระ', route: { view: 'process', page: 'inst-approve' } },
-        // ── หน้าใหม่ (ต้นแบบ · เพิ่ม 2026-11-19 · ทางเข้าชั่วคราวเฉพาะต้นแบบ) ──
-        { id: 'pc-cd-deduct-entry', label: 'หักเงินฝากชำระหนี้ — บันทึกรายการ', route: { view: 'process', page: 'deposit-deduct-entry' } },
-        { id: 'pc-cd-deduct-approve', label: 'หักเงินฝากชำระหนี้ — อนุมัติ', route: { view: 'process', page: 'deposit-deduct-approve' } },
+        // 'pc-cd-deduct-entry' ตัดเมนู — หักเงินฝากชำระหนี้เป็น logic · ต้นแบบวางไว้ที่แท็บในปิดบัญชีสมาชิก (ข้อเสนอทีมออกแบบ) (สรุปรายการปรับ design 21 ธ.ค. 2569)
+        // 'pc-cd-deduct-approve' ตัดเมนู — ขั้นอนุมัติแผนกเงินฝากวางไว้ที่แท็บในปิดบัญชีสมาชิก (ข้อเสนอทีมออกแบบ) (สรุปรายการปรับ design 21 ธ.ค. 2569)
         { id: 'pc-cd-interest-refund', label: 'รายการคืนดอกเบี้ย/ส่วนต่าง', route: { view: 'process', page: 'interest-refund-list' } },
-        { id: 'pc-cd-special-excess', label: 'ส่วนเกินอ้างอิงของรายการชำระพิเศษ', route: { view: 'process', page: 'special-pay-excess' } },
-        { id: 'pc-cd-default-count', label: 'รายงานจำนวนครั้งผิดนัดต่อสมาชิก', route: { view: 'process', page: 'default-count-report' } },
-        { id: 'pc-cd-default-cancel', label: 'ยกเลิกเหตุการณ์ผิดนัด', route: { view: 'process', page: 'default-event-cancel' } },
-        { id: 'pc-cd-back-assess', label: 'รายชื่อเกิน N จากการประเมินย้อนหลัง', route: { view: 'process', page: 'back-assess-over-n' } },
-        { id: 'pc-cd-restructure-cancel', label: 'บันทึก/เพิกถอนการยกเลิกการปรับโครงสร้างหนี้', route: { view: 'process', page: 'restructure-cancel' } },
+        // 'pc-cd-special-excess' ตัดเมนู — คำนวณยอดคืนตามสูตรผู้ใช้เป็น logic ในรายการคืนดอกเบี้ย/ส่วนต่าง (สรุปรายการปรับ design 21 ธ.ค. 2569)
+        // 'pc-cd-default-count' ตัดเมนู — ส่งระบบรายงาน (สรุปรายการปรับ design 21 ธ.ค. 2569)
+        // 'pc-cd-default-cancel' ย้ายไปหมวด "ยกเลิก" (ผู้ใช้สั่ง 21 ธ.ค. 2569 · สรุปรายการปรับ design ส่วน ก)
+        // 'pc-cd-back-assess' (รายชื่อเกิน N) ตัดเมนู — ส่วนรายงานส่งระบบรายงาน · ส่วนปิดบัญชีเงินฝากโครงการเป็น logic (สรุปรายการปรับ design 21 ธ.ค. 2569)
+        // 'pc-cd-restructure-cancel' ตัดทั้งเมนูและความสามารถ (กลุ่ม 2) (สรุปรายการปรับ design 21 ธ.ค. 2569)
       ] },
       { id: 'pc-close-group', label: 'ประมวลผล', children: [
         { id: 'pc-cl-day', label: 'ปิดงานประจำวัน', route: { view: 'process', page: 'day-close-run' } },
@@ -284,24 +282,23 @@ const NAV_SYSTEMS = [
         { id: 'pc-cl-year', label: 'ปิดสิ้นปี', route: { view: 'process', page: 'year-close-run' } },
         { id: 'pc-cl-confirm', label: 'จัดทำหนังสือยืนยันยอด', route: { view: 'process', page: 'balance-confirm' } },
         { id: 'pc-cl-debt-term', label: 'จัดทำหนี้สั้นยาว', route: { view: 'process', page: 'debt-term' } },
+        // 'จัดชั้นลูกหนี้ (หน้ารัน)' ไม่เพิ่ม — ไม่อยู่ในรายการเพิ่มของผู้ใช้ (สรุปรายการปรับ design 21 ธ.ค. 2569)
         { id: 'pc-cl-rate', label: 'ประมวลผลปรับอัตราดอกเบี้ย', route: { view: 'process', page: 'rate-adjust' } },
         { id: 'pc-cl-gift', label: 'ประมวลผลหุ้นของขวัญ', route: { view: 'process', page: 'gift-share' } },
         { id: 'pc-cl-gift-cut', label: 'ตัดยอดรายการหุ้นของขวัญ', route: { view: 'process', page: 'gift-share-cut' } },
         { id: 'pc-cl-year-debt', label: 'ประมวลผลปิดสิ้นปี (หนี้)', route: { view: 'process', page: 'year-close-debt' } },
         { id: 'pc-cl-year-share', label: 'ประมวลผลปิดสิ้นปี (หุ้น)', route: { view: 'process', page: 'year-close-share' } },
         { id: 'pc-cl-meeting-fee', label: 'ค่าเบี้ยประชุมค้างจ่าย', route: { view: 'process', page: 'meeting-fee' } },
-        // ── หน้าใหม่ (ต้นแบบ · เพิ่ม 2026-11-19 · ทางเข้าชั่วคราวเฉพาะต้นแบบ) ──
-        { id: 'pc-cl-legacy-review', label: 'คิวตรวจแถวย้ายข้อมูลระบบเดิม', route: { view: 'process', page: 'legacy-row-review' } },
-        { id: 'pc-cl-loan-submit-queue', label: 'คิวส่งสินเชื่อ', route: { view: 'process', page: 'loan-submit-queue' } },
+        // 'pc-cl-legacy-review' ตัดเฉพาะหน้าคิวตรวจ — งานย้ายข้อมูลเดิมยังต้องทำฝั่งนำเข้า (สรุปรายการปรับ design 21 ธ.ค. 2569)
+        // 'pc-cl-loan-submit-queue' ตัดทั้งเมนูและความสามารถ (กลุ่ม 2) (สรุปรายการปรับ design 21 ธ.ค. 2569)
       ] },
       { id: 'pc-dividend-group', label: 'ปันผล–เฉลี่ยคืน', children: [
         { id: 'pc-dv-estimate', label: 'ประมาณปันผล', route: { view: 'process', page: 'dividend-estimate' } },
         { id: 'pc-dv-process', label: 'ประมวลปันผล', route: { view: 'process', page: 'dividend-process' } },
         { id: 'pc-dv-key', label: 'ประมวลตั้งค่าคีย์ปันผลเฉลี่ยคืน', route: { view: 'process', page: 'dividend-key-setup' } },
-        // ── หน้าใหม่ (ต้นแบบ · เพิ่ม 2026-11-19 · ทางเข้าชั่วคราวเฉพาะต้นแบบ) ──
-        { id: 'pc-dv-member-result', label: 'ผลปันผล/เงินเฉลี่ยคืนรายสมาชิก', route: { view: 'process', page: 'dividend-member-result' } },
-        { id: 'pc-dv-diff-report', label: 'รายงานผลต่าง R1/R2', route: { view: 'process', page: 'dividend-diff-report' } },
-        { id: 'pc-dv-hold-release', label: 'ปลดการกันยอดจ่ายปันผล/เฉลี่ยคืน', route: { view: 'process', page: 'dividend-hold-release' } },
+        // 'pc-dv-member-result' ตัดเมนู — ส่งระบบรายงาน (สรุปรายการปรับ design 21 ธ.ค. 2569)
+        // 'pc-dv-diff-report' ตัดทั้งเมนูและความสามารถ (กลุ่ม 2) (สรุปรายการปรับ design 21 ธ.ค. 2569)
+        // 'pc-dv-hold-release' ตัดเมนู — ส่งต่อระบบทะเบียนและติดตามหนี้ (สรุปรายการปรับ design 21 ธ.ค. 2569)
       ] },
       { id: 'pc-cancel-group', label: 'ยกเลิก', children: [
         { id: 'pc-cx-share-withdraw', label: 'ยกเลิกถอนหุ้น', route: { view: 'process', page: 'cancel-share-withdraw' } },
@@ -309,9 +306,9 @@ const NAV_SYSTEMS = [
         { id: 'pc-cx-monthly-receipt', label: 'ยกเลิกใบเสร็จรับเงินรายเดือน', route: { view: 'process', page: 'cancel-monthly-receipt' } },
         { id: 'pc-cx-receipt-return', label: 'ยกเลิกคืนใบเสร็จ', route: { view: 'process', page: 'cancel-receipt-return' } },
         { id: 'pc-cx-loan-payout', label: 'ยกเลิกการจ่ายเงินกู้', route: { view: 'process', page: 'cancel-loan-payout' } },
-        { id: 'pc-cx-resign', label: 'ยกเลิกการลาออก', route: { view: 'process', page: 'cancel-resign' } }, // เพิ่มทางเข้า 2026-11-18 (หน้ามีอยู่แล้วในระบบสินเชื่อ)
         { id: 'pc-cx-special-order', label: 'ยกเลิกใบสั่งชำระพิเศษ', route: { view: 'loan', page: 'cancel-special-order' } },
         { id: 'pc-cx-special-pay', label: 'ยกเลิกชำระพิเศษ', route: { view: 'loan', page: 'cancel-special-pay' } },
+        { id: 'pc-cx-default-cancel', label: 'ยกเลิกเหตุการณ์ผิดนัด', route: { view: 'process', page: 'default-event-cancel' } },  // ย้ายจากหมวดสินเชื่อ (ผู้ใช้ 21 ธ.ค. 2569)
       ] },
       { id: 'pc-member-group', label: 'สมาชิก', children: [
         { id: 'pc-mb-resign-approve', label: 'อนุมัติลาออก', route: { view: 'process', page: 'resign-approve' } },
@@ -322,8 +319,7 @@ const NAV_SYSTEMS = [
         { id: 'pc-mb-share-change-form', label: 'ใบเปลี่ยนแปลงค่าหุ้น', route: { view: 'process', page: 'share-change-form' } },
         { id: 'pc-mb-share-partial', label: 'ถอนหุ้นบางส่วน', route: { view: 'process', page: 'share-partial-withdraw' } },
         { id: 'pc-mb-share-refund', label: 'คืนค่าหุ้น', route: { view: 'process', page: 'share-refund-pay' } },
-        { id: 'pc-mb-member-status', label: 'แจ้งเปลี่ยนสถานะ', route: { view: 'process', page: 'member-status' } }, // เพิ่มทางเข้า 2026-11-18 · แก้ 2026-11-19 ให้เปิดใต้ #process/ (ตัวหน้าเดียวกับปุ่ม "แจ้งเปลี่ยนสถานะ" ของระบบงานทะเบียนและติดตามหนี้)
-        { id: 'pc-mb-cremation', label: 'สมาชิก สสอร. / สส.ชสอ.', route: { view: 'process', page: 'cremation-members' } }, // เพิ่มทางเข้า 2026-11-18 · แก้ 2026-11-19 ให้เปิดใต้ #process/ (ตัวหน้าเดียวกับในระบบขอสินไหม)
+        { id: 'pc-mb-member-status', label: 'แจ้งเปลี่ยนสถานะ', route: { view: 'process', page: 'member-status' } },
       ] },
       { id: 'pc-monthly-group', label: 'รายเดือน', children: [
         { id: 'pc-mo-member-payout', label: 'จ่ายเงินให้สมาชิก', route: { view: 'process', page: 'member-payout' } },
@@ -333,8 +329,7 @@ const NAV_SYSTEMS = [
         { id: 'pc-mo-other', label: 'รายการเรียกเก็บอื่น ๆ', route: { view: 'process', page: 'collect-other' } },
         { id: 'pc-mo-cutoff-disk', label: 'ตัดยอดเรียกเก็บจากแผ่น', route: { view: 'process', page: 'collect-cutoff-disk' } },
         { id: 'pc-mo-receipt-return', label: 'คืนใบเสร็จ', route: { view: 'process', page: 'receipt-return' } },
-        // ── หน้าใหม่ (ต้นแบบ · เพิ่ม 2026-11-19 · ทางเข้าชั่วคราวเฉพาะต้นแบบ) ──
-        { id: 'pc-mo-review-queue', label: 'คิวตรวจใบเรียกเก็บ', route: { view: 'process', page: 'collect-review-queue' } },
+        // 'pc-mo-review-queue' ตัดทั้งเมนูและความสามารถ (กลุ่ม 2) (สรุปรายการปรับ design 21 ธ.ค. 2569)
       ] },
       { id: 'pc-tax-cert', label: 'ส่งข้อมูลหนังสือรับรองดอกเบี้ยให้สรรพากร', route: { view: 'process', page: 'tax-cert' } },
     ] },
@@ -347,14 +342,14 @@ const NAV_SYSTEMS = [
         { id: 'pc-cd-agent-affil', label: 'กำหนดสังกัดลูกหนี้ตัวแทน', route: { view: 'process', page: 'agent-affil' } },
         { id: 'pc-cfg-share', label: 'ข้อกำหนดประเภทหุ้น', route: { view: 'process', page: 'share-terms' } },
         { id: 'pc-cfg-approval', label: 'กำหนดระดับการอนุมัติ', route: { view: 'process', page: 'approval-level' } },
-        // ── หน้าใหม่ (ต้นแบบ · เพิ่ม 2026-11-19 · ทางเข้าชั่วคราวเฉพาะต้นแบบ) ──
-        { id: 'pc-cfg-setting-registry', label: 'ทะเบียนค่าตั้ง', route: { view: 'process', page: 'setting-registry' } },
-        { id: 'pc-cfg-deposit-consent', label: 'ธงความยินยอมให้หักเงินฝาก รายประเภท/แบบสัญญา', route: { view: 'process', page: 'deposit-consent-flag' } },
+        // ── หน้าใหม่ (ต้นแบบ · ซิงก์จากรวมระบบ 2026-12-14) ──
+        { id: 'pc-cfg-setting-registry', label: 'ตั้งค่าเงื่อนไขการใช้งานระบบ', route: { view: 'process', page: 'setting-registry' } },
+        // 'pc-cfg-deposit-consent' ตัดเมนู — เป็นแถว "ความยินยอมให้หักเงินฝาก" ในทะเบียนค่าตั้ง (สรุปรายการปรับ design 21 ธ.ค. 2569)
         // ข้อเสนอการออกแบบ 4 หน้า (รอทีมออกแบบทบทวน) — โค้ดอยู่ที่ src/482-process_const_proposal.js
-        { id: 'pc-cfg-entryfee', label: 'อัตราค่าธรรมเนียมแรกเข้า', route: { view: 'process', page: 'const-entry-fee' } },
-        { id: 'pc-cfg-debtorclass', label: 'เกณฑ์จัดชั้นลูกหนี้', route: { view: 'process', page: 'const-debtor-class' } },
-        { id: 'pc-cfg-cancellevel', label: 'สิทธิ์ผู้ยกเลิกรายการ', route: { view: 'process', page: 'const-cancel-level' } },
-        { id: 'pc-cfg-closestep', label: 'ทะเบียนขั้นปิดงาน', route: { view: 'process', page: 'const-close-step' } },
+        { id: 'pc-cfg-entryfee', label: 'อัตราค่าธรรมเนียมแรกเข้า', route: { view: 'process', page: 'const-entry-fee' } },  // คืนเมนูตาม แก้ไขประเภทการสมัคร v0.1
+        // 'เกณฑ์จัดชั้นลูกหนี้' (const-debtor-class) ซ่อนในระบบรวมก่อน (ผู้ใช้สั่ง 2026-12-22) — ระบบประมวลผลยังมีเมนูนี้ · หน้ายังอยู่ ถ้าจะเปิดให้คืนบรรทัด: { id: 'pc-cfg-debtorclass', label: 'เกณฑ์จัดชั้นลูกหนี้', route: { view: 'process', page: 'const-debtor-class' } },
+        // 'สิทธิ์ผู้ยกเลิกรายการ' (const-cancel-level) เอาออกจากเมนู → ย้ายไประบบผู้ดูแลระบบ (ผู้ใช้สั่ง 21 ธ.ค. 2569) — โค้ดหน้ายังอยู่ใน 482 ไม่ได้ลบ
+        // 'ทะเบียนขั้นปิดงาน' (const-close-step) เอาออกจากเมนูตามที่ตกลง 2026-12-14 — โค้ดหน้ายังอยู่ใน 482
       ] },
       { id: 'pc-const-item-group', label: 'ค่าคงที่ประเภทรายการ', children: [
         // [ซ่อนไว้ — เก็บไว้ใช้ภายหลัง · 2026-11-18 ตามผลตัดสินถอดเมนู Keep ออกจากชุดส่ง Dev] { id: 'pc-ci-keep', label: 'ประเภทคู่บัญชี (Keep)', route: { view: 'process', page: 'const-keep' } },
@@ -835,35 +830,19 @@ function routeToActiveId(r) {
   if (r.view === 'process' && r.page === 'cancel-monthly-receipt') return 'pc-cx-monthly-receipt';
   if (r.view === 'process' && r.page === 'cancel-receipt-return') return 'pc-cx-receipt-return';
   if (r.view === 'process' && r.page === 'cancel-loan-payout') return 'pc-cx-loan-payout';
-  if (r.view === 'process' && r.page === 'cancel-loan-contract') return 'pc-cx-loan-contract';
-  if (r.view === 'process' && r.page === 'cancel-resign') return 'pc-cx-resign';
-  if (r.view === 'process' && r.page === 'cancel-special-order') return 'pc-cx-special-order';
-  if (r.view === 'process' && r.page === 'cancel-special-pay') return 'pc-cx-special-pay';
-  if (r.view === 'process' && r.page === 'member-status') return 'pc-mb-member-status';
-  if (r.view === 'process' && r.page === 'cremation-members') return 'pc-mb-cremation';
   if (r.view === 'process' && r.page === 'approval-level') return 'pc-cfg-approval';
-  if (r.view === 'process' && r.page === 'deposit-deduct-entry') return 'pc-cd-deduct-entry';
-  if (r.view === 'process' && r.page === 'deposit-deduct-approve') return 'pc-cd-deduct-approve';
-  if (r.view === 'process' && r.page === 'interest-refund-list') return 'pc-cd-interest-refund';
-  if (r.view === 'process' && r.page === 'special-pay-excess') return 'pc-cd-special-excess';
-  if (r.view === 'process' && r.page === 'default-count-report') return 'pc-cd-default-count';
-  if (r.view === 'process' && r.page === 'default-event-cancel') return 'pc-cd-default-cancel';
-  if (r.view === 'process' && r.page === 'back-assess-over-n') return 'pc-cd-back-assess';
-  if (r.view === 'process' && r.page === 'restructure-cancel') return 'pc-cd-restructure-cancel';
-  if (r.view === 'process' && r.page === 'legacy-row-review') return 'pc-cl-legacy-review';
-  if (r.view === 'process' && r.page === 'loan-submit-queue') return 'pc-cl-loan-submit-queue';
-  if (r.view === 'process' && r.page === 'dividend-member-result') return 'pc-dv-member-result';
-  if (r.view === 'process' && r.page === 'dividend-diff-report') return 'pc-dv-diff-report';
-  if (r.view === 'process' && r.page === 'dividend-hold-release') return 'pc-dv-hold-release';
-  if (r.view === 'process' && r.page === 'collect-review-queue') return 'pc-mo-review-queue';
   if (r.view === 'process' && r.page === 'setting-registry') return 'pc-cfg-setting-registry';
-  if (r.view === 'process' && r.page === 'deposit-consent-flag') return 'pc-cfg-deposit-consent';
-  if (r.view === 'process' && r.page === 'const-unit') return 'pc-cfg-unit';
-  if (r.view === 'process' && r.page === 'const-zone') return 'pc-cfg-zone';
+  if (r.view === 'process' && r.page === 'deposit-consent-flag') return 'pc-cfg-setting-registry';
+  if (r.view === 'process' && r.page === 'member-status') return 'pc-mb-member-status';
+  if (r.view === 'process' && r.page === 'deposit-deduct-entry') return 'pc-mb-member-close';
+  if (r.view === 'process' && r.page === 'deposit-deduct-approve') return 'pc-mb-member-close';
+  if (r.view === 'process' && r.page === 'interest-refund-list') return 'pc-cd-interest-refund';
+  if (r.view === 'process' && r.page === 'default-event-cancel') return 'pc-cx-default-cancel';
   if (r.view === 'process' && r.page === 'const-entry-fee') return 'pc-cfg-entryfee';
   if (r.view === 'process' && r.page === 'const-debtor-class') return 'pc-cfg-debtorclass';
-  if (r.view === 'process' && r.page === 'const-cancel-level') return 'pc-cfg-cancellevel';
   if (r.view === 'process' && r.page === 'const-close-step') return 'pc-cfg-closestep';
+  if (r.view === 'process' && r.page === 'const-unit') return 'pc-cfg-unit';
+  if (r.view === 'process' && r.page === 'const-zone') return 'pc-cfg-zone';
   if (r.view === 'process' && r.page === 'const-keep') return 'pc-ci-keep';
   if (r.view === 'process' && r.page === 'const-keepitem') return 'pc-ci-keepitem';
   if (r.view === 'process' && r.page === 'const-prefix') return 'pc-cm-prefix';

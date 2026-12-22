@@ -560,7 +560,6 @@ function DepIntRateTablePage({ onToast }) {
         <div className="table-wrap"><div className="table-scroll">
           <table className="tbl" style={{ minWidth: 960 }}>
             <thead><tr>
-              <th className="center" style={{ width: 60 }}>ลำดับ</th>
               <th style={{ width: 110 }}>รหัสตาราง</th>
               <th style={{ minWidth: 240 }}>ชื่อตาราง</th>
               <th className="center" style={{ width: 90 }}>ช่วงอัตรา</th>
@@ -571,10 +570,9 @@ function DepIntRateTablePage({ onToast }) {
               <th className="center" style={{ width: 90 }}>จัดการ</th>
             </tr></thead>
             <tbody>
-              {shown.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: '32px 12px' }}>ไม่พบข้อมูล</td></tr>}
               {shown.map((t, i) => (
                 <tr key={t.code} className={t.enabled ? undefined : 'dat-off'}>
-                  <td className="center mono">{i + 1}</td>
                   <td className="mono">{t.code}</td>
                   <td><div className="lt-row-name">{t.name}</div>{t.note && <div className="lt-row-note muted">{t.note}</div>}</td>
                   <td className="center mono">{(t.rows || []).length}</td>

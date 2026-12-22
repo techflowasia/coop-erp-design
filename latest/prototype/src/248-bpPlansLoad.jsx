@@ -6,6 +6,9 @@
 //  · หมวด/หมวดย่อยที่เพิ่มในโครงสร้างภายหลัง จะถูกดึงมาแสดงให้กรอกด้วย
 // ════════════════════════════════════════════════════════════════════
 
+// ระบบรวม: base.css / dep.css ยังมีกฎซ่อนช่องสถานะปีงบประมาณ (.bp-year-pick + .bp-year-pick) — ต้นทางเปิดกลับแล้ว จึงแสดงทับเฉพาะหน้านี้
+if (!document.getElementById('bp-status-show')) { const st = document.createElement('style'); st.id = 'bp-status-show'; st.textContent = '[data-screen-label="หน้ากำหนดงบประมาณ"] .bp-year-pick + .bp-year-pick { display: flex !important; }'; document.head.appendChild(st); }
+
 // ─── localStorage ───────────────────────────────────────────────────
 function bpPlansLoad() {
   try {
@@ -142,12 +145,42 @@ function BudgetYearModal({ plans, onClose, onCreate }) {
 }
 
 // ════════════════════════════════════════════════════════════════════
+//  Confirm status change
+// ════════════════════════════════════════════════════════════════════
+function BudgetStatusConfirm({ year, from, to, dirty, onClose, onConfirm }) {
+  const S = window.BUD_PLAN_STATUS;
+  return (
+    <>
+      <div className="modal-backdrop" onClick={onClose} />
+      <div className="modal-card" role="dialog" aria-modal="true" style={{ width: 440 }}>
+        <div className="modal-head">
+          <div className="gc-modal-ico"><Icon name="info" /></div>
+          <div style={{ minWidth: 0 }}><h2>เปลี่ยนสถานะปีงบประมาณ {year}</h2></div>
+          <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
+        </div>
+        <div className="modal-body">
+          <div style={{ fontSize: 13.5 }}>
+            เปลี่ยนจาก <b>“{S[from].l}”</b> เป็น <b>“{S[to].l}”</b>
+          </div>
+          {to !== 'draft' && <div style={{ fontSize: 13.5, marginTop: 8 }}>เมื่อเปลี่ยนแล้ว จะแก้ไขตัวเลขงบประมาณปีนี้ไม่ได้ จนกว่าจะเปลี่ยนกลับเป็น “{S.draft.l}”</div>}
+          {dirty && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> ตัวเลขที่แก้ไขแต่ยังไม่บันทึก จะถูกยกเลิก</div>}
+          <div style={{ display: 'flex', gap: 8, marginTop: 18, justifyContent: 'flex-end' }}>
+            <button type="button" className="btn" onClick={onClose}>ยกเลิก</button>
+            <button type="button" className="btn primary" onClick={onConfirm}><Icon name="check" /> ยืนยันเปลี่ยนสถานะ</button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ════════════════════════════════════════════════════════════════════
 //  Tree row (recursive) — มีช่องกรอกตัวเลขที่ leaf
 // ════════════════════════════════════════════════════════════════════
-function BudgetPlanRow({ node, level, expanded, onToggle, amounts, prevAmounts, hasPrev, editable, onAmt, refVal }) {
+function BudgetPlanRow({ node, level, expanded, onToggle, amounts, prevAmounts, hasPrev, editable, onAmt, refVal, forceOpen }) {
   const kids = node.children || [];
   const hasKids = kids.length > 0;
-  const isOpen = expanded.has(node.id);
+  const isOpen = forceOpen || expanded.has(node.id);
 
   const isBelowEntry  = level > BP_ENTRY_LEVEL;                 // ระดับ 3+ → อ้างอิง ไม่กรอก
   const isRollupParent = level < BP_ENTRY_LEVEL && hasKids;     // ระดับเหนือ entry → รวมยอด
@@ -172,10 +205,8 @@ function BudgetPlanRow({ node, level, expanded, onToggle, amounts, prevAmounts, 
             ) : (
               <span className="bud-caret leaf" />
             )}
-            <span className={"bud-lvl-badge l" + level}>{level}</span>
             <span className="bud-code mono">{node.code}</span>
             <span className="bud-name">{node.name}</span>
-            {editableHere && <span className="bp-entry-tag">ช่องกรอกงบ</span>}
             {isNew && <span className="bud-new-tag">หมวดใหม่</span>}
             {!node.enabled && <span className="pill neutral">ปิดใช้งาน</span>}
           </div>
@@ -197,9 +228,7 @@ function BudgetPlanRow({ node, level, expanded, onToggle, amounts, prevAmounts, 
                    placeholder="0"
                    onChange={(e) => onAmt(node.id, e.target.value)} />
           ) : isBelowEntry ? (
-            <span className="bp-ref" title="อ้างอิงยอดงบประมาณจากหมวดระดับ 2">
-              ↑ อ้างอิงระดับ 2{refVal ? ' · ฿' + fmt.money(refVal, 0) : ''}
-            </span>
+            <span className="muted">—</span>
           ) : (
             <span className="mono bud-amt">{thisVal ? fmt.money(thisVal, 0) : '—'}</span>
           )}
@@ -212,7 +241,7 @@ function BudgetPlanRow({ node, level, expanded, onToggle, amounts, prevAmounts, 
         </td>
       </tr>
       {hasKids && isOpen && kids.map(c => (
-        <BudgetPlanRow key={c.id} node={c} level={level + 1} expanded={expanded}
+        <BudgetPlanRow key={c.id} node={c} level={level + 1} expanded={expanded} forceOpen={forceOpen}
                        onToggle={onToggle} amounts={amounts} prevAmounts={prevAmounts}
                        hasPrev={hasPrev} editable={editable} onAmt={onAmt} refVal={childRef} />
       ))}
@@ -233,7 +262,16 @@ function BudgetPlanConfigPage({ onToast }) {
   });
   const [draft, setDraft] = useState({});
   const [expanded, setExpanded] = useState(new Set());
+  const [qIn, setQIn] = useState('');
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const bpFilterTree = (ns) => (ns || []).map(n => {
+    const kids = bpFilterTree(n.children);
+    const hit = String(n.code || '').toLowerCase().includes(q) || String(n.name || '').toLowerCase().includes(q);
+    return (hit || kids.length) ? { ...n, children: hit && !kids.length ? (n.children || []) : kids } : null;
+  }).filter(Boolean);
   const [createOpen, setCreateOpen] = useState(false);
+  const [stConfirm, setStConfirm] = useState(null);
 
   const current = plans.find(p => p.year === selYear) || null;
   const prevPlan = React.useMemo(() => {
@@ -286,7 +324,16 @@ function BudgetPlanConfigPage({ onToast }) {
   };
 
   const changeStatus = (st) => {
+    const from = current.status;
     persistPlans(plans.map(p => p.year === selYear ? { ...p, status: st } : p));
+    setDraft({ ...current.amounts });
+    setStConfirm(null);
+    audit.log({
+      action: 'update', module: 'บัญชี — ค่าคงที่กำหนดงบประมาณ',
+      target: `ปีงบประมาณ ${selYear}`,
+      summary: `เปลี่ยนสถานะปีงบประมาณ ${selYear}`,
+      changes: [{ field: 'สถานะ', before: window.BUD_PLAN_STATUS[from].l, after: window.BUD_PLAN_STATUS[st].l }],
+    });
     onToast && onToast(`ปรับสถานะปีงบประมาณ ${selYear} เป็น “${window.BUD_PLAN_STATUS[st].l}”`);
   };
 
@@ -339,6 +386,7 @@ function BudgetPlanConfigPage({ onToast }) {
   }
 
   const stMeta = current ? window.BUD_PLAN_STATUS[current.status] : null;
+  const locked = !!current && current.status !== 'draft';
 
   return (
     <div data-screen-label="หน้ากำหนดงบประมาณ">
@@ -360,7 +408,7 @@ function BudgetPlanConfigPage({ onToast }) {
         <label className="bp-year-pick">
           <span>สถานะปีงบประมาณ</span>
           <select className="filter-select" value={current.status}
-                  onChange={(e) => changeStatus(e.target.value)}>
+                  onChange={(e) => { if (e.target.value !== current.status) setStConfirm(e.target.value); }}>
             {Object.keys(window.BUD_PLAN_STATUS).map(k =>
               <option key={k} value={k}>{window.BUD_PLAN_STATUS[k].l}</option>)}
           </select>
@@ -371,25 +419,28 @@ function BudgetPlanConfigPage({ onToast }) {
       </div>
 
       <div className="search-card fbt-card">
-        <div className="bud-toolbar" style={{ padding: 0, border: 0, marginBottom: 10, background: 'transparent' }}>
-          <div className="muted" style={{ fontSize: 11.5 }}>
-            <Icon name="info" size={12} />{' '}
-            กรอกงบประมาณที่ “หมวดย่อยระดับ 2” — ระดับ 1 รวมยอดอัตโนมัติ ส่วนระดับ 3 อ้างอิงยอดจากระดับ 2 · งบคงเหลือ = งบที่ตั้งไว้ − เบิกจ่ายสะสม
-            {hasPrev ? ` · คอลัมน์ “งบปี ${prevPlan.year}” แสดงไว้เป็นฐานอ้างอิง` : ''}
+        <div className="toolbar" style={{ flexWrap: 'wrap', padding: 0, border: 0, marginBottom: 10, background: 'transparent' }}>
+          <div className="search" style={{ flex: '0 1 340px', width: 340, minWidth: 0, height: 32, boxSizing: 'border-box' }}>
+            <Icon name="search" size={14} />
+            <input type="text" value={qIn} placeholder="ค้นหารหัส หรือชื่อหมวดงบประมาณ"
+                   onChange={(e) => setQIn(e.target.value)}
+                   onKeyDown={(e) => { if (e.key === 'Enter') setQuery(qIn); }} />
           </div>
+          <button className="btn primary pa-tb-btn" onClick={() => setQuery(qIn)}>ค้นหา</button>
+          <button className="btn pa-tb-btn" onClick={() => { setQIn(''); setQuery(''); }}>รีเซ็ต</button>
+          <button className="btn pa-tb-btn" onClick={() => setExpanded(allIds())}>ขยายทั้งหมด</button>
+          <button className="btn pa-tb-btn" onClick={() => setExpanded(new Set())}>ยุบทั้งหมด</button>
           <span className="spacer" />
-          <button className="btn ghost sm" onClick={syncStructure} title="ดึงหมวดที่เพิ่มใหม่จากโครงสร้าง">
+          <button className="btn pa-tb-btn" onClick={syncStructure} title="ดึงหมวดที่เพิ่มใหม่จากโครงสร้าง">
             <Icon name="refresh" /> ซิงค์โครงสร้าง
           </button>
-          <button className="btn ghost sm" onClick={() => setExpanded(allIds())}>ขยายทั้งหมด</button>
-          <button className="btn ghost sm" onClick={() => setExpanded(new Set())}>ยุบทั้งหมด</button>
         </div>
 
         <div className="table-wrap" style={{ border: 0, overflowX: 'auto' }}>
           <table className="tbl bud-tbl" style={{ minWidth: 880 }}>
             <thead>
               <tr>
-                <th style={{ minWidth: 360 }}>หมวดงบประมาณ</th>
+                <th style={{ minWidth: 360 }}>รหัส / ชื่อหมวดงบประมาณ</th>
                 <th className="center" style={{ width: 120 }}>ประเภท</th>
                 {hasPrev && <th className="right" style={{ width: 130 }}>งบปี {prevPlan.year}</th>}
                 <th className="right" style={{ width: 170 }}>งบประมาณปี {selYear} (บาท)</th>
@@ -397,10 +448,10 @@ function BudgetPlanConfigPage({ onToast }) {
               </tr>
             </thead>
             <tbody>
-              {structure.map(n => (
-                <BudgetPlanRow key={n.id} node={n} level={1} expanded={expanded}
+              {(q ? bpFilterTree(structure) : structure).map(n => (
+                <BudgetPlanRow key={n.id} node={n} level={1} expanded={expanded} forceOpen={!!q}
                                onToggle={toggle} amounts={draft} prevAmounts={prevPlan ? prevPlan.amounts : {}}
-                               hasPrev={hasPrev} editable={true} onAmt={setAmt} />
+                               hasPrev={hasPrev} editable={!locked} onAmt={setAmt} />
               ))}
             </tbody>
             <tfoot>
@@ -421,20 +472,24 @@ function BudgetPlanConfigPage({ onToast }) {
         </div>
 
         <div className="bp-save-bar">
-          <div className="muted" style={{ fontSize: 11.5 }}>
-            <Icon name="info" size={12} /> ตั้งปีงบประมาณ {selYear} โดย {current.createdBy} · {fmt.date(current.createdDate)}
-            {current.note ? ` · ${current.note}` : ''}
-          </div>
           <span className="spacer" />
-          {dirty && <span className="chip warning" style={{ height: 24 }}><span className="dot-c" /> มีการแก้ไขที่ยังไม่บันทึก</span>}
-          <button className="btn" onClick={() => setDraft({ ...current.amounts })} disabled={!dirty}>คืนค่าที่บันทึกไว้</button>
-          <button className="btn primary" onClick={save} disabled={!dirty}>
-            <Icon name="check" /> บันทึกงบประมาณปี {selYear}
-          </button>
+          {locked ? (
+            <span className="chip neutral" style={{ height: 24 }}><Icon name="lock" size={12} /> สถานะ “{stMeta.l}” แก้ไขตัวเลขไม่ได้</span>
+          ) : (
+            <>
+              {dirty && <span className="chip warning" style={{ height: 24 }}><span className="dot-c" /> มีการแก้ไขที่ยังไม่บันทึก</span>}
+              <button className="btn" onClick={() => setDraft({ ...current.amounts })} disabled={!dirty}>ยกเลิก</button>
+              <button className="btn primary" onClick={save} disabled={!dirty}>
+                <Icon name="check" /> บันทึกงบประมาณปี {selYear}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
       {createOpen && <BudgetYearModal plans={plans} onClose={() => setCreateOpen(false)} onCreate={createYear} />}
+      {stConfirm && <BudgetStatusConfirm year={selYear} from={current.status} to={stConfirm} dirty={dirty}
+                                         onClose={() => setStConfirm(null)} onConfirm={() => changeStatus(stConfirm)} />}
     </div>
   );
 }

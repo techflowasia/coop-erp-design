@@ -414,7 +414,7 @@ window.validateMemberDetail = function (m, shares) {
   const shRow = (shares || [])[0];
   const shareV = m.shareValue != null && m.shareValue !== '' ? m.shareValue : (shRow ? shRow.perMonth : '');
   if (!String(shareV ?? '').trim()) e.shareValue = 'กรุณาระบุมูลค่าหุ้นรายเดือน';
-  if (m.maritalStatus === 'สมรส') {
+  if (window.mnIsMarried(m.maritalStatus)) {
     const sp = window.mnSpouseDefaults(m.spouseInfo, m);
     if (!(sp.isMember && sp.memberCode)) [['title', 'กรุณาเลือกคำนำหน้า'], ['firstName', 'กรุณาระบุชื่อคู่สมรส'], ['lastName', 'กรุณาระบุนามสกุลคู่สมรส'],
      ['citizenId', 'กรุณาระบุเลขบัตรประชาชนคู่สมรส'], ['birthDate', 'กรุณาระบุวันเกิดคู่สมรส'],
@@ -501,7 +501,7 @@ function DetailsTab({ data, setData, editing, kids, setKids, bens, setBens, kidE
     if (ADDR_KEYS.indexOf(k) >= 0) nm.address = window.mnFormAddress(nm);
     return { ...d, member: nm };
   });
-  const married = m.maritalStatus === 'สมรส';
+  const married = window.mnIsMarried(m.maritalStatus);
   const sp = React.useMemo(() => window.mnSpouseDefaults(m.spouseInfo, m), [m.spouseInfo, m.citizenId]);
   const setSpAll = (patch) => setData(d => ({
     ...d, member: { ...d.member, spouseInfo: { ...window.mnSpouseDefaults(d.member.spouseInfo, d.member), ...patch } },
@@ -588,8 +588,8 @@ function DetailsTab({ data, setData, editing, kids, setKids, bens, setBens, kidE
             <span className="label">อายุ</span>
             <span className="value">{m.birthDate ? fmt.ageYM(m.birthDate) : '—'}</span>
           </div>
-          <SelectField label="สถานภาพสมรส" value={m.maritalStatus} options={window.MARITAL_OPTIONS}
-                       placeholder="ระบุสถานภาพสมรส" onChange={update('maritalStatus')} required k="maritalStatus" />
+          <SelectField label="สถานภาพสมรส" value={window.mnMaritalNorm(m.maritalStatus)} options={window.MN_MARITAL_OPTIONS}
+                       placeholder="-- เลือก --" onChange={update('maritalStatus')} required k="maritalStatus" />
         </div>
       </div>
 

@@ -80,9 +80,9 @@ function GcGroupModal({ groups, onClose, onSubmit }) {
           <label className="lt-modal-label" style={{ marginTop: 12 }}>หมายเหตุ</label>
           <input className="cfg-input" value={note} placeholder="หมายเหตุประกอบ (ไม่บังคับ)" onChange={(e) => setNote(e.target.value)} />
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}><Icon name="check" /> เพิ่มกลุ่ม</button>
+          <div className="cfg-mfoot">
+            <button type="button" className="btn" onClick={onClose}>ยกเลิก</button>
+            <button type="submit" className="btn primary"><Icon name="check" /> เพิ่มกลุ่ม</button>
           </div>
         </form>
       </div>

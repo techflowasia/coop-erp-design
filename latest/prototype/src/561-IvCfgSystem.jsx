@@ -6,7 +6,8 @@
 (function () {
 const { useState } = React;
 
-const SYS_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+// เดือนกุมภาพันธ์เลือกวันเริ่มปีได้ไม่เกิน 28 (ไม่ให้เลือก 29 — FP-050105 · DEC-870 ข้อ 8)
+const SYS_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 function IvCfgSystemPage({ onToast }) {
   return (
@@ -18,7 +19,8 @@ function IvCfgSystemPage({ onToast }) {
       groups={[
         { title: 'ปีบัญชีของวงเงิน', sub: 'วันเริ่มปีบัญชีที่ใช้นับวงเงินลงทุนประจำปีและเพดานแหล่งเงิน (ค่าเริ่มต้น 1 มกราคม ตามข้อบังคับ ข้อ 22)', fields: [
           { k: 'fiscalMonth', label: 'เดือนเริ่มต้นปีบัญชี', type: 'select', required: true, options: window.IVX_MONTHS.map((m, i) => ({ v: String(i + 1), l: m })) },
-          { k: 'fiscalDay', label: 'วันที่เริ่มต้นปีบัญชี', type: 'number', min: 1, max: 31, int: true, required: true, suffix: 'ของเดือน' },
+          { k: 'fiscalDay', label: 'วันที่เริ่มต้นปีบัญชี', type: 'select', required: true, hint: 'เลือกได้ตามจำนวนวันของเดือนที่เลือก · เดือนกุมภาพันธ์เลือกได้ไม่เกินวันที่ 28',
+            options: (d) => Array.from({ length: SYS_DAYS[(Number(d.fiscalMonth) || 1) - 1] }, (_, i) => ({ v: String(i + 1), l: String(i + 1) + ' ของเดือน' })) },
         ] },
         { title: 'การคิดดอกเบี้ย', sub: 'ใช้กับดอกเบี้ยค้างรับ ตารางรับผลตอบแทน และการตัดจำหน่าย', fields: [
           { k: 'dayBase', label: 'ฐานจำนวนวันที่ใช้คิดดอกเบี้ย', type: 'number', min: 1, max: 366, int: true, required: true, suffix: 'วัน/ปี', hint: 'ค่าตั้งต้น 365 วัน' },
@@ -33,7 +35,7 @@ function IvCfgSystemPage({ onToast }) {
       ]}
       validate={(d) => {
         const m = Number(d.fiscalMonth), dd = Number(d.fiscalDay);
-        if (dd > SYS_DAYS[m - 1]) return 'เดือน' + window.IVX_MONTHS[m - 1] + 'มีไม่เกิน ' + SYS_DAYS[m - 1] + ' วัน';
+        if (dd > SYS_DAYS[m - 1]) return 'เดือน' + window.IVX_MONTHS[m - 1] + 'เลือกวันเริ่มต้นปีบัญชีได้ไม่เกินวันที่ ' + SYS_DAYS[m - 1];
         return '';
       }}
       side={(cur) => (
@@ -56,6 +58,8 @@ function IvCfgWarningPage({ onToast }) {
       sub="ตัวเลขที่สหกรณ์ตั้งเอง ใช้ร่วมทุกหน้า — ช่องที่เว้นว่างหมายถึงไม่แสดงสถานะ/ไม่เตือน (ไม่มีตัวเลขตั้งต้น)"
       storageKey="invest_cfg_warning"
       defaults={{ limitWatch: '', limitNear: '', concIssuer: '', concRating: '', concFund: '', maturitySoon: '', returnSoon: '' }}
+      validate={(d) => (!ivxIsBlank(d.limitWatch) && !ivxIsBlank(d.limitNear) && Number(d.limitNear) <= Number(d.limitWatch))
+        ? 'ระดับใกล้เต็มต้องมากกว่าระดับเฝ้าระวัง (เมื่อตั้งทั้งสองช่อง)' : ''}
       banner={<div className="dat-warn" style={{ marginBottom: 10 }}><Icon name="info" size={14} /><span>ยังไม่มีตัวเลขตั้งต้น — ตัวเลขที่เคยเห็นในหน้าอื่น (เช่น 25% 40% 50% 80% 90%) เป็นเพียงตัวอย่าง ไม่ใช่กฎ สหกรณ์ต้องกำหนดเอง</span></div>}
       groups={[
         { title: 'การใช้วงเงินประจำปี', sub: 'ใช้แสดงสถานะบนแถบวงเงิน', fields: [
@@ -86,7 +90,7 @@ function IvCfgWarningPage({ onToast }) {
           </div>
         );
       }}
-      foot="ทุกช่องรับค่า 0–100 (ร้อยละ) หรือจำนวนวัน ไม่ติดลบ · ตัวเลขที่ใช้จริงรอคำตอบจากสหกรณ์"
+      foot="ทุกช่องรับค่า 0–100 (ร้อยละ) หรือจำนวนวัน ไม่ติดลบ · ระดับใกล้เต็มต้องมากกว่าระดับเฝ้าระวังเมื่อตั้งทั้งสองช่อง · เกินเพดานการกระจุกตัวเป็นคำเตือน ไม่ห้ามบันทึก · ตัวเลขที่ใช้จริงรอคำตอบจากสหกรณ์"
     />
   );
 }

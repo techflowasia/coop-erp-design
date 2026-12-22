@@ -4154,6 +4154,9 @@ html:where([data-sys="credit"]).lrq-printing .spc-page:last-child { break-after:
 :where(html[data-sys="credit"]) .lg-sysdate b { color: var(--text); font-weight: 600; }
 :where(html[data-sys="credit"]) .chip.sm { padding: 1px 8px; font-size: 11px; }
 :where(html[data-sys="credit"]) .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
+/* ปุ่มท้ายหน้าต่างเพิ่ม/แก้ไข (ค่าคงที่) — ชิดขวา · เส้นคั่น · พื้นเทา (2026-12-14) */
+:where(html[data-sys="credit"]) .cfg-mfoot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border); background: #fafafa; border-radius: 0 0 var(--radius-md) var(--radius-md); }
+:where(html[data-sys="credit"]) .modal-body > .cfg-mfoot { margin: 18px -18px -16px; }
 :where(html[data-sys="credit"]) .lg-mem-grid { display: grid; grid-template-columns: 1fr 1.5fr 1.2fr 0.8fr; gap: 14px 16px; }
 @media (max-width: 1100px){
 :where(html[data-sys="credit"]) .lg-mem-grid { grid-template-columns: 1fr 1fr; }

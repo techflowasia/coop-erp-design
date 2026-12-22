@@ -500,10 +500,11 @@ function ReceiveReturnPage({ onToast }) {
               <th className="right" style={{ width: 120 }}>รับจริง (สุทธิ)</th>
               <th className="right" style={{ width: 110 }}>ส่วนต่าง</th>
               <th className="center" style={{ width: 96 }}>สถานะ</th>
+              <th className="center" style={{ width: 70 }}>ประวัติ</th>
               <th className="center" style={{ width: 120 }}>จัดการ</th>
             </tr></thead>
             <tbody>
-              {filtered.length === 0 && <tr><td colSpan="10" className="empty-state" style={{ padding: 28 }}>— ไม่พบรายการตามเงื่อนไข —</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan="11" className="empty-state" style={{ padding: 28 }}>— ไม่พบรายการตามเงื่อนไข —</td></tr>}
               {filtered.map(r => {
                 const diff = r.actual != null ? (r.actual - r.expect) : null;
                 const isPrin = r.type === window.IV_PRIN;
@@ -525,6 +526,7 @@ function ReceiveReturnPage({ onToast }) {
                         : stOf(r) === 'overdue' ? <span className="pill bad">เกินกำหนด</span>
                         : <span className="pill warn">รอรับ</span>}
                     </td>
+                    <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติรายการรับผลตอบแทน" module={['การเงินการลงทุน — รับผลตอบแทน']} code={r.id} name={rcPortName(r.invId)} smp={'ตั้งงวดรับ' + r.type + ' ' + fmt.money(r.expect, 2) + ' บาท'} />}</td>
                     <td className="center">
                       {r.status === 'cancelled'
                         ? <span className="muted" style={{ fontSize: 12 }} title="เงินต้นที่เหลือรวมอยู่ในยอดไถ่ถอน/ขายแล้ว">{r.cancelReason || 'ยกเลิก'}</span>

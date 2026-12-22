@@ -41,6 +41,10 @@ const fyUid = () => 'FY-' + Date.now().toString(36) + '-' + (++_fySeq);
 // ════════════════════════════════════════════════════════════════════
 //  Add / edit modal
 // ════════════════════════════════════════════════════════════════════
+// วันที่เก็บเป็น พ.ศ. (YYYY-MM-DD) — ช่องวันที่ไทยใช้ ค.ศ.
+const fyShiftY = (iso, d) => { const m = /^(\d{4})(-\d{2}-\d{2})$/.exec(String(iso || '')); return m ? (Number(m[1]) + d) + m[2] : ''; };
+const fyToCe = (be) => fyShiftY(be, -543);
+const fyToBe = (ce) => fyShiftY(ce, 543);
 function FYearModal({ mode, draft0, existing, onClose, onSubmit }) {
   const guard = window.useAcctCloseGuard(onClose);
   const isEdit = mode === 'edit';
@@ -91,32 +95,15 @@ function FYearModal({ mode, draft0, existing, onClose, onSubmit }) {
             {/* วันที่เริ่มต้น */}
             <div className="bud-fld">
               <label className="lt-modal-label">วันที่เริ่มต้นปีบัญชี <span className="cfg-required">*</span></label>
-              <ErpDate value={start} onChange={(v) => ((e) => { setStart(e.target.value); setError(''); })({ target: { value: v } })} className="cfg-input" />
+              <window.ThaiDateField value={fyToCe(start)} onChange={(v) => { setStart(fyToBe(v)); setError(''); }} />
             </div>
 
             {/* วันที่สิ้นสุด */}
             <div className="bud-fld">
               <label className="lt-modal-label">วันที่สิ้นสุดปีบัญชี <span className="cfg-required">*</span></label>
-              <ErpDate value={end} onChange={(v) => ((e) => { setEnd(e.target.value); setError(''); })({ target: { value: v } })} className="cfg-input" />
+              <window.ThaiDateField value={fyToCe(end)} min={fyToCe(start)} onChange={(v) => { setEnd(fyToBe(v)); setError(''); }} />
             </div>
 
-            {/* สถานะการปิดปีบัญชี */}
-            <div className="bud-fld span2">
-              <label className="lt-modal-label">สถานะการปิดปีบัญชี</label>
-              <div className="ac-status-pick">
-                <button type="button"
-                        className={"ac-status-opt" + (!closed ? ' active' : '')}
-                        onClick={() => setClosed(false)}>
-                  <span className="ac-dot ok" /> ยังไม่ปิดปีบัญชี
-                </button>
-                <button type="button"
-                        className={"ac-status-opt" + (closed ? ' active off' : '')}
-                        onClick={() => setClosed(true)}>
-                  <span className="ac-dot off" /> ปิดปีบัญชีแล้ว
-                </button>
-              </div>
-              <div className="bud-fld-hint">ใช้แสดงผลว่าปีบัญชีนี้ได้ทำการปิดบัญชีประจำปีแล้วหรือยัง</div>
-            </div>
           </div>
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
@@ -255,7 +242,7 @@ function FYearConfigPage({ onToast }) {
   return (
     <div data-screen-label="หน้าค่าคงที่ปีบัญชี">
       <window.AcctCstHead title="ปีบัญชี" desc="กำหนดปีบัญชี วันที่เริ่มต้น–สิ้นสุด และสถานะการปิดปีบัญชี — ผังบัญชี ตั้งค่างวดบัญชี ใช้รายการปีจากหน้านี้"
-                          addLabel="เพิ่มปีบัญชี" onAdd={() => setModal({ mode: 'add', rec: null })} onReset={resetSeed} />
+                          addLabel="เพิ่มปีบัญชี" onAdd={() => setModal({ mode: 'add', rec: null })} />
 
       <div className="search-card">
         <window.AcctCstSearch placeholder="ค้นหาปีบัญชี" onApply={setCstQuery} />
@@ -267,8 +254,8 @@ function FYearConfigPage({ onToast }) {
                 <th className="center" style={{ width: 170 }}>วันที่เริ่มต้นปีบัญชี</th>
                 <th className="center" style={{ width: 170 }}>วันที่สิ้นสุดปีบัญชี</th>
                 <th className="center" style={{ width: 130 }}>สถานะ</th>
-                <th className="center" style={{ width: 110 }}>ปิดปีบัญชี</th>
-                <th className="center" style={{ width: 120 }}>จัดการ</th>
+                
+                <th className="center" style={{ width: 110 }}>เปิดปีบัญชี</th><th className="center" style={{ width: 70 }}>ประวัติ</th><th className="center" style={{ width: 120 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
@@ -277,16 +264,15 @@ function FYearConfigPage({ onToast }) {
                   <td className="mono" style={{ fontWeight: 600 }}>{c.year}</td>
                   <td className="center mono">{fyDate(c.start)}</td>
                   <td className="center mono">{fyDate(c.end)}</td>
-                  <td className="center">{c.closed ? <span className="pill neutral">ปิดปีบัญชีแล้ว</span> : <span className="pill ok">ยังไม่ปิด</span>}</td>
-                  <td className="center">
-                    <window.ConstSwitch on={c.closed} onClick={() => toggleClosed(c)}
-                                        title={c.closed ? 'เปลี่ยนเป็นยังไม่ปิด' : 'ปิดปีบัญชี'} />
-                  </td>
-                  <td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', rec: c })} /></td>
+                  <td className="center">{c.closed ? <span className="pill neutral">ปิดแล้ว</span> : <span className="pill ok">ยังไม่ปิด</span>}</td>
+                  
+                  <td className="center"><window.ConstSwitch on={!c.closed} onClick={() => toggleClosed(c)} title={c.closed ? 'เปิดปีบัญชี' : 'ปิดปีบัญชี'} /></td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติปีบัญชี" module="บัญชี — ค่าคงที่ปีบัญชี" code={'ปีบัญชี ' + c.year} />}</td>
+<td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', rec: c })} /></td>
                 </tr>
               ))}
               {cstShown.length === 0 && (
-                <tr><td colSpan="6" className="empty-state" style={{ padding: 28 }}>— ไม่พบปีบัญชีตามเงื่อนไข —</td></tr>
+                <tr><td colSpan="7" className="empty-state" style={{ padding: 28 }}>— ไม่พบปีบัญชีตามเงื่อนไข —</td></tr>
               )}
             </tbody>
           </table>

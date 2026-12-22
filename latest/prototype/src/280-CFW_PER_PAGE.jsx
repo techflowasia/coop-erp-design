@@ -270,11 +270,11 @@ function CfWorksheetFormulaPage({ onToast }) {
                 <th style={{ width: '14%' }}>ยกมา</th>
                 <th className="center" style={{ width: 110 }}>สถานะ</th>
                 <th className="center" style={{ width: 80 }}>ใช้งาน</th>
-                <th className="center" style={{ width: 104 }}>จัดการ</th>
+                <th className="center" style={{ width: 70 }}>ประวัติ</th><th className="center" style={{ width: 104 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
-              {shown.length === 0 && <tr><td colSpan={8} className="empty-state" style={{ padding: 28 }}>{'— ยังไม่มีรายการ กด “เพิ่มรายการ” —'}</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={9} className="empty-state" style={{ padding: 28 }}>{'— ยังไม่มีรายการ กด “เพิ่มรายการ” —'}</td></tr>}
               {shown.map(({ r, order }) => (
                 <tr key={r.id} data-cfw-id={r.id} className={(cfwOn(r) ? '' : 'dat-off') + (hlId === r.id ? ' hl' : '')}>
                   <td className="center mono">{order}</td>
@@ -284,6 +284,7 @@ function CfWorksheetFormulaPage({ onToast }) {
                   <td className="fml">{r.carry || '—'}</td>
                   <td className="center">{window.ConstStatusPill && <window.ConstStatusPill on={cfwOn(r)} />}</td>
                   <td className="center">{window.ConstSwitch && <window.ConstSwitch on={cfwOn(r)} onClick={() => toggleRow(r)} />}</td>
+                  <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติรายการกระดาษทำการ" module="บัญชี — สูตรกระดาษทำการกระแสเงินสด" code={r.name} match={['“' + r.name + '”']} smp="เพิ่มรายการ" />}</td>
                   <td className="center"><window.AcctCstEditBtn onClick={() => setModal({ mode: 'edit', row: r })} /></td>
                 </tr>
               ))}

@@ -87,11 +87,17 @@ function budNextChildCode(parent, cfg, childLevel) {
 // ════════════════════════════════════════════════════════════════════
 //  Node editor modal — add-root / add-child / insert / edit
 // ════════════════════════════════════════════════════════════════════
-function BudgetNodeModal({ mode, parent, level, cfg, draft0, onClose, onSubmit }) {
+function BudgetNodeModal({ mode, parent: parent0, level: level0, cfg, draft0, onClose, onSubmit, onDelete, parentOpts }) {
   const isEdit = mode === 'edit';
+  // ปุ่ม "เพิ่มหมวด" ด้านบน: เลือกหมวดแม่ได้ (ไม่เลือก = หมวดหลักระดับ 1)
+  const pickParent = mode === 'add-any';
+  const [pid, setPid] = useState('');
+  const pickOpt = pickParent && pid ? (parentOpts || []).find(o => o.node.id === pid) : null;
+  const parent = pickParent ? (pickOpt ? pickOpt.node : null) : parent0;
+  const level = pickParent ? (pickOpt ? pickOpt.level + 1 : 1) : level0;
 
   const [code, setCode]   = useState(isEdit ? draft0.code : '');
-  const [auto, setAuto]   = useState(isEdit ? false : !!cfg.auto);
+  const auto = !isEdit;   // เพิ่มใหม่: ระบบเติมรหัสถัดไปให้เสมอ (แก้ในช่องได้)
   const [name, setName]   = useState(isEdit ? draft0.name : '');
   const [type, setType]   = useState(isEdit ? draft0.type : (parent ? parent.type : 'operating'));
   const [nature, setNat]  = useState(isEdit ? draft0.nature : (parent ? parent.nature : 'expense'));
@@ -108,6 +114,8 @@ function BudgetNodeModal({ mode, parent, level, cfg, draft0, onClose, onSubmit }
   }, [level, parent, cfg]);
 
   useEffect(() => { if (auto && !isEdit) setCode(suggested); }, [auto, suggested, isEdit]);
+  // เปลี่ยนหมวดแม่ → ประเภท/ลักษณะตามหมวดแม่
+  useEffect(() => { if (pickParent && parent) { setType(parent.type); setNat(parent.nature); } }, [pid]);
 
   const glGroups = React.useMemo(() => {
     // ดึงบัญชีจากค่าคงที่ "ผังบัญชี" (data-coa.js) จัดกลุ่มตามหมวดบัญชี
@@ -125,17 +133,20 @@ function BudgetNodeModal({ mode, parent, level, cfg, draft0, onClose, onSubmit }
   }, []);
 
   const titleMap = {
-    'add-root': 'เพิ่มหมวดงบประมาณหลัก (ระดับ 1)',
-    'add-child': `เพิ่มหมวดย่อย (ระดับ ${level})`,
+    'add-root': 'เพิ่มหัวข้อหลัก',
+    'add-child': (level === 2 ? 'เพิ่มหัวข้อย่อยใต้ ' : 'เพิ่มรายการใต้ ') + (parent ? parent.code + ' · ' + parent.name : ''),
     'insert': `แทรกหมวดระดับเดียวกัน (ระดับ ${level})`,
     'edit': 'แก้ไขหมวดงบประมาณ',
+    'add-any': level === 1 ? 'เพิ่มหมวดงบประมาณ (ระดับ 1)' : `เพิ่มหมวดงบประมาณ (ระดับ ${level})`,
   };
 
   const submit = (e) => {
     e.preventDefault();
     if (!String(code).trim()) { setError('กรุณาระบุรหัสหมวดงบประมาณ'); return; }
     if (!name.trim()) { setError('กรุณาระบุชื่อหมวดงบประมาณ'); return; }
+    if (pickParent && pid && !parent) { setError('กรุณาเลือกหมวดแม่'); return; }
     onSubmit({
+      parentId: pickParent ? (pid || null) : undefined,
       code: String(code).trim(),
       name: name.trim(),
       type, nature,
@@ -157,37 +168,32 @@ function BudgetNodeModal({ mode, parent, level, cfg, draft0, onClose, onSubmit }
           <div className="gc-modal-ico"><Icon name={isEdit ? 'edit' : 'plus'} /></div>
           <div style={{ minWidth: 0 }}>
             <h2>{titleMap[mode]}</h2>
-            <div className="muted" style={{ fontSize: 11 }}>
+            {isEdit && <div className="muted" style={{ fontSize: 11 }}>
               หมวดระดับเหนือกว่า: {parentLabel}
-            </div>
+            </div>}
           </div>
           <button className="close-btn" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
         </div>
 
         <form className="modal-body" onSubmit={submit}>
           <div className="bud-form-grid">
+            {pickParent && (
+              <div className="bud-fld span2">
+                <label className="lt-modal-label">หมวดแม่</label>
+                <select className="filter-select" style={{ width: '100%' }} value={pid} onChange={(e) => { setPid(e.target.value); setError(''); }}>
+                  <option value="">ไม่มี — เป็นหมวดหลัก (ระดับ 1)</option>
+                  {(parentOpts || []).map(o => (
+                    <option key={o.node.id} value={o.node.id}>{'\u00A0'.repeat((o.level - 1) * 4) + o.node.code + ' · ' + o.node.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             {/* รหัส */}
             <div className="bud-fld">
               <label className="lt-modal-label">รหัสหมวดงบประมาณ <span className="cfg-required">*</span></label>
-              <input className="cfg-input mono" value={code} disabled={isEdit || auto}
+              <input className="cfg-input mono" value={code} disabled={isEdit}
                      placeholder="เช่น 5101"
                      onChange={(e) => { setCode(e.target.value); setError(''); }} />
-              {!isEdit && (
-                <label className="bud-auto-toggle">
-                  <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-                  ใช้รูปแบบรหัสอัตโนมัติ {auto && <span className="mono bud-auto-hint">→ {suggested}</span>}
-                </label>
-              )}
-            </div>
-
-            {/* สถานะ */}
-            <div className="bud-fld">
-              <label className="lt-modal-label">สถานะการใช้งาน</label>
-              <select className="filter-select" style={{ width: '100%' }} value={enabled ? '1' : '0'}
-                      onChange={(e) => setEn(e.target.value === '1')}>
-                <option value="1">ใช้งานอยู่</option>
-                <option value="0">ปิดใช้งาน</option>
-              </select>
             </div>
 
             {/* ชื่อ — เต็มแถว */}
@@ -248,9 +254,10 @@ function BudgetNodeModal({ mode, parent, level, cfg, draft0, onClose, onSubmit }
 
           {error && <div className="dep-error" style={{ marginTop: 10 }}><Icon name="info" size={13} /> {error}</div>}
 
-          <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>ยกเลิก</button>
-            <button type="submit" className="btn primary" style={{ flex: 1, justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: 8, marginTop: 18, justifyContent: 'flex-end' }}>
+            {isEdit && onDelete && <button type="button" className="btn" style={{ marginRight: 'auto', color: 'var(--danger, #cf1322)', borderColor: '#ffa39e' }} onClick={onDelete}><Icon name="close" /> ลบหมวดนี้</button>}
+            <button type="button" className="btn" onClick={onClose}>ยกเลิก</button>
+            <button type="submit" className="btn primary">
               <Icon name="check" /> {isEdit ? 'บันทึกการแก้ไข' : 'บันทึกหมวดงบประมาณ'}
             </button>
           </div>
@@ -375,11 +382,24 @@ if (!document.getElementById('bud-tbl-style')) {
   document.head.appendChild(st);
 }
 
-function BudgetRow({ node, level, expanded, onToggle, onAct }) {
+
+// รหัสหมวดงบประมาณ — สีเข้มทุกแถว ระดับ 1–2 ตัวหนา (แบบเดียวกับผังบัญชี)
+if (!document.getElementById('bud-code-dark')) {
+  const st = document.createElement('style');
+  st.id = 'bud-code-dark';
+  st.textContent = '[data-screen-label="หน้าค่าคงที่โครงสร้างงบประมาณ"] .bud-code { color: var(--text, #1F2328) !important; }'
+    + '[data-screen-label="หน้าค่าคงที่โครงสร้างงบประมาณ"] .bud-row.lvl1 .bud-code, [data-screen-label="หน้าค่าคงที่โครงสร้างงบประมาณ"] .bud-row.lvl1 .bud-name,'
+    + '[data-screen-label="หน้าค่าคงที่โครงสร้างงบประมาณ"] .bud-row.lvl2 .bud-code, [data-screen-label="หน้าค่าคงที่โครงสร้างงบประมาณ"] .bud-row.lvl2 .bud-name { font-weight: 600; }';
+  document.head.appendChild(st);
+}
+// จำนวนระดับสูงสุดของโครงสร้างงบประมาณ
+const BUD_MAX_LEVEL = 3;   // 1 หัวข้อหลัก · 2 หัวข้อย่อย · 3 รายการ
+
+function BudgetRow({ node, level, expanded, onToggle, onAct, forceOpen }) {
   const kids = node.children || [];
   const hasKids = kids.length > 0;
   const glName = node.gl ? window.glLabel(node.gl) : null;
-  const isOpen = expanded.has(node.id);
+  const isOpen = forceOpen || expanded.has(node.id);
 
   return (
     <>
@@ -394,10 +414,8 @@ function BudgetRow({ node, level, expanded, onToggle, onAct }) {
             ) : (
               <span className="bud-caret leaf" />
             )}
-            <span className={"bud-lvl-badge l" + level}>{level}</span>
             <span className="bud-code mono">{node.code}</span>
             <span className="bud-name">{node.name}</span>
-            {!node.enabled && <span className="pill neutral">ปิดใช้งาน</span>}
             {node.note && <span className="bud-note-ico" title={node.note}><Icon name="info" size={12} /></span>}
           </div>
         </td>
@@ -414,25 +432,26 @@ function BudgetRow({ node, level, expanded, onToggle, onAct }) {
             ? <span><span className="mono bud-code">{node.gl}</span> <span className="bud-gl-name">{glName}</span></span>
             : <span className="bud-unmapped"><Icon name="info" size={11} /> ยังไม่ผูกผังบัญชี</span>}
         </td>
-        <td className="bud-act-cell">
-          <div className="bud-acts">
-            {level < 3 && (
-              <button className="bud-act" title="เพิ่มหมวดย่อย" onClick={() => onAct('add-child', node, level + 1)}>
-                <Icon name="plus" size={13} />
-              </button>
-            )}
-            <button className="bud-act" title="แทรกหมวดระดับเดียวกัน" onClick={() => onAct('insert', node, level)}
-                    dangerouslySetInnerHTML={{ __html: BUD_INSERT_BELOW }} />
-            <button className="bud-act" title="แก้ไข" onClick={() => onAct('edit', node, level)}>
-              <Icon name="edit" size={13} />
+        <td className="center">
+          {window.ConstSwitch && <window.ConstSwitch on={node.enabled !== false} onClick={() => onAct('toggle', node, level)} />}
+        </td>
+        <td className="center">{window.EbRecHistBtn && <window.EbRecHistBtn title="ประวัติหมวดงบประมาณ" module="บัญชี — ค่าคงที่โครงสร้างงบประมาณ" code={node.code} name={node.name} />}</td>
+<td className="center">
+          <div style={{ display: 'inline-flex', gap: 6, justifyContent: 'center' }}>
+            {/* ทุกแถวมีปุ่มเพิ่ม (ระดับสุดท้ายซ่อนไว้แต่กันที่) — ปุ่มแก้ไขตรงแนวเดียวกันทั้งคอลัมน์ */}
+            <button className="btn sm ex-row-btn add" title="เพิ่มรายการ" disabled={level >= BUD_MAX_LEVEL}
+                    style={level >= BUD_MAX_LEVEL ? { visibility: 'hidden' } : undefined}
+                    onClick={() => onAct('add-child', node, level + 1)}>
+              <Icon name="plus" size={13} /> เพิ่มรายการ
             </button>
-            <button className="bud-act danger" title="ลบ" onClick={() => onAct('delete', node, level)}
-                    dangerouslySetInnerHTML={{ __html: BUD_TRASH }} />
+            <button className="btn sm ex-row-btn" onClick={() => onAct('edit', node, level)}>
+              <Icon name="edit" size={13} /> แก้ไข
+            </button>
           </div>
         </td>
       </tr>
       {hasKids && isOpen && kids.map(c => (
-        <BudgetRow key={c.id} node={c} level={level + 1} expanded={expanded}
+        <BudgetRow key={c.id} node={c} level={level + 1} expanded={expanded} forceOpen={forceOpen}
                    onToggle={onToggle} onAct={onAct} />
       ))}
     </>
@@ -455,6 +474,16 @@ function BudgetStructureConfigPage({ onToast }) {
   });
   const [modal, setModal] = useState(null);   // {mode, node, level}
   const [cfgOpen, setCfgOpen] = useState(false);
+  const [qIn, setQIn] = useState('');
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  // ค้นหา: เหลือหมวดที่ตรง + หมวดแม่ของมัน
+  const budFilterTree = (ns) => (ns || []).map(n => {
+    const kids = budFilterTree(n.children);
+    const hit = String(n.code || '').toLowerCase().includes(q) || String(n.name || '').toLowerCase().includes(q);
+    return (hit || kids.length) ? { ...n, children: hit && !kids.length ? (n.children || []) : kids } : null;
+  }).filter(Boolean);
+  const shown = q ? budFilterTree(list) : list;
 
   // ให้ modal เข้าถึง list ปัจจุบันได้สำหรับสร้างรหัสระดับ 1
   window.__budListRef = list;
@@ -468,7 +497,30 @@ function BudgetStructureConfigPage({ onToast }) {
   const expandAll = () => setExpanded(allIds());
   const collapseAll = () => setExpanded(new Set());
 
+  // ปิด/เปิดหมวดแม่ → หมวดย่อยทั้งหมดปิด/เปิดตาม
+  const budSubCount = (n) => (n.children || []).reduce((s, c) => s + 1 + budSubCount(c), 0);
+  const budSetTree = (ns, id, on, inside) => (ns || []).map(x => {
+    const hit = inside || x.id === id;
+    return { ...x, ...(hit ? { enabled: on } : {}), children: budSetTree(x.children, id, on, hit) };
+  });
+  const toggleNode = (n) => {
+    persist(budSetTree(list, n.id, n.enabled === false, false));
+    audit.log({
+      action: 'update', module: 'บัญชี — ค่าคงที่โครงสร้างงบประมาณ',
+      target: `${n.code} · ${n.name}`, summary: `${n.enabled === false ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}หมวดงบประมาณ “${n.name}”`,
+      changes: [{ field: 'สถานะใช้งาน', before: n.enabled === false ? 'ปิดใช้งาน' : 'ใช้งาน', after: n.enabled === false ? 'ใช้งาน' : 'ปิดใช้งาน' }],
+    });
+    onToast && onToast(`${n.enabled === false ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}หมวด “${n.name}” แล้ว`);
+  };
   const handleAct = (mode, node, level) => {
+    if (mode === 'toggle') {
+      const sub = budSubCount(node);
+      if (window.depConfirmOff) window.depConfirmOff(node.enabled !== false, (node.code || '') + ' · ' + (node.name || ''), () => toggleNode(node),
+        'หมวดงบประมาณนี้จะไม่แสดงเป็นตัวเลือกในการเบิกจ่าย ข้อมูลเดิมยังคงอยู่' + (sub ? ' — หมวดย่อยอีก ' + sub + ' รายการจะปิดใช้งานตามด้วย' : ''), 'ปิดการใช้งานหมวดงบประมาณ',
+        { effectOn: 'หมวดงบประมาณนี้จะแสดงเป็นตัวเลือกในการเบิกจ่ายอีกครั้ง' + (sub ? ' — หมวดย่อยอีก ' + sub + ' รายการจะเปิดใช้งานตามด้วย' : '') });
+      else toggleNode(node);
+      return;
+    }
     if (mode === 'delete') { setModal({ mode, node, level }); return; }
     setModal({ mode, node, level });
   };
@@ -488,15 +540,20 @@ function BudgetStructureConfigPage({ onToast }) {
   const submitNode = (vals) => {
     const { mode, node, level } = modal;
     if (mode === 'edit') {
-      persist(budUpdate(list, node.id, vals));
+      const { parentId: _p, ...ve } = vals;
+      persist(budUpdate(list, node.id, ve));
       audit.log({
         action: 'update', module: 'บัญชี — ค่าคงที่โครงสร้างงบประมาณ',
         target: `${vals.code} · ${vals.name}`, summary: `แก้ไขหมวดงบประมาณ “${vals.name}”`,
       });
       onToast && onToast(`บันทึกการแก้ไข “${vals.name}” เรียบร้อยแล้ว`);
     } else {
-      const newNode = { id: budUid(), ...vals, children: [] };
-      if (mode === 'add-root') {
+      const { parentId, ...v0 } = vals;
+      const newNode = { id: budUid(), ...v0, children: [] };
+      if (mode === 'add-any') {
+        if (parentId) { persist(budAddChild(list, parentId, newNode)); setExpanded(s => new Set(s).add(parentId)); }
+        else persist([...list, newNode]);
+      } else if (mode === 'add-root') {
         persist([...list, newNode]);
       } else if (mode === 'add-child') {
         persist(budAddChild(list, node.id, newNode));
@@ -523,6 +580,15 @@ function BudgetStructureConfigPage({ onToast }) {
     onToast && onToast('คืนค่าโครงสร้างงบประมาณตั้งต้นเรียบร้อยแล้ว');
   };
 
+  // ตัวเลือกหมวดแม่ (ระดับ 1–2 ที่เปิดใช้งาน) สำหรับปุ่ม "เพิ่มหมวด" ด้านบน
+  const budParentOpts = [];
+  const budOptWalk = (ns, lv) => (ns || []).forEach(n => {
+    if (n.enabled === false || lv >= BUD_MAX_LEVEL) return;
+    budParentOpts.push({ node: n, level: lv });
+    budOptWalk(n.children, lv + 1);
+  });
+  budOptWalk(list, 1);
+
   const modalParent = modal && (modal.mode === 'add-child'
     ? modal.node
     : modal.mode === 'insert'
@@ -537,47 +603,48 @@ function BudgetStructureConfigPage({ onToast }) {
         <div>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>กำหนดโครงสร้างงบประมาณ</h1>
           <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-            จัดหมวดหมู่รายการรายรับ–รายจ่ายเป็นผังต้นไม้ 3 ระดับ ผูกกับรหัสผังบัญชี (GL) — เป็นโครงสร้างเท่านั้น ไม่มีตัวเลข/ปีงบประมาณ ใช้เป็นค่าคงที่ให้เมนู “กำหนดงบประมาณ” เรียกใช้
+            จัดหมวดหมู่รายการรายรับ–รายจ่ายเป็นผังต้นไม้สูงสุด 5 ระดับ ผูกกับรหัสผังบัญชี (GL) — เป็นโครงสร้างเท่านั้น ไม่มีตัวเลข/ปีงบประมาณ ใช้เป็นค่าคงที่ให้เมนู “กำหนดงบประมาณ” เรียกใช้
           </div>
         </div>
         <span className="spacer" />
-        <button className="btn sm" onClick={() => setCfgOpen(true)}>
-          <Icon name="cog" /> รูปแบบรหัส
-        </button>
         <button className="btn primary sm" onClick={() => setModal({ mode: 'add-root', node: null, level: 1 })}>
-          <Icon name="plus" /> เพิ่มหมวดหลัก
+          <Icon name="plus" /> เพิ่มหัวข้อหลัก
         </button>
       </div>
 
       <div className="search-card fbt-card">
-        <div className="bud-toolbar" style={{ padding: 0, border: 0, marginBottom: 10, background: 'transparent' }}>
-          <div className="muted" style={{ fontSize: 11.5 }}>
-            <Icon name="info" size={12} /> เลื่อนเมาส์ที่แถวเพื่อ เพิ่มหมวดย่อย · แทรก · แก้ไข · ลบ — กำหนดได้สูงสุด 3 ระดับ
+        <div className="toolbar" style={{ flexWrap: 'wrap', padding: 0, border: 0, marginBottom: 10, background: 'transparent' }}>
+          <div className="search" style={{ flex: '0 1 340px', width: 340, minWidth: 0, height: 32, boxSizing: 'border-box' }}>
+            <Icon name="search" size={14} />
+            <input type="text" value={qIn} placeholder="ค้นหารหัส หรือชื่อหมวดงบประมาณ"
+                   onChange={(e) => setQIn(e.target.value)}
+                   onKeyDown={(e) => { if (e.key === 'Enter') setQuery(qIn); }} />
           </div>
-          <span className="spacer" />
-          <button className="btn ghost sm" onClick={expandAll}>ขยายทั้งหมด</button>
-          <button className="btn ghost sm" onClick={collapseAll}>ยุบทั้งหมด</button>
+          <button className="btn primary pa-tb-btn" onClick={() => setQuery(qIn)}>ค้นหา</button>
+          <button className="btn pa-tb-btn" onClick={() => { setQIn(''); setQuery(''); }}>รีเซ็ต</button>
+          <button className="btn pa-tb-btn" onClick={expandAll}>ขยายทั้งหมด</button>
+          <button className="btn pa-tb-btn" onClick={collapseAll}>ยุบทั้งหมด</button>
         </div>
 
         <div className="table-wrap" style={{ border: 0, overflowX: 'auto' }}>
           <table className="tbl bud-tbl" style={{ minWidth: 960 }}>
             <thead>
               <tr>
-                <th style={{ minWidth: 360 }}>หมวดงบประมาณ</th>
+                <th style={{ minWidth: 360 }}>รหัส / ชื่อหมวดงบประมาณ</th>
                 <th className="center" style={{ width: 120 }}>ประเภท</th>
                 <th className="center" style={{ width: 90 }}>ลักษณะ</th>
                 <th style={{ width: 240 }}>ผังบัญชีที่ผูกพัน (GL)</th>
-                <th className="center" style={{ width: 132 }}>จัดการ</th>
+                <th className="center" style={{ width: 90 }}>ใช้งาน</th><th className="center" style={{ width: 70 }}>ประวัติ</th><th className="center" style={{ width: 200 }}>จัดการ</th>
               </tr>
             </thead>
             <tbody>
-              {list.length === 0 && (
-                <tr><td colSpan={5} className="center muted" style={{ padding: '32px 12px' }}>
+              {shown.length === 0 && (
+                <tr><td colSpan={7} className="center muted" style={{ padding: '32px 12px' }}>
                   ยังไม่มีหมวดงบประมาณ — กดปุ่ม “เพิ่มหมวดหลัก” เพื่อเริ่มสร้างโครงสร้าง
                 </td></tr>
               )}
-              {list.map(n => (
-                <BudgetRow key={n.id} node={n} level={1} expanded={expanded}
+              {shown.map(n => (
+                <BudgetRow key={n.id} node={n} level={1} expanded={expanded} forceOpen={!!q}
                            onToggle={toggle} onAct={handleAct} />
               ))}
             </tbody>
@@ -585,11 +652,6 @@ function BudgetStructureConfigPage({ onToast }) {
         </div>
       </div>
 
-      <div className="lt-list-foot muted">
-        <Icon name="info" size={12} /> โครงสร้างนี้เป็นค่าคงที่ของระบบ — เมนู “กำหนดงบประมาณ” จะดึงโครงสร้างนี้ไปให้กรอกตัวเลขงบประมาณรายปี
-        <span className="spacer" />
-        <button className="btn ghost sm" onClick={resetSeed}>คืนค่าตั้งต้น</button>
-      </div>
 
       {modal && modal.mode === 'delete' && (
         <BudgetDeleteModal node={modal.node} onClose={() => setModal(null)} onConfirm={confirmDelete} />
@@ -600,6 +662,7 @@ function BudgetStructureConfigPage({ onToast }) {
                          level={modal.level}
                          cfg={cfg}
                          draft0={modal.mode === 'edit' ? modal.node : null}
+                         parentOpts={budParentOpts}
                          onClose={() => setModal(null)}
                          onSubmit={submitNode} />
       )}
